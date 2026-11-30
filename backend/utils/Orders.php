@@ -119,6 +119,7 @@ class Orders {
 
     public static function productOut(array $r, array $variants = []): array {
         $apps = json_decode($r['apps'] ?? 'null', true);
+        $scenarioTypes = json_decode($r['scenario_types'] ?? 'null', true);
         $images = json_decode($r['images'] ?? 'null', true);
         $images = is_array($images) ? array_values(array_filter($images, 'is_string')) : [];
         return [
@@ -131,6 +132,8 @@ class Orders {
             'sale_description_i18n' => self::decodeI18n($r['sale_description_i18n']),
             // The sale and rental pages ask which scenario(s) the item is for.
             'scenario_choice' => (int)($r['scenario_choice'] ?? 0) === 1,
+            // Game type codes those scenarios are limited to; [] = every type.
+            'scenario_types' => is_array($scenarioTypes) ? array_values(array_filter($scenarioTypes, 'is_string')) : [],
             'rent_enabled' => (int)$r['rent_enabled'] === 1,
             'rent_price_cents_per_day' => $r['rent_price_cents_per_day'] !== null ? (int)$r['rent_price_cents_per_day'] : null,
             'rent_description_i18n' => self::decodeI18n($r['rent_description_i18n']),
@@ -184,6 +187,11 @@ class Orders {
             $out[] = $p;
         }
         return $out;
+    }
+
+    /** [{code, name}] of every game type, including the switched-off ones. */
+    public static function gameTypes($db): array {
+        return $db->fetchAll('SELECT code, name FROM game_types ORDER BY name');
     }
 
     public static function categories($db): array {

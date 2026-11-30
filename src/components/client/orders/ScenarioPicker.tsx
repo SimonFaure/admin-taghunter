@@ -2,22 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Film, Search, X } from 'lucide-react';
-import { scenarioLabel } from '../../../lib/ordersFormat';
-import type { OrderLineScenario } from '../../../types/orders';
+import { scenarioFits, scenarioLabel } from '../../../lib/ordersFormat';
+import type { OrderLineScenario, OrderProduct, OrderScenarioOption } from '../../../types/orders';
 
 // Which scenario(s) a purchase or rental is for (products with scenario_choice):
 // tick them in the licensee's own list and/or type another title. Used on the
 // product card, in the product popup and on the basket lines.
+// A product limited to some game types only lists the scenarios of those types.
 // Server side: backend/utils/OrdersScenarios.php (MAX_TITLE below mirrors it).
 
 const MAX_TITLE = 120;
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export function ScenarioPicker({ options, value, onChange, invalid = false }: {
-  options: OrderLineScenario[]; value: OrderLineScenario[]; onChange: (v: OrderLineScenario[]) => void; invalid?: boolean;
+export function ScenarioPicker({ product, scenarios, value, onChange, invalid = false }: {
+  product: OrderProduct; scenarios: OrderScenarioOption[]; value: OrderLineScenario[]; onChange: (v: OrderLineScenario[]) => void; invalid?: boolean;
 }) {
   const { t } = useTranslation('orders');
   const [open, setOpen] = useState(false);
+  const options = useMemo(() => scenarios.filter((s) => scenarioFits(product, s)), [scenarios, product]);
   return (
     <div className="text-xs text-slate-600">
       <span className="block">{t('scenario.label')}</span>
@@ -38,6 +40,7 @@ export function ScenarioPicker({ options, value, onChange, invalid = false }: {
       {open && (
         <PickerDialog
           options={options}
+          typeNames={product.scenario_type_names ?? []}
           value={value}
           onClose={() => setOpen(false)}
           onConfirm={(v) => {
@@ -50,8 +53,8 @@ export function ScenarioPicker({ options, value, onChange, invalid = false }: {
   );
 }
 
-function PickerDialog({ options, value, onClose, onConfirm }: {
-  options: OrderLineScenario[]; value: OrderLineScenario[]; onClose: () => void; onConfirm: (v: OrderLineScenario[]) => void;
+function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
+  options: OrderScenarioOption[]; typeNames: string[]; value: OrderLineScenario[]; onClose: () => void; onConfirm: (v: OrderLineScenario[]) => void;
 }) {
   const { t } = useTranslation('orders');
   const [ids, setIds] = useState<Set<number>>(() => new Set(value.flatMap((s) => (s.id != null ? [s.id] : []))));
@@ -95,6 +98,9 @@ function PickerDialog({ options, value, onClose, onConfirm }: {
         <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-200">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">{t('scenario.title')}</h3>
+            {typeNames.length > 0 && (
+              <p className="mt-1 text-sm text-slate-700">{t('scenario.onlyTypes', { types: typeNames.join(', ') })}</p>
+            )}
             <p className="mt-1 text-xs text-slate-500">{t('scenario.hint')}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t('scenario.cancel')} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>

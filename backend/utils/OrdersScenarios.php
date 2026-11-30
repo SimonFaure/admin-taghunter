@@ -7,6 +7,7 @@
  * src/components/client/heldScenarios.ts. Keep the three in step.
  * It is also what a submitted scenario id is checked against, so a licensee can
  * never read the title of a scenario that isn't theirs by guessing ids.
+ * A product can narrow that list to some game types (scenario_types): see ofTypes().
  *
  * A request line keeps a snapshot: [{"id":12,"title":"…","type":"Mystery"}], with
  * id and type null when the licensee typed the title in ("Autre").
@@ -19,7 +20,7 @@ class OrdersScenarios {
     public const MAX_TYPED = 5;
     public const MAX_TITLE = 120;
 
-    /** @return array<int, array{id:int, title:string, type:?string}> sorted by title */
+    /** @return array<int, array{id:int, title:string, type:?string, type_code:?string}> sorted by title */
     public static function forClient($db, array $client): array {
         $cid = (int)$client['id'];
         $playground = (int)($client['playground_enabled'] ?? 1) === 1;
@@ -69,15 +70,26 @@ class OrdersScenarios {
             'id' => (int)$r['id'],
             'title' => (string)$r['title'],
             'type' => $r['game_type'] ? ($typeNames[$r['game_type']] ?? $r['game_type']) : null,
+            'type_code' => $r['game_type'] ?: null,
         ], array_values($rows));
         usort($out, fn($a, $b) => strnatcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
         return $out;
     }
 
     /**
+     * The part of forClient() a product accepts. No types = all of it. Titles typed
+     * in have no game type, so they are never restricted. Front: scenarioFits().
+     * @param string[] $types game_types codes (order_products.scenario_types)
+     */
+    public static function ofTypes(array $owned, array $types): array {
+        if (!$types) return $owned;
+        return array_values(array_filter($owned, fn($s) => in_array($s['type_code'], $types, true)));
+    }
+
+    /**
      * Submitted choice [{id} | {title}] -> snapshot rows, deduplicated and in a
      * stable order. Null when an id is not (or no longer) one of $owned.
-     * @param array $owned forClient()
+     * @param array $owned forClient(), narrowed by ofTypes()
      */
     public static function resolve($choice, array $owned): ?array {
         $byId = array_column($owned, null, 'id');
@@ -87,7 +99,7 @@ class OrdersScenarios {
             if (!empty($c['id'])) {
                 $id = (int)$c['id'];
                 if (!isset($byId[$id])) return null;
-                $listed[$id] = $byId[$id];
+                $listed[$id] = ['id' => $id, 'title' => $byId[$id]['title'], 'type' => $byId[$id]['type']];
             } elseif (is_string($c['title'] ?? null) && ($t = trim($c['title'])) !== '') {
                 $t = mb_substr($t, 0, self::MAX_TITLE);
                 $typed[mb_strtolower($t)] = ['id' => null, 'title' => $t, 'type' => null];

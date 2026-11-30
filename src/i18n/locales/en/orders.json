@@ -23,6 +23,7 @@
     "choose": "Choose the scenario(s)",
     "required": "Choose at least one scenario.",
     "title": "Which scenario(s) is this item for?",
+    "onlyTypes": "This item is only for scenarios of type: {{types}}.",
     "hint": "To order different quantities per scenario, add the item once for each scenario.",
     "search": "Search for a scenario",
     "noMatch": "No scenario found.",

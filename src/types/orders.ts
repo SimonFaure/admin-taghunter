@@ -36,6 +36,16 @@ export interface OrderLineScenario {
   type: string | null; // game type name, e.g. "Mystery"
 }
 
+/** One of the licensee's own scenarios, as offered by the picker. */
+export interface OrderScenarioOption extends OrderLineScenario {
+  type_code: string | null; // game_types.code, e.g. "mystery"
+}
+
+export interface OrderGameType {
+  code: string;
+  name: string;
+}
+
 export interface OrderProduct {
   id: number;
   sku: string | null;
@@ -49,6 +59,10 @@ export interface OrderProduct {
   rent_description_i18n: I18nText;
   /** The sale and rental pages ask which scenario(s) the item is for. */
   scenario_choice: boolean;
+  /** Game type codes those scenarios are limited to; empty = every type. */
+  scenario_types: string[];
+  /** Names of scenario_types (licensee catalogue only). */
+  scenario_type_names?: string[];
   apps: OrderApp[];
   images: OrderImage[];
   visible?: boolean; // admin only

@@ -2,8 +2,8 @@
 // are split server-side by token type.
 import { authFetch } from './authFetch';
 import type {
-  AdminLineInput, OrderCategory, OrderKind, OrderLineScenario, OrderProduct, OrderProfile, OrderRequestDetail,
-  OrderRequestSummary, OrderStatus, OrderSubmitInput, OrderVariant,
+  AdminLineInput, OrderCategory, OrderGameType, OrderKind, OrderProduct, OrderProfile, OrderRequestDetail,
+  OrderRequestSummary, OrderScenarioOption, OrderStatus, OrderSubmitInput, OrderVariant,
 } from '../types/orders';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
@@ -35,14 +35,14 @@ async function call<T>(u: string, body?: unknown): Promise<T> {
 
 export const ordersApi = {
   // Licensee
-  catalog: () => call<{ categories: OrderCategory[]; products: OrderProduct[]; profile: OrderProfile; scenarios?: OrderLineScenario[] }>(url('catalog')),
+  catalog: () => call<{ categories: OrderCategory[]; products: OrderProduct[]; profile: OrderProfile; scenarios?: OrderScenarioOption[] }>(url('catalog')),
   submit: (input: OrderSubmitInput) => call<{ request: OrderRequestDetail }>(url('submit'), input).then((r) => r.request),
   myRequests: (lang: string) => call<{ requests: OrderRequestSummary[] }>(url('my_requests', { lang })).then((r) => r.requests),
   myRequest: (id: number, lang: string) => call<{ request: OrderRequestDetail }>(url('my_request', { id, lang })).then((r) => r.request),
   cancel: (id: number, lang: string) => call<{ request: OrderRequestDetail }>(url('cancel', { lang }), { id }).then((r) => r.request),
 
   // Admin
-  adminProducts: () => call<{ products: OrderProduct[]; categories: OrderCategory[] }>(url('admin_products')),
+  adminProducts: () => call<{ products: OrderProduct[]; categories: OrderCategory[]; game_types: OrderGameType[] }>(url('admin_products')),
   productSave: (p: Omit<Partial<OrderProduct>, 'variants'> & { variants?: (Omit<OrderVariant, 'id'> & { id?: number })[] }) => call<{ product: OrderProduct }>(url('product_save'), p).then((r) => r.product),
   productDelete: (id: number) => call<{ ok: boolean }>(url('product_delete'), { id }),
   productUpload: async (file: File) => {

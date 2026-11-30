@@ -1,5 +1,5 @@
 // Shared helpers for Commandes (prices in cents excl. VAT, i18n text maps).
-import type { I18nText, OrderLineScenario } from '../types/orders';
+import type { I18nText, OrderLineScenario, OrderProduct, OrderScenarioOption } from '../types/orders';
 
 const MEDIA_BASE_URL = import.meta.env.VITE_MEDIA_BASE_URL || '';
 
@@ -9,6 +9,11 @@ export function pickText(t: I18nText | null | undefined, lang: string): string {
   if (!t) return '';
   const l = lang.slice(0, 2) as keyof I18nText;
   return t[l] || t.fr || t.en || t.es || '';
+}
+
+/** Can this scenario be chosen for the product? Server side: OrdersScenarios::ofTypes(). */
+export function scenarioFits(product: OrderProduct, s: OrderScenarioOption): boolean {
+  return product.scenario_types.length === 0 || (s.type_code != null && product.scenario_types.includes(s.type_code));
 }
 
 /** "Titre (Mystery)", or just the title when it was typed in. */

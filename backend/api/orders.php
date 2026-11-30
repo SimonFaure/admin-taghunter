@@ -4,14 +4,15 @@
 //
 // Licensee token:
 //   GET  catalog                          -> {categories, products, profile, scenarios}
-//        scenarios = the licensee's own [{id, title, type}], filled only when a product asks for them
+//        scenarios = the licensee's own [{id, title, type, type_code}], filled only when a product asks for them;
+//        a product with scenario_types only takes those type codes (scenario_type_names = their names)
 //   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}]}], rent_start?, rent_end?, pickup_mode?, return_mode?,
 //                company, contact_name, contact_email, contact_phone, address_line1, address_line2, postal_code, city, country, message}
 //   GET  my_requests                      -> {requests}
 //   GET  my_request&id                    -> {request}
 //   POST cancel {id}                      (only while status = new)
 // Admin token:
-//   GET  admin_products                   -> {products, categories}
+//   GET  admin_products                   -> {products, categories, game_types:[{code, name}]}
 //   POST product_save {id?, ...}          -> {product}
 //   POST product_delete {id}              (soft)
 //   POST product_upload multipart {file}  -> {file, url}
@@ -166,6 +167,14 @@ function productSave($db, array $d): array {
         $cols .= ', scenario_choice = ?';
         $vals[] = !empty($d['scenario_choice']) ? 1 : 0;
     }
+    if (array_key_exists('scenario_types', $d)) {
+        $types = array_values(array_intersect(
+            array_column(Orders::gameTypes($db), 'code'),
+            is_array($d['scenario_types']) ? $d['scenario_types'] : []
+        ));
+        $cols .= ', scenario_types = ?';
+        $vals[] = $types ? json_encode($types) : null;
+    }
     $db->begin();
     if ($id > 0) {
         if (!$db->fetch('SELECT id FROM order_products WHERE id = ? AND deleted_at IS NULL', [$id])) fail('not_found', 404);
@@ -260,7 +269,7 @@ function submitRequest($db, array $client, array $d): array {
         $scenarios = [];
         if ($p['scenario_choice']) {
             $owned ??= OrdersScenarios::forClient($db, $client);
-            $scenarios = OrdersScenarios::resolve($l['scenarios'] ?? null, $owned);
+            $scenarios = OrdersScenarios::resolve($l['scenarios'] ?? null, OrdersScenarios::ofTypes($owned, $p['scenario_types']));
             if ($scenarios === null) fail('scenario_unavailable', 422, ['product_id' => $pid]);
             if (!$scenarios) fail('scenario_required', 422, ['product_id' => $pid]);
         }
@@ -414,6 +423,11 @@ try {
             $c = clientRow($db, $ctx['id']);
             $products = Orders::catalogForClient($db, $c);
             $asksScenario = array_filter($products, fn($p) => $p['scenario_choice']);
+            $typeNames = array_column(Orders::gameTypes($db), 'name', 'code');
+            foreach ($products as &$p) {
+                $p['scenario_type_names'] = array_map(fn($code) => $typeNames[$code] ?? $code, $p['scenario_types']);
+            }
+            unset($p);
             jsonResponse([
                 'categories' => Orders::categories($db),
                 'products' => $products,
@@ -455,6 +469,7 @@ try {
             jsonResponse([
                 'products' => Orders::productsOut($db, $db->fetchAll('SELECT * FROM order_products WHERE deleted_at IS NULL ORDER BY sort_order, id')),
                 'categories' => Orders::categories($db),
+                'game_types' => Orders::gameTypes($db),
             ]);
         }
         case 'product_save': {

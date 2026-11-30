@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, ImageOff, ImagePlus, Mail, Pencil, 
 import { ordersApi, OrdersApiError, type OrdersAccessSettings } from '../../../lib/ordersApi';
 import { OrdersAccessModal } from './OrdersAccessModal';
 import { centsToInput, formatMoney, mediaUrl, parseEuros, pickText } from '../../../lib/ordersFormat';
-import type { I18nText, OrderApp, OrderCategory, OrderImage, OrderLang, OrderProduct } from '../../../types/orders';
+import type { I18nText, OrderApp, OrderCategory, OrderGameType, OrderImage, OrderLang, OrderProduct } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
 import { StockNotice } from './StockNotice';
 
@@ -33,6 +33,7 @@ const inputCls = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 export function OrderProductsView() {
   const [products, setProducts] = useState<OrderProduct[]>([]);
   const [categories, setCategories] = useState<OrderCategory[]>([]);
+  const [gameTypes, setGameTypes] = useState<OrderGameType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<OrderProduct | 'new' | null>(null);
@@ -48,6 +49,7 @@ export function OrderProductsView() {
       const r = await ordersApi.adminProducts();
       setProducts(r.products);
       setCategories(r.categories);
+      setGameTypes(r.game_types);
       setError(null);
     } catch (e) {
       setError(e instanceof OrdersApiError && e.message === 'orders_unavailable'
@@ -63,6 +65,8 @@ export function OrderProductsView() {
   }, [load]);
 
   const catName = (id: number | null) => (id == null ? '-' : pickText(categories.find((c) => c.id === id)?.name_i18n, 'fr') || '-');
+
+  const typeName = (code: string) => gameTypes.find((g) => g.code === code)?.name ?? code;
 
   const sorted = useMemo(
     () => [...products].sort((a, b) => a.sort_order - b.sort_order || pickText(a.name_i18n, 'fr').localeCompare(pickText(b.name_i18n, 'fr'))),
@@ -143,7 +147,7 @@ export function OrderProductsView() {
                       <span className="block text-xs text-slate-400">
                         {LANGS.filter((l) => p.name_i18n[l]).map((l) => l.toUpperCase()).join(' · ')}
                         {p.variants.length > 0 && ` · ${p.variants.length} variants`}
-                        {p.scenario_choice && ' · asks for the scenario'}
+                        {p.scenario_choice && ` · asks for the scenario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} only)` : ''}`}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
@@ -193,6 +197,7 @@ export function OrderProductsView() {
         <ProductEditor
           product={editing === 'new' ? null : editing}
           categories={categories}
+          gameTypes={gameTypes}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             setProducts((list) => (list.some((x) => x.id === saved.id) ? list.map((x) => (x.id === saved.id ? saved : x)) : [...list, saved]));
@@ -217,8 +222,8 @@ function LangTabs({ value, onChange, filled }: { value: OrderLang; onChange: (l:
   );
 }
 
-function ProductEditor({ product, categories, onClose, onSaved }: {
-  product: OrderProduct | null; categories: OrderCategory[]; onClose: () => void; onSaved: (p: OrderProduct) => void;
+function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
+  product: OrderProduct | null; categories: OrderCategory[]; gameTypes: OrderGameType[]; onClose: () => void; onSaved: (p: OrderProduct) => void;
 }) {
   const [lang, setLang] = useState<OrderLang>('fr');
   const [name, setName] = useState<I18nText>(product?.name_i18n ?? emptyI18n());
@@ -229,6 +234,7 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
   const [sortOrder, setSortOrder] = useState(String(product?.sort_order ?? 0));
   const [saleEnabled, setSaleEnabled] = useState(product?.sale_enabled ?? true);
   const [scenarioChoice, setScenarioChoice] = useState(product?.scenario_choice ?? false);
+  const [scenarioTypes, setScenarioTypes] = useState<string[]>(product?.scenario_types ?? []);
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
@@ -315,7 +321,7 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
         ...(product ? { id: product.id } : {}),
         name_i18n: name, sale_description_i18n: saleDesc, rent_description_i18n: rentDesc,
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
-        scenario_choice: scenarioChoice,
+        scenario_choice: scenarioChoice, scenario_types: scenarioTypes,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
         apps, visible, images, variants: vars,
       });
@@ -379,15 +385,33 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
             </div>
           </div>
 
-          <label className="flex items-start gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={scenarioChoice} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
-            <span>
-              <span className="font-medium">Ask for the scenario</span> <span className="text-slate-500">(sale and rental)</span>
-              <span className="block text-xs text-slate-500">
-                The licensee must say which scenario(s) the item is for: from their own list, or typed in. For PVC cards, booklets, socks, game plates…
+          <div>
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={scenarioChoice} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
+              <span>
+                <span className="font-medium">Ask for the scenario</span> <span className="text-slate-500">(sale and rental)</span>
+                <span className="block text-xs text-slate-500">
+                  The licensee must say which scenario(s) the item is for: from their own list, or typed in. For PVC cards, booklets, socks, game plates…
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+            {scenarioChoice && (
+              <div className="mt-3 ml-6">
+                <p className="text-sm font-medium text-slate-700 mb-2">
+                  Only scenarios of these game types <span className="font-normal text-slate-500">(none ticked = every type)</span>
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  {gameTypes.map((g) => (
+                    <label key={g.code} className="text-sm text-slate-700 flex items-center gap-2">
+                      <input type="checkbox" checked={scenarioTypes.includes(g.code)}
+                        onChange={(e) => setScenarioTypes((list) => (e.target.checked ? [...list, g.code] : list.filter((x) => x !== g.code)))} />
+                      {g.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

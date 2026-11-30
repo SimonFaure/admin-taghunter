@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ImageOff, Minus, Package, Plus, ShoppingCart, Trash2, Truck, X } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
-import { formatMoney, isoDayFromNow, mediaUrl, pickText, rentalDays } from '../../../lib/ordersFormat';
-import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderProduct, OrderProfile, OrderVariant } from '../../../types/orders';
+import { formatMoney, isoDayFromNow, mediaUrl, pickText, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
+import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderProduct, OrderProfile, OrderScenarioOption, OrderVariant } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
 import { ScenarioPicker } from './ScenarioPicker';
 
@@ -29,12 +29,12 @@ const parseKey = (k: string) => {
   const [p, v, sig = ''] = k.split(':');
   return { productId: Number(p), variantId: Number(v) || null, sig };
 };
-/** Scenarios of a basket key; ids no longer in the licensee's list are dropped. */
-const parseScenarios = (sig: string, byId: Map<number, OrderLineScenario>): OrderLineScenario[] =>
-  sig.split(',').filter(Boolean).flatMap((part) => {
+/** Scenarios of a basket key; ids no longer in the licensee's list, or not of the product's game types, are dropped. */
+const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, OrderScenarioOption>): OrderLineScenario[] =>
+  sig.split(',').filter(Boolean).flatMap((part): OrderLineScenario[] => {
     if (part.startsWith('~')) return [{ id: null, title: decodeURIComponent(part.slice(1)), type: null }];
     const s = byId.get(Number(part));
-    return s ? [s] : [];
+    return s && scenarioFits(product, s) ? [s] : [];
   });
 type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[] };
 
@@ -95,7 +95,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
   const [products, setProducts] = useState<OrderProduct[]>([]);
   const [categories, setCategories] = useState<OrderCategory[]>([]);
   const [profile, setProfile] = useState<OrderProfile | null>(null);
-  const [scenarios, setScenarios] = useState<OrderLineScenario[]>([]);
+  const [scenarios, setScenarios] = useState<OrderScenarioOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [basket, setBasket] = useState<Basket>(() => loadBasket(kind));
@@ -149,7 +149,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
     const product = byId.get(productId);
     if (!product) return null;
     const offer = offersFor(product, kind).find((o) => (o.variant?.id ?? null) === variantId);
-    return offer ? { product, offer, scenarios: product.scenario_choice ? parseScenarios(sig, scenariosById) : [] } : null;
+    return offer ? { product, offer, scenarios: product.scenario_choice ? parseScenarios(sig, product, scenariosById) : [] } : null;
   }, [byId, kind, scenariosById]);
 
   // Rebuild the basket against the fresh catalogue: drop lines whose product/variant
@@ -323,7 +323,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
                       </button>
                     </div>
                     {p.scenario_choice && (
-                      <ScenarioPicker options={scenarios} value={picked} onChange={(v) => setLineScenarios(key, v)} invalid={picked.length === 0} />
+                      <ScenarioPicker product={p} scenarios={scenarios} value={picked} onChange={(v) => setLineScenarios(key, v)} invalid={picked.length === 0} />
                     )}
                   </li>
                 ))}
@@ -493,7 +493,7 @@ function priceText(offers: Offer[], selected: Offer | undefined, kind: OrderKind
 }
 
 function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted, otherPath, onAdd, onOpen }: {
-  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderLineScenario[]; basketQty: Record<string, number>; highlighted: boolean; otherPath: string;
+  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderScenarioOption[]; basketQty: Record<string, number>; highlighted: boolean; otherPath: string;
   onAdd: (key: string) => void; onOpen: () => void;
 }) {
   const { t } = useTranslation('orders');
@@ -522,7 +522,7 @@ function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted
         )}
         <p className="text-base font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
         <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
-        {choice.asks && <ScenarioPicker options={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
+        {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
         {/* Card preview: plain text, always 3 full lines (ellipsis beyond); the popup shows the formatted text. */}
         {description && <p className="text-sm text-slate-700 line-clamp-3">{markdownToPlain(description)}</p>}
         <div><CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} /></div>
@@ -541,7 +541,7 @@ function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted
 }
 
 function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, otherPath, onAdd, onClose }: {
-  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderLineScenario[]; basketQty: Record<string, number>; otherPath: string;
+  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderScenarioOption[]; basketQty: Record<string, number>; otherPath: string;
   onAdd: (key: string) => void; onClose: () => void;
 }) {
   const { t } = useTranslation('orders');
@@ -592,7 +592,7 @@ function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, othe
           <div className="space-y-3">
             <p className="text-lg font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
             <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
-            {choice.asks && <ScenarioPicker options={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
+            {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
             <CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} />
             <OrderMarkdown source={description} />
             <div className="flex items-center gap-3 pt-2">

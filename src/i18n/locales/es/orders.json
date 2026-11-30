@@ -23,6 +23,7 @@
     "choose": "Elegir el escenario o los escenarios",
     "required": "Elija al menos un escenario.",
     "title": "¿Para qué escenario(s) es este artículo?",
+    "onlyTypes": "Artículo reservado a los escenarios de tipo: {{types}}.",
     "hint": "Para pedir cantidades distintas según el escenario, añada el artículo una vez por escenario.",
     "search": "Buscar un escenario",
     "noMatch": "No se ha encontrado ningún escenario.",

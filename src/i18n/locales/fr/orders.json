@@ -23,6 +23,7 @@
     "choose": "Choisir le ou les scénarios",
     "required": "Choisissez au moins un scénario.",
     "title": "À quel(s) scénario(s) se rattache cet article ?",
+    "onlyTypes": "Article réservé aux scénarios de type : {{types}}.",
     "hint": "Pour commander des quantités différentes selon le scénario, ajoutez l'article une fois par scénario.",
     "search": "Rechercher un scénario",
     "noMatch": "Aucun scénario trouvé.",
