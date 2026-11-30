@@ -13,7 +13,14 @@ import {
 } from 'lucide-react';
 import { authFetch } from '../../lib/authFetch';
 import { FONT_CATALOG } from '../../fonts/catalog';
-import { SlideRenderer, type CarouselSlideStyle } from './slides/SlideRenderer';
+import {
+  DEFAULT_SLIDE_LAYOUT,
+  SLIDE_FILL_PREVIEW_ASPECT,
+  SlideRenderer,
+  type CarouselSlideStyle,
+  type SlideLayout,
+} from './slides/SlideRenderer';
+import { SlideLayoutFields, SlideLayoutOverlay, type SlideLayer } from './slides/SlideLayoutEditor';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
@@ -21,18 +28,19 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
  * Admin → Players Instructions: the authored slide carousels the GO / Spot
  * player app shows, in the two places it shows them.
  *
- *  - **Players Instructions** (target = null): GLOBAL per app, an inline card on
- *    the inscription screen directly under the scenario description. It explains
- *    how the game is played, which doesn't change with the scenario.
+ *  - **Players Instructions** (target = null): GLOBAL per app, on their own page
+ *    once the team name is validated. They explain how the game is played, which
+ *    doesn't change with the scenario.
  *  - **Briefing** (target = a scenario): that scenario's instructions and story,
- *    full-screen between "Commencer" and the first question (#67).
+ *    full-screen between those instructions and the first question (#67).
  *
  * Same table, same CRUD, same editor, same renderer — the `scenario_id` is what
  * tells them apart and the canvas shape is all that differs when drawing them.
  *
  * A slide is a localized TEXT block (font, colour, size, placement, readability
  * scrim) over a background that is either a solid colour or an image — so a
- * slide needs no image at all. The preview beside each slide is the SAME
+ * slide needs no image at all. The text and the image each have their own box,
+ * dragged and resized on the preview (SlideLayoutEditor). The preview beside each slide is the SAME
  * component the phone runs (SlideRenderer, duplicated verbatim into
  * taghunter-go), so what is authored here is what the player gets.
  *
@@ -91,7 +99,7 @@ type Draft = Pick<
   | 'scrim'
   | 'background_color'
   | 'background_fit'
->;
+> & { layout: SlideLayout };
 
 /** A scenario that can carry a briefing, for the target picker. */
 type BriefingTarget = { id: number; title: string; slides: number };
@@ -112,7 +120,15 @@ function draftOf(s: Slide): Draft {
     scrim: s.scrim ?? 0,
     background_color: s.background_color ?? null,
     background_fit: s.background_fit ?? 'cover',
+    layout: s.layout ?? DEFAULT_SLIDE_LAYOUT,
   };
+}
+
+function sameLayout(a: SlideLayout, b: SlideLayout): boolean {
+  const box = (['x', 'y', 'w', 'h'] as const).every(
+    (k) => a.text[k] === b.text[k] && a.image[k] === b.image[k],
+  );
+  return box && a.focus.x === b.focus.x && a.focus.y === b.focus.y;
 }
 
 function sameDraft(a: Draft, b: Draft): boolean {
@@ -128,7 +144,8 @@ function sameDraft(a: Draft, b: Draft): boolean {
     a.text_anchor === b.text_anchor &&
     a.scrim === b.scrim &&
     a.background_color === b.background_color &&
-    a.background_fit === b.background_fit
+    a.background_fit === b.background_fit &&
+    sameLayout(a.layout, b.layout)
   );
 }
 
@@ -161,6 +178,11 @@ export function PlayersInstructionsView({ initialApp = 'go' }: { initialApp?: 'g
   // Extra languages the author opened, beyond fr/en/es. Page-wide, not
   // per-slide: an author working in German wants every slide to show German.
   const [extraLangs, setExtraLangs] = useState<string[]>([]);
+  // The language the previews are drawn in: a text box that fits in French may
+  // be too small for the Spanish text.
+  const [previewLang, setPreviewLang] = useState(PRIMARY_LANGS[0]);
+  // Which box each slide's preview lets you drag (text unless switched).
+  const [layers, setLayers] = useState<Record<number, SlideLayer>>({});
 
   // The carousel heading (global target only), authored per app.
   const [title, setTitle] = useState<Localized>({});
@@ -415,18 +437,27 @@ export function PlayersInstructionsView({ initialApp = 'go' }: { initialApp?: 'g
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="text-sm text-slate-500">{t('goViews:instructions.languages')}</span>
         {langs.map((l) => (
-          <span
+          <button
             key={l}
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+            type="button"
+            onClick={() => setPreviewLang(l)}
+            title={t('goViews:instructions.previewIn', { language: LANG_LABELS[l] ?? l })}
+            aria-pressed={previewLang === l}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+              previewLang === l
+                ? 'bg-slate-900 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
           >
             {LANG_LABELS[l] ?? l}
-          </span>
+          </button>
         ))}
         {addableLangs.length > 0 && (
           <select
             value=""
             onChange={(e) => {
-              if (e.target.value) setExtraLangs((v) => [...v, e.target.value]);
+              const added = e.target.value;
+              if (added) setExtraLangs((v) => [...v, added]);
             }}
             className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600 focus:border-slate-900 focus:outline-none"
           >
@@ -492,10 +523,26 @@ export function PlayersInstructionsView({ initialApp = 'go' }: { initialApp?: 'g
             const d = drafts[s.id];
             if (!d) return null;
             const dirty = !sameDraft(d, draftOf(s));
+            const layer: SlideLayer = s.image_url ? (layers[s.id] ?? 'text') : 'text';
+            const setLayout = (layout: SlideLayout) => patch(s.id, { layout });
+            const preview = (
+              <SlideRenderer
+                slide={d}
+                text={
+                  d.caption[previewLang] ||
+                  d.caption[PRIMARY_LANGS[0]] ||
+                  Object.values(d.caption).find(Boolean) ||
+                  ''
+                }
+                imageUrl={s.image_url}
+                variant={scenarioId === null ? 'card' : 'fill'}
+                className="rounded-lg ring-1 ring-slate-200"
+              />
+            );
             return (
               <div
                 key={s.id}
-                className={`flex gap-5 rounded-xl border bg-white p-4 shadow-sm ${
+                className={`flex flex-wrap gap-5 rounded-xl border bg-white p-4 shadow-sm lg:flex-nowrap ${
                   s.needs_review ? 'border-amber-300' : 'border-slate-200'
                 }`}
               >
@@ -522,16 +569,47 @@ export function PlayersInstructionsView({ initialApp = 'go' }: { initialApp?: 'g
                   </button>
                 </div>
 
-                {/* Live preview — the very component the phone runs, at the very
-                    ratio the phone uses, so nothing is left to imagination. */}
-                <div className="w-44 shrink-0">
-                  <SlideRenderer
-                    slide={d}
-                    text={d.caption[PRIMARY_LANGS[0]] || Object.values(d.caption).find(Boolean) || ''}
-                    imageUrl={s.image_url}
-                    variant="card"
-                    className="rounded-lg ring-1 ring-slate-200"
-                  />
+                {/* Live preview — the very component the phone runs, at the
+                    instructions card's ratio, or near the full-screen briefing's.
+                    The boxes are placed straight on it. */}
+                <div className="w-72 shrink-0">
+                  <div className="mb-2 inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+                    {(['text', 'image'] as const).map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        disabled={l === 'image' && !s.image_url}
+                        onClick={() => setLayers((v) => ({ ...v, [s.id]: l }))}
+                        aria-pressed={layer === l}
+                        className={`rounded-md px-3 py-1 text-xs font-medium disabled:opacity-40 ${
+                          layer === l ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {t(l === 'text' ? 'goViews:instructions.placeText' : 'goViews:instructions.placeImage')}
+                      </button>
+                    ))}
+                  </div>
+                  <SlideLayoutOverlay
+                    layout={d.layout}
+                    onChange={setLayout}
+                    active={layer}
+                    hasImage={!!s.image_url}
+                  >
+                    {scenarioId === null ? (
+                      preview
+                    ) : (
+                      // 'fill' grows inside a flex column, as on the phone.
+                      <div className="flex flex-col" style={{ aspectRatio: SLIDE_FILL_PREVIEW_ASPECT }}>
+                        {preview}
+                      </div>
+                    )}
+                  </SlideLayoutOverlay>
+                  <p className="mb-2 mt-2 text-xs text-slate-500">
+                    {scenarioId === null
+                      ? t('goViews:instructions.placeHint')
+                      : t('goViews:instructions.placeHintBriefing')}
+                  </p>
+                  <SlideLayoutFields layout={d.layout} onChange={setLayout} layer={layer} />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <button
                       type="button"

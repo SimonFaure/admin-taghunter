@@ -4,7 +4,7 @@
 //   - load        (GET, public)  gate + scenario bundle, cached offline by the PWA
 //   - score       (POST, public) idempotent leaderboard upsert from a team phone
 //   - leaderboard (GET, client)  ranked scores for the animateur (Studio space)
-//   - tutorial_*  (admin)        the setup-screen tutorial carousel (Studio → GO → Tuto)
+//   - tutorial_*  (admin)        the instructions + briefing slides (Studio → Players Instructions)
 // Design: memory project_taghunter_go / plans/tag-hunter-go.md (Phase 3).
 //
 // `load`/`score` are intentionally unauthenticated - players have no account.
@@ -120,6 +120,12 @@ function normalizeDurations($raw) {
     sort($out, SORT_NUMERIC);
     return array_slice($out, 0, 12);
 }
+
+// How long a phone may start NEW games offline after its last successful
+// online load. Past it the PWA asks for a connection before another game (an
+// in-progress game always resumes). The online load re-runs the licence gate
+// and logs a go_loads row, so offline replays can't go on forever unseen.
+const GO_OFFLINE_REPLAY_HOURS = 24;
 
 // Each app's starting duration list, used until the licensee edits theirs.
 const GO_DEFAULT_DURATIONS = [30, 60, 90];
@@ -354,6 +360,34 @@ function slideFontFaces($slideSets) {
     return $out;
 }
 
+// The scenario's font, for its TITLE only, when it is a bundled catalog font
+// (Monster, Zombie...): those have no uploaded faces, so the phone never had
+// them and the title fell back to its system font.
+//
+// Shipped under a name of its own because the PWA sets the scenario's font on
+// the whole app: under its real name it would restyle every screen, and most of
+// these fonts are display faces with no arrows, no (c) and a single weight.
+// Uploaded and system fonts already apply everywhere, title included: [].
+const GO_TITLE_FONT = 'TH Scenario Title';
+
+function titleFontFaces($font) {
+    $name = is_string($font) ? trim($font) : '';
+    $out = [];
+    foreach (goCatalogFontFaces() as $family => $faces) {
+        if (strcasecmp($family, $name) !== 0) continue;
+        foreach ($faces as $face) {
+            if (!goCatalogFontPath($face['file'])) continue; // not deployed here
+            $out[] = [
+                'family' => GO_TITLE_FONT,
+                'weight' => $face['weight'],
+                'style' => $face['style'],
+                'url' => catalogFontUrl($face['file']),
+            ];
+        }
+    }
+    return $out;
+}
+
 // Lower bound (UTC 'Y-m-d H:i:s') for a named time range, computed on the SERVER
 // so it shares the exact clock that stamps go_scores.updated_at. This is why a
 // just-finished game reliably lands in "today": both the row's timestamp and
@@ -531,7 +565,8 @@ function goSlotImageFields() {
 // Slides for the PWA bundle, from go_tutorial_slides.
 //
 // One table, two carousels, told apart by `scenario_id`:
-//   null       -> the app-wide "how to play" tutorial (setup screen)
+//   null       -> the app-wide "how to play" instructions (the page after the
+//                 team name)
 //   an id      -> that scenario's BRIEFING screens, shown after "Commencer" and
 //                 before the first question (#67)
 //
@@ -577,6 +612,38 @@ function deleteSlideFile($filename) {
     if (is_file($path)) @unlink($path);
 }
 
+// Where the text and the image sit on a slide (see add_go_slide_text_image_layout.sql).
+// Every value is a percentage of the slide. Null/garbage = both boxes cover the
+// whole slide. A box can never leave the slide or shrink below 5 %, so nothing
+// can be authored out of reach.
+function normalizeSlideLayout($raw) {
+    if (is_string($raw)) $raw = json_decode($raw, true);
+    if (!is_array($raw)) $raw = [];
+    $num = function ($v, $min, $max, $default) {
+        return round(max($min, min($max, is_numeric($v) ? (float)$v : $default)), 2);
+    };
+    $box = function ($b) use ($num) {
+        $b = is_array($b) ? $b : [];
+        $w = $num($b['w'] ?? null, 5, 100, 100);
+        $h = $num($b['h'] ?? null, 5, 100, 100);
+        return [
+            'x' => $num($b['x'] ?? null, 0, 100 - $w, 0),
+            'y' => $num($b['y'] ?? null, 0, 100 - $h, 0),
+            'w' => $w,
+            'h' => $h,
+        ];
+    };
+    $focus = is_array($raw['focus'] ?? null) ? $raw['focus'] : [];
+    return [
+        'text' => $box($raw['text'] ?? null),
+        'image' => $box($raw['image'] ?? null),
+        'focus' => [
+            'x' => $num($focus['x'] ?? null, 0, 100, 50),
+            'y' => $num($focus['y'] ?? null, 0, 100, 50),
+        ],
+    ];
+}
+
 // Coerce a slide's styling payload into exactly what the columns accept. The
 // editor is admin-only, but these values are rendered straight into CSS on a
 // player's phone - so colours are pattern-checked rather than trusted, and every
@@ -620,6 +687,7 @@ function normalizeSlideStyle($d) {
         'scrim' => max(0, min(100, (int)($d['scrim'] ?? 0))),
         'background_color' => $hex($d['background_color'] ?? null),
         'background_fit' => $enum($d['background_fit'] ?? null, ['cover', 'contain'], 'cover'),
+        'layout' => normalizeSlideLayout($d['layout'] ?? null),
     ];
 }
 
@@ -627,7 +695,7 @@ function normalizeSlideStyle($d) {
 // and `tutorial_list` (admin path) must agree exactly on the shape.
 const GO_SLIDE_COLUMNS = 'filename, caption, font_family, font_color, font_size_pct,
                           text_align, text_anchor, scrim, background_color,
-                          background_fit';
+                          background_fit, layout';
 
 // Normalize one DB row into the slide shape both the PWA and Studio render.
 // `caption` is the localized TEXT drawn on the slide (the column kept its old
@@ -645,46 +713,38 @@ function goSlideRow($r) {
         'scrim' => (int)($r['scrim'] ?? 0),
         'background_color' => $r['background_color'] ?? null,
         'background_fit' => $r['background_fit'] ?? 'cover',
+        'layout' => normalizeSlideLayout($r['layout'] ?? null),
     ];
 }
 
 function goSlides($db, $app, $scenarioId = null) {
-    $cols = GO_SLIDE_COLUMNS;
-    try {
-        $rows = $scenarioId === null
-            ? $db->fetchAll(
-                "SELECT $cols FROM go_tutorial_slides
-                 WHERE app = ? AND scenario_id IS NULL ORDER BY position ASC, id ASC",
-                [$app]
-            )
-            : $db->fetchAll(
-                "SELECT $cols FROM go_tutorial_slides
-                 WHERE app = ? AND scenario_id = ? ORDER BY position ASC, id ASC",
-                [$app, $scenarioId]
-            );
-    } catch (Exception $e) {
-        // The styling migration may not have run yet. Fall back to the columns
-        // that have always existed rather than refusing a game: a slide then
-        // renders with the defaults goSlideRow() supplies.
+    // Newest schema first. Each migration deploys separately, so a missing
+    // column steps down to the previous set (goSlideRow() supplies defaults)
+    // rather than refusing a game - and a missing table means no slides.
+    $columnSets = [
+        GO_SLIDE_COLUMNS,
+        str_replace(', layout', '', GO_SLIDE_COLUMNS),
+        'filename, caption',
+    ];
+    foreach ($columnSets as $cols) {
         try {
             $rows = $scenarioId === null
                 ? $db->fetchAll(
-                    'SELECT filename, caption FROM go_tutorial_slides
-                     WHERE app = ? AND scenario_id IS NULL ORDER BY position ASC, id ASC',
+                    "SELECT $cols FROM go_tutorial_slides
+                     WHERE app = ? AND scenario_id IS NULL ORDER BY position ASC, id ASC",
                     [$app]
                 )
                 : $db->fetchAll(
-                    'SELECT filename, caption FROM go_tutorial_slides
-                     WHERE app = ? AND scenario_id = ? ORDER BY position ASC, id ASC',
+                    "SELECT $cols FROM go_tutorial_slides
+                     WHERE app = ? AND scenario_id = ? ORDER BY position ASC, id ASC",
                     [$app, $scenarioId]
                 );
-        } catch (Exception $e2) {
-            return [];
+            return array_map('goSlideRow', $rows);
+        } catch (Exception $e) {
+            continue;
         }
     }
-    $out = [];
-    foreach ($rows as $r) $out[] = goSlideRow($r);
-    return $out;
+    return [];
 }
 
 // The carousel's authored heading for an app (Localized map), or null when the
@@ -998,9 +1058,10 @@ try {
         // `media.fonts` below, so they cannot be inlined in the bundle literal.
         $tutorialSlides = goSlides($db, $app, null);
         $briefingSlides = goSlides($db, $app, (int)$scenario['id']);
-        // Catalog font faces the slides need, on top of the scenario's own
-        // custom fonts. Only the families actually used are shipped.
-        $slideFonts = slideFontFaces([$tutorialSlides, $briefingSlides]);
+        // Catalog font faces the slides and the title need, on top of the
+        // scenario's own custom fonts. Only the families actually used are shipped.
+        $titleFonts = titleFontFaces($gm['font'] ?? null);
+        $slideFonts = array_merge(slideFontFaces([$tutorialSlides, $briefingSlides]), $titleFonts);
 
         // This grant's language policy narrows what the phone may offer
         // (project_go_spot_player_languages). Server-side, so an older PWA build
@@ -1012,6 +1073,15 @@ try {
             (string)($data['default_language'] ?? 'fr')
         );
 
+        // The title drawn as artwork, per language (editor -> GO & Spot section,
+        // `go_title_image_<lang>`). Only the languages this phone may play in; a
+        // language without one shows the title as text.
+        $titleImages = [];
+        foreach ($playerLangs as $l) {
+            $file = $mImages['go_title_image_' . $l] ?? null;
+            if (is_string($file) && $file !== '') $titleImages[$l] = mediaUrl($uniqid, $file);
+        }
+
         $bundle = [
             'version' => $scenario['version'],
             'app' => $app,
@@ -1020,6 +1090,8 @@ try {
             'default_language' => $playerDefaultLang,
             'available_languages' => $playerLangs,
             'title' => $gm['title'] ?? $scenario['title'] ?? '',
+            // {lang: url}; an object even when empty, never a JSON array.
+            'title_images' => (object)$titleImages,
             // The scenario's pitch (Localized), shown under the title on the
             // PWA's inscription screen so the team reads what the game is about
             // before starting.
@@ -1031,15 +1103,16 @@ try {
             // cached bundle keeps showing its `story` (the PWA falls back to it)
             // until the bundle refreshes.
             'description' => $gm['description'] ?? null,
-            // "How to play" carousel (Studio → GO → Tuto). Global per app, cached
-            // offline with the rest of the bundle.
+            // "How to play" carousel (Studio → Players Instructions), shown on the
+            // page after the team name. Global per app, cached offline with the
+            // rest of the bundle.
             'tutorial' => $tutorialSlides,
             // The carousel's heading, authored per app in Studio (Localized).
             // Null = the PWA uses its own built-in string.
             'instructions_title' => goInstructionsTitle($db, $app),
             // This scenario's BRIEFING screens - the consignes + the story, shown
-            // full-screen between "Commencer" and the first question (#67). Empty
-            // = the game starts straight away, as before.
+            // full-screen between the instructions and the first question (#67).
+            // Empty = no briefing step.
             'briefing' => $briefingSlides,
             'media' => [
                 'background_url' => mediaUrl($uniqid, $bgFile),
@@ -1089,8 +1162,12 @@ try {
                 $gm['default_time'] ?? null
             ),
             'duration_reference' => (int)($gm['default_time'] ?? 0) ?: null,
+            // Offline replay window, counted on the phone from this load.
+            'offline_replay_hours' => GO_OFFLINE_REPLAY_HOURS,
             'typography' => [
                 'font' => $gm['font'] ?? null,
+                // Family to draw the title in; null = same font as the rest.
+                'title_font' => $titleFonts ? GO_TITLE_FONT : null,
                 'font_color' => $gm['font_color'] ?? null,
                 'custom_fonts' => $gm['custom_fonts'] ?? null,
             ],
@@ -1267,9 +1344,9 @@ try {
 
     // ---- tutorial_*: the two slide carousels (admin) -------------------------
     // Without `scenario_id`: the app-wide "Players Instructions" carousel, shown
-    // on the setup screen under the scenario description - one per app, whatever
+    // on its own page once the team name is validated - one per app, whatever
     // the scenario. WITH a `scenario_id`: that scenario's BRIEFING screens,
-    // shown after "Commencer" and before the first question (#67).
+    // shown after the instructions and before the first question (#67).
     //
     // Same table, same CRUD, same editor, same renderer - only the canvas shape
     // differs (a 4:5 card vs full screen). A slide is a localized TEXT block
@@ -1486,13 +1563,14 @@ try {
             'UPDATE go_tutorial_slides
                 SET caption = ?, font_family = ?, font_color = ?, font_size_pct = ?,
                     text_align = ?, text_anchor = ?, scrim = ?, background_color = ?,
-                    background_fit = ?, needs_review = 0
+                    background_fit = ?, layout = ?, needs_review = 0
               WHERE id = ?',
             [
                 $caption ? json_encode($caption, JSON_UNESCAPED_UNICODE) : null,
                 $style['font_family'], $style['font_color'], $style['font_size_pct'],
                 $style['text_align'], $style['text_anchor'], $style['scrim'],
                 $style['background_color'], $style['background_fit'],
+                json_encode($style['layout']),
                 $id,
             ]
         );

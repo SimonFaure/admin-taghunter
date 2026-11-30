@@ -21,6 +21,34 @@
  * colour or an image. Design: memory project_go_spot_players_instructions_carousel.
  */
 
+/** A rectangle on the slide, every value a percentage of the slide's size. */
+export interface SlideBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Where the text and the image sit. Percentages, not pixels, so the placement
+ * holds on any phone and in Studio's preview.
+ */
+export interface SlideLayout {
+  /** The text block's box; `text_align` / `text_anchor` place the text inside it. */
+  text: SlideBox;
+  /** The image's box; `background_fit` says how the image fills it. */
+  image: SlideBox;
+  /** Which part of the image stays in view when its box crops it (0-100). */
+  focus: { x: number; y: number };
+}
+
+/** Both boxes cover the slide: how every slide looked before boxes existed. */
+export const DEFAULT_SLIDE_LAYOUT: SlideLayout = {
+  text: { x: 0, y: 0, w: 100, h: 100 },
+  image: { x: 0, y: 0, w: 100, h: 100 },
+  focus: { x: 50, y: 50 },
+};
+
 /** The slide fields `go.php` ships in the bundle and returns to Studio. */
 export interface CarouselSlideStyle {
   /** Catalog font family, e.g. "Zombie". Null = inherit the scenario's font. */
@@ -42,10 +70,27 @@ export interface CarouselSlideStyle {
   background_color?: string | null;
   /** cover = crop to fill; contain = letterbox the whole image. */
   background_fit?: 'cover' | 'contain' | null;
+  /** Placement. Missing (a bundle cached before it existed) = the default. */
+  layout?: SlideLayout | null;
 }
 
-/** The aspect ratio of the inline carousel card, in both apps. */
+/** The aspect ratio of the instructions card, in both apps. */
 export const SLIDE_ASPECT = '4 / 5';
+
+/**
+ * Roughly what the full-screen briefing ('fill') gets on a typical phone, once
+ * its header and buttons are taken out. Only Studio's preview uses it: the real
+ * shape depends on the phone.
+ */
+export const SLIDE_FILL_PREVIEW_ASPECT = '3 / 5';
+
+const boxStyle = (b: SlideBox) => ({
+  position: 'absolute' as const,
+  left: `${b.x}%`,
+  top: `${b.y}%`,
+  width: `${b.w}%`,
+  height: `${b.h}%`,
+});
 
 /** Fallbacks, so a half-authored slide still renders something sane. */
 const DEFAULT_BG = '#0f172a'; // slate-900
@@ -59,7 +104,7 @@ interface Props {
   /** The background image, already resolved to a displayable (blob) URL. */
   imageUrl: string | null;
   /**
-   * 'card'  — fixed 4:5, the inline carousel under the scenario description.
+   * 'card'  — fixed 4:5, the instructions page after the team name.
    * 'fill'  — fills its parent (which must be a flex column), for the
    *           full-screen briefing.
    */
@@ -73,6 +118,7 @@ export function SlideRenderer({ slide, text, imageUrl, variant = 'card', classNa
   const anchor = slide.text_anchor ?? 'middle';
   const scrim = Math.max(0, Math.min(100, slide.scrim ?? 0));
   const sizePct = slide.font_size_pct ?? DEFAULT_SIZE_PCT;
+  const layout = slide.layout ?? DEFAULT_SLIDE_LAYOUT;
 
   return (
     <div
@@ -100,21 +146,21 @@ export function SlideRenderer({ slide, text, imageUrl, variant = 'card', classNa
           alt=""
           draggable={false}
           style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
+            ...boxStyle(layout.image),
+            // Tailwind's reset caps images at 100%; the box decides, not it.
+            maxWidth: 'none',
             objectFit: slide.background_fit === 'contain' ? 'contain' : 'cover',
+            objectPosition: `${layout.focus.x}% ${layout.focus.y}%`,
           }}
         />
       )}
 
-      {/* The text block. Anchored with flex rather than absolute offsets so a
-          long translation grows into the slide instead of overflowing it. */}
+      {/* The text block, inside its box. Anchored with flex rather than absolute
+          offsets so a long translation grows from its anchor rather than from a
+          fixed point. */}
       <div
         style={{
-          position: 'absolute',
-          inset: 0,
+          ...boxStyle(layout.text),
           display: 'flex',
           flexDirection: 'column',
           justifyContent:

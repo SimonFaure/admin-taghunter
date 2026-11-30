@@ -109,6 +109,14 @@
   },
   "goSpot": {
     "title": "Tag Hunter GO & Spot",
-    "answerHint": "Nombre commun à GO et à Spot : en GO ce sont les lettres proposées (A/B ou A/B/C/D), en Spot le nombre de vignettes affichées. Choisir 4 ajoute deux images de mauvaise réponse supplémentaires par énigme."
+    "answerHint": "Nombre commun à GO et à Spot : en GO ce sont les lettres proposées (A/B ou A/B/C/D), en Spot le nombre de vignettes affichées. Choisir 4 ajoute deux images de mauvaise réponse supplémentaires par énigme.",
+    "titleLabel": "Titre sur l'écran d'accueil du joueur",
+    "titleHint": "Commun à GO et à Spot. Une langue avec une image affiche l'image ; sans image, elle affiche le titre en texte, dans la police du scénario.",
+    "titleAsText": "Titre en texte",
+    "titleUpload": "Ajouter une image",
+    "titleReplace": "Remplacer",
+    "titleRemove": "Retirer l'image",
+    "titleNotImage": "Ce fichier n'est pas une image.",
+    "titleUploadFailed": "Échec de l'envoi de l'image"
   }
 }

@@ -109,6 +109,14 @@
   },
   "goSpot": {
     "title": "Tag Hunter GO & Spot",
-    "answerHint": "Común a GO y Spot: en GO son las letras ofrecidas (A/B o A/B/C/D), en Spot el número de fichas mostradas. Elegir 4 añade dos imágenes de respuesta incorrecta adicionales por enigma."
+    "answerHint": "Común a GO y Spot: en GO son las letras ofrecidas (A/B o A/B/C/D), en Spot el número de fichas mostradas. Elegir 4 añade dos imágenes de respuesta incorrecta adicionales por enigma.",
+    "titleLabel": "Título en la pantalla de inicio del jugador",
+    "titleHint": "Común a GO y Spot. Un idioma con imagen muestra la imagen; sin imagen, muestra el título como texto, con la fuente del escenario.",
+    "titleAsText": "Título como texto",
+    "titleUpload": "Añadir una imagen",
+    "titleReplace": "Reemplazar",
+    "titleRemove": "Quitar la imagen",
+    "titleNotImage": "Este archivo no es una imagen.",
+    "titleUploadFailed": "No se ha podido enviar la imagen"
   }
 }

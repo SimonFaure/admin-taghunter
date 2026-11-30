@@ -109,6 +109,14 @@
   },
   "goSpot": {
     "title": "Tag Hunter GO & Spot",
-    "answerHint": "Shared by GO and Spot: in GO these are the letters offered (A/B or A/B/C/D), in Spot the number of on-screen tiles. Picking 4 adds two extra wrong-answer images per enigma."
+    "answerHint": "Shared by GO and Spot: in GO these are the letters offered (A/B or A/B/C/D), in Spot the number of on-screen tiles. Picking 4 adds two extra wrong-answer images per enigma.",
+    "titleLabel": "Title on the player's start screen",
+    "titleHint": "Shared by GO and Spot. A language with an image shows the image; without one, it shows the title as text, in the scenario font.",
+    "titleAsText": "Title as text",
+    "titleUpload": "Add an image",
+    "titleReplace": "Replace",
+    "titleRemove": "Remove image",
+    "titleNotImage": "This file is not an image.",
+    "titleUploadFailed": "Could not upload the image"
   }
 }

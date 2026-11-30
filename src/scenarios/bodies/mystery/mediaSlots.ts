@@ -8,6 +8,24 @@
 
 import type { MediaSlot } from '../../types';
 import { gameVisualLangFields, scenarioVideoSubtitleFields } from '../../shell/commonMediaSlots';
+import { SUPPORTED_LANGS } from '../../i18n/types';
+
+/**
+ * GO / Spot: the scenario title as artwork, one optional image per language,
+ * shown on the player's start screen. A language without one shows the title as
+ * text in the scenario font. go.php reads these keys from `medias.images`.
+ */
+export const goTitleImageKey = (lang: string) => `go_title_image_${lang}`;
+
+export const goTitleImageFields = SUPPORTED_LANGS.map(goTitleImageKey);
+
+const goTitleImageSlots: readonly MediaSlot[] = SUPPORTED_LANGS.map((lang) => ({
+  key: goTitleImageKey(lang),
+  kind: 'image',
+  required: false,
+  scope: 'type',
+  label: `GO / Spot title image (${lang})`,
+}));
 
 export const mysteryMediaSlots: readonly MediaSlot[] = [
   // Mystery-only top-level images
@@ -48,7 +66,9 @@ export const mysteryMediaSlots: readonly MediaSlot[] = [
   { key: 'enigma_success', kind: 'sound', required: false, scope: 'type', label: 'Enigma success sound', labelKey: 'mystery_enigma_success' },
   { key: 'enigma_error', kind: 'sound', required: false, scope: 'type', label: 'Enigma error sound', labelKey: 'mystery_enigma_error' },
   { key: 'enigma_no_answer', kind: 'sound', required: false, scope: 'type', label: 'Enigma no-answer sound', labelKey: 'mystery_enigma_no_answer' },
-] as const;
+
+  ...goTitleImageSlots,
+];
 
 /**
  * Mystery's top-level "general" image fields - written to `medias.images`.
@@ -69,6 +89,7 @@ export const mysteryImageFields = [
   'steps_container_image',
   'both_answers_image',
   'no_answer_image',
+  ...goTitleImageFields,
 ] as const;
 
 /**

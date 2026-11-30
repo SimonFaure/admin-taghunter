@@ -251,7 +251,8 @@ class ScenarioLanguages {
      * `medias.images.game_visual_<lang>` of each language in `$hidden`, and the
      * shared "other languages" `game_visual_intl` when a non-French language is
      * hidden and none is in `$visible`. The cover of a language still being
-     * translated is as unreleased as its texts.
+     * translated is as unreleased as its texts. Same for the GO / Spot title
+     * image of each hidden language, `go_title_image_<lang>`.
      */
     public static function stripMedias($medias, array $hidden, array $visible = []) {
         $wasString = is_string($medias);
@@ -259,9 +260,11 @@ class ScenarioLanguages {
         if (!is_array($obj) || !is_array($obj['images'] ?? null)) return $medias;
         $changed = false;
         foreach ($hidden as $l) {
-            if (array_key_exists('game_visual_' . $l, $obj['images'])) {
-                unset($obj['images']['game_visual_' . $l]);
-                $changed = true;
+            foreach (['game_visual_', 'go_title_image_'] as $prefix) {
+                if (array_key_exists($prefix . $l, $obj['images'])) {
+                    unset($obj['images'][$prefix . $l]);
+                    $changed = true;
+                }
             }
         }
         $notFr = function ($l) { return $l !== 'fr'; };

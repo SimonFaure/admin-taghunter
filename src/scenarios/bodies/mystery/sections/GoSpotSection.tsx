@@ -6,7 +6,8 @@
  * GO and Spot at once - turning either on never removes RFID data). Below them,
  * COMMON to both: the number of answer options (`go_answer_count`), which drives
  * GO's letters (A/B vs A/B/C/D) and Spot's on-screen tile count, plus the extra
- * wrong-answer image slots per enigma when set to 4.
+ * wrong-answer image slots per enigma when set to 4. Also common: the optional
+ * per-language title images of the player's start screen (GoTitleImages).
  *
  * Replaces the former stacked TopSection pair (GoOptionSection +
  * SpotOptionSection) so GO/Spot reads like every other editor section.
@@ -17,6 +18,7 @@
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '../../../shell/components/CollapsibleSection';
 import { useScenarioEditor } from '../../../shell/useScenarioEditor';
+import { GoTitleImages } from './GoTitleImages';
 
 export function GoSpotSection() {
   const { t } = useTranslation();
@@ -108,6 +110,8 @@ export function GoSpotSection() {
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-500">{t('editorMystery:goSpot.answerHint')}</p>
+
+          <GoTitleImages />
         </div>
       )}
     </CollapsibleSection>
