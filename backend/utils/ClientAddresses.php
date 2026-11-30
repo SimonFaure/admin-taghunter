@@ -14,17 +14,75 @@ class ClientAddresses {
     const SHIPPING = ['name' => 190, 'company' => 190, 'address_line1' => 190, 'address_line2' => 190, 'postal_code' => 20, 'city' => 120, 'country' => 2, 'phone' => 50];
     /** Fields an address needs once any address field is filled in. */
     const REQUIRED = ['address_line1', 'postal_code', 'city', 'country'];
+    /** Social networks stored in clients.social_links (JSON), in display order. */
+    const SOCIAL = ['facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'x'];
+    const URL_MAX = 255;
+
+    /** True once add_client_web_links.sql has run (website + social_links columns). */
+    public static function hasLinks(array $c): bool {
+        return array_key_exists('website', $c) && array_key_exists('social_links', $c);
+    }
 
     public static function toApi(array $c): array {
         $main = [];
         foreach (self::MAIN as $k => $_) $main[$k] = $c[$k] ?? null;
         $ship = [];
         foreach (self::SHIPPING as $k => $_) $ship[$k] = $c['shipping_' . $k] ?? null;
+        $stored = json_decode((string)($c['social_links'] ?? ''), true);
+        $social = [];
+        foreach (self::SOCIAL as $k) $social[$k] = is_array($stored) && is_string($stored[$k] ?? null) ? $stored[$k] : null;
         return [
             'main' => $main,
             'shipping_same_as_main' => (int)($c['shipping_same_as_main'] ?? 1) === 1,
             'shipping' => $ship,
+            'links_available' => self::hasLinks($c),
+            'website' => $c['website'] ?? null,
+            'social' => $social,
         ];
+    }
+
+    /** Trim + add https:// when no scheme. Returns [url|null, error|null]. */
+    private static function cleanUrl($v): array {
+        $v = is_string($v) ? trim($v) : '';
+        if ($v === '') return [null, null];
+        if (!preg_match('#^[a-z][a-z0-9+.-]*://#i', $v)) $v = 'https://' . ltrim($v, '/');
+        $scheme = strtolower((string)parse_url($v, PHP_URL_SCHEME));
+        if (mb_strlen($v) > self::URL_MAX || !in_array($scheme, ['http', 'https'], true)
+            || filter_var($v, FILTER_VALIDATE_URL) === false || strpos((string)parse_url($v, PHP_URL_HOST), '.') === false) {
+            return [null, 'invalid'];
+        }
+        return [$v, null];
+    }
+
+    /** @return array [$website, $social, $errors] - errors keyed "website", "social.instagram"... */
+    public static function validateLinks(array $in): array {
+        $errors = [];
+        [$website, $e] = self::cleanUrl($in['website'] ?? null);
+        if ($e) $errors['website'] = $e;
+        $social = [];
+        $raw = is_array($in['social'] ?? null) ? $in['social'] : [];
+        foreach (self::SOCIAL as $k) {
+            [$social[$k], $e] = self::cleanUrl($raw[$k] ?? null);
+            if ($e) $errors["social.$k"] = $e;
+        }
+        return [$website, $social, $errors];
+    }
+
+    /** Public organiser links (events app): website + filled networks in display order. */
+    public static function publicLinks(array $c): array {
+        $api = self::toApi($c);
+        $social = [];
+        foreach ($api['social'] as $network => $url) {
+            if ($url !== null && preg_match('#^https?://#i', $url)) $social[] = ['network' => $network, 'url' => $url];
+        }
+        $website = $api['website'] !== null && preg_match('#^https?://#i', $api['website']) ? $api['website'] : null;
+        return ['website' => $website, 'social' => $social];
+    }
+
+    public static function saveLinks($db, int $clientId, ?string $website, array $social): void {
+        $set = array_filter($social, fn($v) => $v !== null);
+        $db->execute('UPDATE clients SET website = ?, social_links = ? WHERE id = ?',
+            [$website, $set ? json_encode($set, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null, $clientId]);
     }
 
     private static function clean(array $in, array $spec): array {

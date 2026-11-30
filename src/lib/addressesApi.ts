@@ -18,10 +18,17 @@ export interface ShippingAddress extends MainAddress {
   name: string | null;
 }
 
+export const SOCIAL_NETWORKS = ['facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'x'] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
 export interface ClientAddresses {
   main: MainAddress;
   shipping_same_as_main: boolean;
   shipping: ShippingAddress;
+  /** False until add_client_web_links.sql has run on this server. */
+  links_available?: boolean;
+  website?: string | null;
+  social?: Partial<Record<SocialNetwork, string | null>>;
 }
 
 export class AddressesApiError extends Error {

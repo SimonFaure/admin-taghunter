@@ -1383,10 +1383,10 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         <AdminCustomersSection clientId={Number(clientId)} />
       </CollapsibleSection>
 
-      {/* Main + shipping addresses, same form as the licensee's Mon compte. */}
+      {/* Main + shipping addresses + website/social links, same form as the licensee's Mon compte. */}
       <CollapsibleSection
         icon={<MapPin className="w-6 h-6 text-slate-700" />}
-        title="Addresses"
+        title="Addresses & links"
         defaultCollapsed
       >
         <AddressesForm clientId={Number(clientId)} />

@@ -1,10 +1,12 @@
 {
-  "title": "My addresses",
+  "title": "My addresses & links",
   "mainTitle": "Main address",
   "mainHint": "Your company address, used for invoicing your orders (and for your events).",
   "shippingTitle": "Shipping address",
   "shippingHint": "Used by default to deliver your equipment orders.",
   "sameAsMain": "Same as main address",
+  "linksTitle": "Website & social media",
+  "linksHint": "Optional. Paste the full link of each page (https:// is added if missing).",
   "fields": {
     "name": "Recipient",
     "company": "Company",
@@ -13,13 +15,14 @@
     "address_line2": "Address line 2",
     "postal_code": "Postal code",
     "city": "City",
-    "country": "Country"
+    "country": "Country",
+    "website": "Website"
   },
-  "save": "Save addresses",
+  "save": "Save",
   "saving": "Saving…",
-  "saved": "Addresses saved",
+  "saved": "Saved",
   "required": "Required",
-  "invalid": "Invalid value",
+  "invalid": "Invalid value or link",
   "fixErrors": "Please check the highlighted fields.",
   "loadError": "Could not load the addresses.",
   "saveError": "Saving failed."

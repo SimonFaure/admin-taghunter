@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Truck } from 'lucide-react';
-import { addressesApi, AddressesApiError, type ClientAddresses, type MainAddress, type ShippingAddress } from '../../lib/addressesApi';
+import { Facebook, Globe, Instagram, Linkedin, MapPin, Music2, Share2, Truck, Twitter, Youtube, type LucideIcon } from 'lucide-react';
+import {
+  addressesApi, AddressesApiError, SOCIAL_NETWORKS,
+  type ClientAddresses, type MainAddress, type ShippingAddress, type SocialNetwork,
+} from '../../lib/addressesApi';
+
+const SOCIAL_META: Record<SocialNetwork, { label: string; icon: LucideIcon; placeholder: string }> = {
+  facebook: { label: 'Facebook', icon: Facebook, placeholder: 'https://facebook.com/…' },
+  instagram: { label: 'Instagram', icon: Instagram, placeholder: 'https://instagram.com/…' },
+  linkedin: { label: 'LinkedIn', icon: Linkedin, placeholder: 'https://linkedin.com/company/…' },
+  tiktok: { label: 'TikTok', icon: Music2, placeholder: 'https://tiktok.com/@…' },
+  youtube: { label: 'YouTube', icon: Youtube, placeholder: 'https://youtube.com/@…' },
+  x: { label: 'X (Twitter)', icon: Twitter, placeholder: 'https://x.com/…' },
+};
 
 // Main (company) + shipping address of a licensee. Used in Mon compte (own account)
 // and on the admin licensee page (clientId). The main address is shared with the
@@ -123,6 +135,33 @@ export function AddressesForm({ clientId }: { clientId?: number }) {
         </label>
         {!data.shipping_same_as_main && fields('shipping', data.shipping, setShip, ['name', 'company', 'phone', 'address_line1', 'address_line2', 'postal_code', 'city', 'country'])}
       </div>
+
+      {data.links_available && (
+        <div>
+          <h4 className="font-semibold text-slate-900 flex items-center gap-2"><Share2 className="w-4 h-4" />{t('linksTitle')}</h4>
+          <p className="text-xs text-slate-500 mb-3">{t('linksHint')}</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="text-sm text-slate-700 sm:col-span-2">
+              <span className="flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-slate-500" />{t('fields.website')}</span>
+              <input type="url" inputMode="url" placeholder="https://www.…" value={data.website ?? ''}
+                onChange={(e) => setData((d) => ({ ...d, website: e.target.value || null }))} className={inputCls(!!errors.website)} />
+              {err('website')}
+            </label>
+            {SOCIAL_NETWORKS.map((k) => {
+              const { label, icon: Icon, placeholder } = SOCIAL_META[k];
+              return (
+                <label key={k} className="text-sm text-slate-700">
+                  <span className="flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 text-slate-500" />{label}</span>
+                  <input type="url" inputMode="url" placeholder={placeholder} value={data.social?.[k] ?? ''}
+                    onChange={(e) => setData((d) => ({ ...d, social: { ...d.social, [k]: e.target.value || null } }))}
+                    className={inputCls(!!errors[`social.${k}`])} />
+                  {err(`social.${k}`)}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-end gap-3">
         {message && <span className={`text-sm ${message.ok ? 'text-emerald-700' : 'text-rose-600'}`}>{message.text}</span>}

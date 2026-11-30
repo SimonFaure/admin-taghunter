@@ -1,10 +1,12 @@
 {
-  "title": "Mis direcciones",
+  "title": "Mis direcciones y enlaces",
   "mainTitle": "Dirección principal",
   "mainHint": "La dirección de su empresa, utilizada para facturar sus pedidos (y para sus eventos).",
   "shippingTitle": "Dirección de entrega",
   "shippingHint": "Se utiliza por defecto para entregar sus pedidos de material.",
   "sameAsMain": "Igual que la dirección principal",
+  "linksTitle": "Sitio web y redes sociales",
+  "linksHint": "Opcional. Pegue el enlace completo de cada página (se añade https:// si falta).",
   "fields": {
     "name": "Destinatario",
     "company": "Empresa",
@@ -13,13 +15,14 @@
     "address_line2": "Complemento de dirección",
     "postal_code": "Código postal",
     "city": "Ciudad",
-    "country": "País"
+    "country": "País",
+    "website": "Sitio web"
   },
-  "save": "Guardar las direcciones",
+  "save": "Guardar",
   "saving": "Guardando…",
-  "saved": "Direcciones guardadas",
+  "saved": "Guardado",
   "required": "Obligatorio",
-  "invalid": "Valor no válido",
+  "invalid": "Valor o enlace no válido",
   "fixErrors": "Revise los campos señalados.",
   "loadError": "No se pudieron cargar las direcciones.",
   "saveError": "No se pudo guardar."

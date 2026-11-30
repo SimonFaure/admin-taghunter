@@ -51,6 +51,7 @@ require_once __DIR__ . '/../utils/FontCatalog.php';
 require_once __DIR__ . '/../utils/PublicRateLimit.php';
 require_once __DIR__ . '/../utils/StripeConnect.php';
 require_once __DIR__ . '/../utils/Ics.php';
+require_once __DIR__ . '/../utils/ClientAddresses.php';
 
 function out($data, int $status = 200): void {
     http_response_code($status);
@@ -86,7 +87,7 @@ function organizerPublic(array $c): array {
         'siret' => $c['siret'],
         'vat_number' => ($c['vat_regime'] ?? 'subject') === 'exempt' ? null : $c['vat_number'],
         'vat_exempt' => ($c['vat_regime'] ?? 'subject') === 'exempt',
-    ];
+    ] + ClientAddresses::publicLinks($c); // website + social [{network, url}] (Addresses section)
 }
 
 function clientRow($db, int $id): array {

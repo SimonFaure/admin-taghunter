@@ -3,7 +3,9 @@
 //   Licensee token:  GET get / POST save            (own account)
 //   Admin token:     GET get&client_id=N / POST save&client_id=N
 // POST body: {main:{company,address_line1,address_line2,postal_code,city,country,phone},
-//             shipping_same_as_main: bool, shipping:{name,company,address_line1,...,phone}}
+//             shipping_same_as_main: bool, shipping:{name,company,address_line1,...,phone},
+//             website, social:{facebook,instagram,linkedin,tiktok,youtube,x}}
+// website/social are URLs ("instagram.com/x" gets https://); ignored until add_client_web_links.sql ran.
 
 require_once __DIR__ . '/../utils/cors.php';
 setCorsHeaders();
@@ -54,8 +56,14 @@ try {
         $in = json_decode(file_get_contents('php://input') ?: '[]', true);
         if (!is_array($in)) fail('invalid_json', 400);
         [$main, $same, $ship, $errors] = ClientAddresses::validate($in);
+        $withLinks = ClientAddresses::hasLinks($c);
+        if ($withLinks) {
+            [$website, $social, $linkErrors] = ClientAddresses::validateLinks($in);
+            $errors += $linkErrors;
+        }
         if ($errors) fail('validation', 422, ['errors' => $errors]);
         ClientAddresses::save($db, $clientId, $main, $same, $ship);
+        if ($withLinks) ClientAddresses::saveLinks($db, $clientId, $website, $social);
         Logger::log('client_addresses', 'POST', 'save', (int)$tok['user_id'], ['client_id' => $clientId], ['success' => true], 200, $actor === 'admin' ? 'admin' : 'client');
         jsonResponse(ClientAddresses::toApi($db->fetch('SELECT * FROM clients WHERE id = ?', [$clientId])));
     }

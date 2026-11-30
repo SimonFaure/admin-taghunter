@@ -1,10 +1,12 @@
 {
-  "title": "Mes adresses",
+  "title": "Mes adresses et liens",
   "mainTitle": "Adresse principale",
   "mainHint": "Adresse de votre société, utilisée pour la facturation de vos commandes (et pour vos événements).",
   "shippingTitle": "Adresse de livraison",
   "shippingHint": "Utilisée par défaut pour livrer vos commandes de matériel.",
   "sameAsMain": "Identique à l'adresse principale",
+  "linksTitle": "Site web et réseaux sociaux",
+  "linksHint": "Facultatif. Collez le lien complet de chaque page (https:// est ajouté s’il manque).",
   "fields": {
     "name": "Destinataire",
     "company": "Société",
@@ -13,13 +15,14 @@
     "address_line2": "Complément d'adresse",
     "postal_code": "Code postal",
     "city": "Ville",
-    "country": "Pays"
+    "country": "Pays",
+    "website": "Site web"
   },
-  "save": "Enregistrer les adresses",
+  "save": "Enregistrer",
   "saving": "Enregistrement…",
-  "saved": "Adresses enregistrées",
+  "saved": "Enregistré",
   "required": "Champ requis",
-  "invalid": "Valeur invalide",
+  "invalid": "Valeur ou lien invalide",
   "fixErrors": "Vérifiez les champs signalés.",
   "loadError": "Impossible de charger les adresses.",
   "saveError": "L'enregistrement a échoué."
