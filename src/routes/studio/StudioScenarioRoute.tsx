@@ -79,6 +79,14 @@ export function StudioScenarioRoute() {
      isAdmin
        ? navigate('/admin', { state: { tab: backTab } })
        : navigate('/my/scenarios');
+  // Header shortcuts. Admin details/translations are Dashboard tabs, opened on
+  // this scenario via route state (Dashboard reads `scenarioUniqid`).
+  const openDetails = (scenarioUniqid: string) =>
+    isAdmin
+      ? navigate('/admin', { state: { tab: 'scenarios', scenarioUniqid } })
+      : navigate(`/my/scenarios/${scenarioUniqid}`);
+  const openTranslations = (scenarioUniqid: string) =>
+    navigate('/admin', { state: { tab: 'translations', scenarioUniqid } });
   const openLayoutEditor = (scenarioUniqid: string) =>
     // Remember we came from the editor so the layout editor's Back returns here
     // rather than to the role home (StudioLayoutRoute reads location.state.from).
@@ -135,6 +143,8 @@ export function StudioScenarioRoute() {
         adapter={adapter}
         onBack={backToList}
         onOpenLayoutEditor={() => openLayoutEditor(scenario.uniqid)}
+        onOpenDetails={() => openDetails(scenario.uniqid)}
+        onOpenTranslations={isAdmin ? () => openTranslations(scenario.uniqid) : undefined}
       />
     );
   }

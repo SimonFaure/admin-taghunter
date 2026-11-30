@@ -55,11 +55,16 @@ const normTitle = (s: string): string =>
 const TOKEN_RE = /%[A-Za-z_]+%|\{[A-Za-z_]+\}/g;
 const tokensOf = (s: string): string[] => (s.match(TOKEN_RE) ?? []).map((t) => t.toLowerCase()).sort();
 
-export default function ScenarioTranslationsPanel() {
+export default function ScenarioTranslationsPanel({
+  initialUniqid,
+}: {
+  /** Pre-select this scenario (opened from the editor or the details panel). */
+  initialUniqid?: string;
+} = {}) {
   const api = useScenarioTranslations();
   const [scenarios, setScenarios] = useState<ScenarioPickerRow[]>([]);
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<string>('');
+  const [selected, setSelected] = useState<string>(initialUniqid ?? '');
   const [model, setModel] = useState<ScenarioTranslationModel | null>(null);
   const [rows, setRows] = useState<ScenarioTransRow[]>([]);
   const [baseline, setBaseline] = useState<ScenarioTransRow[]>([]);

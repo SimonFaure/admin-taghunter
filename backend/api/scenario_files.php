@@ -109,9 +109,42 @@ function resolveFilesForLanguage(array $files, $lang, $defaultLang) {
             if ($localized !== '') $chosen['name'] = $localized;
         }
 
+        // Every language edition of this document, so a licensee can also
+        // download the translations (an EN rules sheet for a foreign group, say),
+        // not only the edition picked for their own language. `$members` has
+        // already been narrowed to the languages released to the caller.
+        // A primary without a language tag is in the scenario's own language.
+        $editions = [];
+        foreach ($members as $m) {
+            $editions[] = [
+                'id' => (int)$m['id'],
+                'language' => $m['language'] ?: ($m['parent_file_id'] === null ? $defaultLang : null),
+                'file_size' => (int)($m['file_size'] ?? 0),
+                'mime_type' => $m['mime_type'] ?? null,
+                'filename' => basename((string)$m['file_path']),
+                // Server-side only (download_zip); stripped before any JSON.
+                'file_path' => $m['file_path'],
+            ];
+        }
+        usort($editions, function ($a, $b) {
+            return strcmp((string)$a['language'], (string)$b['language']);
+        });
+        $chosen['editions'] = $editions;
+
         $out[] = $chosen;
     }
     return $out;
+}
+
+/**
+ * Drop the language variants a client may not see yet (a language an admin has
+ * not validated). Primaries always stay. Same rule as `download_file`, so every
+ * edition offered can actually be downloaded.
+ */
+function filterReleasedVariants(array $files, array $visibleLangs) {
+    return array_values(array_filter($files, function ($f) use ($visibleLangs) {
+        return $f['parent_file_id'] === null || in_array($f['language'], $visibleLangs, true);
+    }));
 }
 
 /**
@@ -312,9 +345,13 @@ function handleGetScenario($pdo) {
         FROM scenario_files WHERE scenario_id = ? ORDER BY created_at DESC
     ");
     $stmt4->execute([$scenario['id']]);
-    // Only the documents meant for the apps this caller holds the scenario in.
+    // Only the documents meant for the apps this caller holds the scenario in,
+    // and only the language editions already released to them.
     $files = resolveFilesForLanguage(
-        ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps),
+        filterReleasedVariants(
+            ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps),
+            visibleLanguagesFor($pdo, $email, $scenario)
+        ),
         $viewerLang,
         $scenarioDefaultLang
     );
@@ -358,8 +395,16 @@ function handleGetScenario($pdo) {
             'filename' => basename($f['file_path']),
             'language' => $f['language'],
             'created_at' => $f['created_at'],
+            // Every released language edition, the one above included; each
+            // `id` downloads through download_file like the main one.
+            'editions' => array_map(function ($ed) {
+                unset($ed['file_path']);
+                return $ed;
+            }, $f['editions']),
         ];
     }, $files);
+    $editionsCount = 0;
+    foreach ($fileList as $f) $editionsCount += count($f['editions']);
 
     echo json_encode([
         'success' => true,
@@ -379,6 +424,9 @@ function handleGetScenario($pdo) {
             'video_url' => $videoUrl,
             'has_zip_files' => $hasZipFiles,
             'files_count' => count($files),
+            // Files across every language edition (> files_count when some
+            // documents are translated): drives the "all languages" ZIP.
+            'editions_count' => $editionsCount,
             'files' => $fileList,
         ]
     ]);
@@ -1055,15 +1103,36 @@ function handleDownloadZip($pdo) {
     $zipLang = clientLanguageFor($pdo, $email, $zipDefaultLang, $scenario);
 
     $stmt4 = $pdo->prepare("
-        SELECT id, name, name_i18n, language, parent_file_id, file_path, apps
+        SELECT id, name, name_i18n, language, parent_file_id, file_path, file_size, mime_type, apps
         FROM scenario_files WHERE scenario_id = ?
     ");
     $stmt4->execute([$scenario['id']]);
-    $files = resolveFilesForLanguage(
-        ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps),
+    $docs = resolveFilesForLanguage(
+        filterReleasedVariants(
+            ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps),
+            visibleLanguagesFor($pdo, $email, $scenario)
+        ),
         $zipLang,
         $zipDefaultLang
     );
+
+    // ?all_languages=1: every released language edition of every document,
+    // each entry tagged with its language ("Rules (EN)_rules_gb_….pdf") so
+    // the editions of one document do not collide. Default: one per document.
+    $allLanguages = !empty($_GET['all_languages']);
+    $files = [];
+    foreach ($docs as $doc) {
+        if (!$allLanguages || count($doc['editions']) < 2) {
+            $files[] = $doc;
+            continue;
+        }
+        foreach ($doc['editions'] as $ed) {
+            $files[] = [
+                'name' => $doc['name'] . ($ed['language'] ? ' (' . strtoupper($ed['language']) . ')' : ''),
+                'file_path' => $ed['file_path'],
+            ];
+        }
+    }
 
     if (empty($files)) {
         http_response_code(404);

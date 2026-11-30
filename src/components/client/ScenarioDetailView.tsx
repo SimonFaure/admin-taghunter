@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info } from 'lucide-react';
+import { ArrowLeft, Download, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages } from 'lucide-react';
 import { secureAuth } from '../../lib/secureAuth';
 import { authFetch } from '../../lib/authFetch';
 import { useAuth } from '../../auth/AuthContext';
@@ -34,6 +34,25 @@ interface ScenarioFile {
   /** Which language edition this file actually is (may not be the viewer's). */
   language?: string | null;
   created_at?: string;
+  /** Every released language edition of this document, this one included. */
+  editions?: ScenarioFileEdition[];
+}
+
+interface ScenarioFileEdition {
+  id: number;
+  language: string | null;
+  file_size: number;
+  mime_type: string | null;
+  filename: string;
+}
+
+/** "Rules" + "rules_gb_17000.pdf" -> "Rules (EN).pdf": editions must not share a name. */
+function editionDownloadName(baseName: string, edition: ScenarioFileEdition): string {
+  const ext = edition.filename.includes('.') ? edition.filename.split('.').pop()! : '';
+  const hasExt = ext !== '' && baseName.toLowerCase().endsWith(`.${ext.toLowerCase()}`);
+  const stem = hasExt ? baseName.slice(0, -(ext.length + 1)) : baseName;
+  const tag = edition.language ? ` (${edition.language.toUpperCase()})` : '';
+  return `${stem}${tag}${ext ? `.${ext}` : ''}`;
 }
 
 function formatFileSize(bytes: number): string {
@@ -119,6 +138,9 @@ export function ScenarioDetailView() {
   // to the viewer's language by get_scenario.
   const [information, setInformation] = useState<string | null>(null);
   const [files, setFiles] = useState<ScenarioFile[]>([]);
+  // Files across every language edition; above files.length when translated
+  // versions exist, which offers the "all languages" ZIP.
+  const [editionsCount, setEditionsCount] = useState(0);
   const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -163,6 +185,7 @@ export function ScenarioDetailView() {
         setAudience(body.data.audience || null);
         setInformation(typeof body.data.information === 'string' ? body.data.information : null);
         setFiles(Array.isArray(body.data.files) ? body.data.files : []);
+        setEditionsCount(typeof body.data.editions_count === 'number' ? body.data.editions_count : 0);
       } catch {
         // Non-fatal: the core scenario view still renders without these extras.
       }
@@ -248,7 +271,8 @@ export function ScenarioDetailView() {
   const [videoUploading, setVideoUploading] = useState(false);
   const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
   const [videoUploadSuccess, setVideoUploadSuccess] = useState(false);
-  const [downloadingZip, setDownloadingZip] = useState(false);
+  /** Which ZIP is being prepared: this document set in the viewer's language, or all languages. */
+  const [downloadingZip, setDownloadingZip] = useState<'one' | 'all' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -308,13 +332,13 @@ export function ScenarioDetailView() {
     }
   };
 
-  const handleDownloadZip = async () => {
+  const handleDownloadZip = async (allLanguages: boolean) => {
     if (!scenario) return;
-    setDownloadingZip(true);
+    setDownloadingZip(allLanguages ? 'all' : 'one');
     setDownloadError(null);
 
     try {
-      const url = `${API_BASE_URL}/scenario_files.php?action=download_zip&uniqid=${encodeURIComponent(scenario.uniqid)}`;
+      const url = `${API_BASE_URL}/scenario_files.php?action=download_zip&uniqid=${encodeURIComponent(scenario.uniqid)}${allLanguages ? '&all_languages=1' : ''}`;
       const response = await fetch(url, {
         credentials: 'include',
         headers: getAuthHeaders(),
@@ -330,7 +354,7 @@ export function ScenarioDetailView() {
       const downloadUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      a.download = `scenario_${scenario.uniqid}.zip`;
+      a.download = `scenario_${scenario.uniqid}${allLanguages ? '_all_languages' : ''}.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -338,15 +362,16 @@ export function ScenarioDetailView() {
     } catch {
       setDownloadError(t('networkErrorDownload'));
     } finally {
-      setDownloadingZip(false);
+      setDownloadingZip(null);
     }
   };
 
-  const handleDownloadFile = async (file: ScenarioFile) => {
-    setDownloadingFileId(file.id);
+  /** Download one file by id: a document's main edition or one of its language editions. */
+  const handleDownloadFile = async (fileId: number, saveAs: string) => {
+    setDownloadingFileId(fileId);
     setDownloadError(null);
     try {
-      const url = `${API_BASE_URL}/scenario_files.php?action=download_file&id=${encodeURIComponent(file.id)}`;
+      const url = `${API_BASE_URL}/scenario_files.php?action=download_file&id=${encodeURIComponent(fileId)}`;
       const response = await fetch(url, {
         credentials: 'include',
         headers: getAuthHeaders(),
@@ -362,7 +387,7 @@ export function ScenarioDetailView() {
       const downloadUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      a.download = file.name || file.filename || `file_${file.id}`;
+      a.download = saveAs || `file_${fileId}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -646,35 +671,66 @@ export function ScenarioDetailView() {
                 </p>
               </div>
 
-              {files.length > 1 && (
-                <button
-                  onClick={handleDownloadZip}
-                  disabled={downloadingZip}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                    downloadingZip
-                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                      : 'bg-slate-900 text-white hover:bg-slate-700 active:scale-95'
-                  }`}
-                >
-                  {downloadingZip ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {t('preparing')}
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4" />
-                      {t('downloadAllZip')}
-                    </>
-                  )}
-                </button>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                {files.length > 1 && (
+                  <button
+                    onClick={() => handleDownloadZip(false)}
+                    disabled={downloadingZip !== null}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                      downloadingZip !== null
+                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'bg-slate-900 text-white hover:bg-slate-700 active:scale-95'
+                    }`}
+                  >
+                    {downloadingZip === 'one' ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {t('preparing')}
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-4 h-4" />
+                        {t('downloadAllZip')}
+                      </>
+                    )}
+                  </button>
+                )}
+                {/* Translated editions exist: offer them all in one archive. */}
+                {editionsCount > files.length && (
+                  <button
+                    onClick={() => handleDownloadZip(true)}
+                    disabled={downloadingZip !== null}
+                    title={t('downloadAllLanguagesZipHint')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                      downloadingZip !== null
+                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95'
+                    }`}
+                  >
+                    {downloadingZip === 'all' ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {t('preparing')}
+                      </>
+                    ) : (
+                      <>
+                        <Languages className="w-4 h-4" />
+                        {t('downloadAllLanguagesZip')}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
 
             {files.length > 0 && (
               <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
                 {files.map((file) => {
                   const busy = downloadingFileId === file.id;
+                  const editions = file.editions ?? [];
+                  // Some edition is in the viewer's UI language (it may not be the
+                  // one served, when the account language differs from the UI's).
+                  const hasViewerLanguage = editions.some((e) => e.language === i18n.language);
                   return (
                     <li
                       key={file.id}
@@ -691,7 +747,7 @@ export function ScenarioDetailView() {
                             {/* Only shown when this document is NOT in the
                                 viewer's language, so a French-only asset is
                                 labelled honestly instead of looking translated. */}
-                            {file.language && file.language !== i18n.language && (
+                            {editions.length < 2 && file.language && file.language !== i18n.language && (
                               <span
                                 className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold uppercase"
                                 title={t('fileLanguageNotice', { lang: file.language.toUpperCase() })}
@@ -700,10 +756,48 @@ export function ScenarioDetailView() {
                               </span>
                             )}
                           </p>
+                          {/* Translated document: every language edition is
+                              downloadable on its own; the dark chip is the one
+                              the Download button serves. */}
+                          {editions.length > 1 && (
+                            <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                              <span
+                                className="text-xs text-slate-400 mr-0.5"
+                                title={
+                                  !hasViewerLanguage && file.language
+                                    ? t('fileLanguageNotice', { lang: file.language.toUpperCase() })
+                                    : undefined
+                                }
+                              >
+                                {t('fileLanguages')}
+                              </span>
+                              {editions.map((ed) => {
+                                const edBusy = downloadingFileId === ed.id;
+                                const current = ed.id === file.id;
+                                const lang = (ed.language ?? '?').toUpperCase();
+                                return (
+                                  <button
+                                    key={ed.id}
+                                    onClick={() => handleDownloadFile(ed.id, editionDownloadName(file.name, ed))}
+                                    disabled={downloadingFileId !== null}
+                                    title={`${t('downloadLanguageVersion', { lang })} - ${formatFileSize(ed.file_size)}`}
+                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold uppercase transition-colors ${
+                                      current
+                                        ? 'bg-slate-700 text-white hover:bg-slate-600'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                    } ${downloadingFileId !== null && !edBusy ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                  >
+                                    {edBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                                    {lang}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <button
-                        onClick={() => handleDownloadFile(file)}
+                        onClick={() => handleDownloadFile(file.id, file.name || file.filename)}
                         disabled={busy}
                         title={t('download')}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex-shrink-0 ${

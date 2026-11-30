@@ -11,6 +11,7 @@ import { AUDIENCE_BANDS, type AudienceBand, getBandLabel, resolveBands } from '.
 import { DIFFICULTY_LEVELS, coerceDifficulty, formatDifficultyStars, getDifficultyBadgeClass } from '../types/difficulty';
 import { normalizeUnivers } from '../types/univers';
 import { formatLangCode, scenarioLanguagesFromData } from '../types/scenarioLanguages';
+import { detectLanguageFromFileName, fileBaseName } from '../lib/fileNameLanguage';
 import { listRegisteredAdapters } from '../scenarios';
 import { GameTypeIcon } from './icons/GameTypeIcons';
 import { HelpButton } from '../help';
@@ -93,6 +94,19 @@ function getScenarioUnivers(scenario: Scenario): string[] {
   return normalizeUnivers(getScenarioMeta(scenario).univers);
 }
 
+/** A file queued as a language version of an existing document. */
+interface PendingVariant {
+  /** name|size|lastModified, to ignore the same file added twice. */
+  key: string;
+  file: File;
+  /** '' until chosen. */
+  lang: string;
+  /** The language was guessed from the file name. */
+  detected: boolean;
+  /** Set when its upload failed; it stays queued for a retry. */
+  error?: string;
+}
+
 // Languages the scenario is authored in (data.available_languages + default).
 function getScenarioLanguages(scenario: Scenario): string[] {
   return scenarioLanguagesFromData(scenario.data || scenario.game_data);
@@ -117,10 +131,16 @@ type ScenarioFilter = 'all' | 'products' | 'client-authored' | 'drafts' | (strin
 export function ScenariosView({
   initialFilter = 'all',
   onOpenOverview,
+  initialScenarioUniqid,
+  onOpenTranslations,
 }: {
   initialFilter?: ScenarioFilter;
   /** Opens the Scenario overview (production checklist) - a Dashboard tab. */
   onOpenOverview?: () => void;
+  /** Open this scenario's details panel once the list has loaded. */
+  initialScenarioUniqid?: string;
+  /** Opens Admin > Translations > Scenarios on the given scenario - a Dashboard tab. */
+  onOpenTranslations?: (uniqid: string) => void;
 } = {}) {
   const navigate = useNavigate();
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
@@ -152,8 +172,14 @@ export function ScenariosView({
   const [uploadFileName, setUploadFileName] = useState('');
   /** Language of the file being uploaded ('' = the scenario's default). */
   const [uploadLanguage, setUploadLanguage] = useState('');
+  /** True while uploadLanguage was guessed from the file name (shows a hint). */
+  const [uploadLanguageFromName, setUploadLanguageFromName] = useState(false);
   /** Non-null while uploading a language version OF an existing document. */
   const [variantParent, setVariantParent] = useState<any | null>(null);
+  /** Files queued as language versions of `variantParent` (several at once). */
+  const [variantFiles, setVariantFiles] = useState<PendingVariant[]>([]);
+  /** Set while a batch of language versions is going up. */
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadLoading, setUploadLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -419,7 +445,13 @@ export function ScenariosView({
       }
 
       const data = await response.json();
-      setScenarios(data.scenarios || []);
+      const list: Scenario[] = data.scenarios || [];
+      setScenarios(list);
+      // Opened from the editor's "Details" shortcut: land on that scenario.
+      if (initialScenarioUniqid) {
+        const target = list.find((s) => s.uniqid === initialScenarioUniqid);
+        if (target) setSelectedScenario(target);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load scenarios');
     } finally {
@@ -490,15 +522,121 @@ export function ScenariosView({
 
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
-      setUploadFile(files[0]);
-      if (!uploadFileName) {
-        setUploadFileName(files[0].name.replace(/\.[^/.]+$/, ''));
+      if (variantParent) addVariantFiles(files);
+      else handlePickUploadFile(files[0]);
+    }
+  };
+
+  /**
+   * Language versions: several files can be queued at once, each with its own
+   * language (guessed from the name, editable). Re-adding the same file is a
+   * no-op.
+   */
+  const addVariantFiles = (files: FileList | File[]) => {
+    const picked = Array.from(files);
+    setVariantFiles((current) => {
+      const next = [...current];
+      for (const file of picked) {
+        const key = `${file.name}|${file.size}|${file.lastModified}`;
+        if (next.some((p) => p.key === key)) continue;
+        const detected = detectLanguageFromFileName(file.name);
+        next.push({ key, file, lang: detected?.lang ?? '', detected: !!detected });
       }
+      return next;
+    });
+  };
+
+  /** POST one file to scenario_files.php; throws with the server's message. */
+  const postScenarioFile = async (
+    file: File,
+    name: string,
+    language: string,
+    parentFileId: number | null,
+  ) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('name', name);
+    formData.append('scenario_id', selectedScenario!.id.toString());
+    if (language) formData.append('language', language);
+    if (parentFileId !== null) formData.append('parent_file_id', String(parentFileId));
+
+    const response = await authFetch(`${API_BASE_URL}/scenario_files.php?action=upload`, {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errorData.error || 'Failed to upload file');
+    }
+  };
+
+  /**
+   * Upload every queued language version, one request each, in order. The
+   * ones that went up leave the queue; failures stay, with their error, so
+   * they can be fixed and retried without re-sending the others.
+   */
+  const uploadVariantFiles = async () => {
+    if (!variantParent || !selectedScenario) return;
+    const queue = variantFiles;
+    const failed: PendingVariant[] = [];
+    setUploadLoading(true);
+    try {
+      for (let i = 0; i < queue.length; i++) {
+        setUploadProgress({ done: i, total: queue.length });
+        const p = queue[i];
+        try {
+          await postScenarioFile(p.file, variantParent.name, p.lang, variantParent.id);
+        } catch (err) {
+          failed.push({ ...p, error: err instanceof Error ? err.message : 'Failed to upload file' });
+        }
+      }
+      await fetchScenarioFiles(selectedScenario.id);
+      setVariantFiles(failed);
+      if (failed.length === 0) {
+        setVariantParent(null);
+        setUploadFileName('');
+      }
+      const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+      if (fileInput) fileInput.value = '';
+    } finally {
+      setUploadProgress(null);
+      setUploadLoading(false);
+    }
+  };
+
+  /**
+   * A file was chosen (browse or drop). Pre-select its language from a
+   * trailing tag in the name (`Rules_GB.pdf` -> English) and, for a new
+   * document, default the display name to the name without that tag.
+   */
+  const handlePickUploadFile = (file: File | null) => {
+    setUploadFile(file);
+    if (!file) {
+      setUploadLanguageFromName(false);
+      return;
+    }
+    const detected = detectLanguageFromFileName(file.name);
+    if (detected) {
+      setUploadLanguage(detected.lang);
+      setUploadLanguageFromName(true);
+    } else if (uploadLanguageFromName) {
+      // The previous file's guess no longer applies.
+      setUploadLanguage('');
+      setUploadLanguageFromName(false);
+    }
+    if (!uploadFileName) {
+      setUploadFileName(detected ? detected.baseName : fileBaseName(file.name));
     }
   };
 
   const handleFileUpload = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (variantParent) {
+      await uploadVariantFiles();
+      return;
+    }
 
     if (!uploadFile || !uploadFileName || !selectedScenario) {
       alert('Please fill in all fields');
@@ -508,23 +646,7 @@ export function ScenariosView({
     try {
       setUploadLoading(true);
 
-      const formData = new FormData();
-      formData.append('file', uploadFile);
-      formData.append('name', uploadFileName);
-      formData.append('scenario_id', selectedScenario.id.toString());
-      if (uploadLanguage) formData.append('language', uploadLanguage);
-      if (variantParent) formData.append('parent_file_id', String(variantParent.id));
-
-      const response = await authFetch(`${API_BASE_URL}/scenario_files.php?action=upload`, {
-        method: 'POST',
-        credentials: 'include',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to upload file');
-      }
+      await postScenarioFile(uploadFile, uploadFileName, uploadLanguage, null);
 
       // Re-fetch rather than prepending: the list is ordered by variant group,
       // so a new language version has to land under its primary.
@@ -532,6 +654,7 @@ export function ScenariosView({
       setUploadFileName('');
       setUploadFile(null);
       setUploadLanguage('');
+      setUploadLanguageFromName(false);
       setVariantParent(null);
 
       const fileInput = document.getElementById('file-upload') as HTMLInputElement;
@@ -839,23 +962,49 @@ export function ScenariosView({
 
     return (
       <div className="space-y-6">
-        <button
-          onClick={() => {
-            setSelectedScenario(null);
-            setDisplayImage(null);
-            setImageLabel('');
-            setImageError(false);
-            setFallbackAttempted(false);
-            setDetectedLanguages([]);
-            setParsedGameData(null);
-            setScenarioFiles([]);
-            setUploadFileName('');
-            setUploadFile(null);
-          }}
-          className="text-slate-600 hover:text-slate-900 font-medium"
-        >
-          ← Back to scenarios
-        </button>
+        <div className="flex items-center justify-between gap-3">
+          <button
+            onClick={() => {
+              setSelectedScenario(null);
+              setDisplayImage(null);
+              setImageLabel('');
+              setImageError(false);
+              setFallbackAttempted(false);
+              setDetectedLanguages([]);
+              setParsedGameData(null);
+              setScenarioFiles([]);
+              setUploadFileName('');
+              setUploadFile(null);
+              setUploadLanguage('');
+              setUploadLanguageFromName(false);
+              setVariantParent(null);
+              setVariantFiles([]);
+            }}
+            className="text-slate-600 hover:text-slate-900 font-medium"
+          >
+            ← Back to scenarios
+          </button>
+          {selectedScenario.uniqid && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(`/studio/scenarios/${selectedScenario.uniqid}`)}
+                className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-all inline-flex items-center gap-1.5 text-sm"
+              >
+                <Pencil className="w-4 h-4" />
+                <span>Edit in Studio</span>
+              </button>
+              {onOpenTranslations && (
+                <button
+                  onClick={() => selectedScenario.uniqid && onOpenTranslations(selectedScenario.uniqid)}
+                  className="px-3 py-1.5 bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all inline-flex items-center gap-1.5 text-sm"
+                >
+                  <Languages className="w-4 h-4" />
+                  <span>Translations</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="p-6 border-b border-slate-200">
@@ -1177,7 +1326,12 @@ export function ScenariosView({
                               onClick={() => {
                                 setVariantParent(file);
                                 setUploadFileName(file.name);
+                                // A file already picked becomes the first queued version.
+                                setVariantFiles([]);
+                                if (uploadFile) addVariantFiles([uploadFile]);
+                                setUploadFile(null);
                                 setUploadLanguage('');
+                                setUploadLanguageFromName(false);
                               }}
                               className="p-2 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-all"
                               title="Add a language version of this file"
@@ -1212,15 +1366,17 @@ export function ScenariosView({
                 {variantParent && (
                   <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900 flex items-center justify-between gap-3">
                     <span>
-                      Adding a language version of{' '}
-                      <span className="font-medium">{variantParent.name}</span>. It inherits the
-                      original&apos;s title, so licensees see it under the translated name.
+                      Adding language versions of{' '}
+                      <span className="font-medium">{variantParent.name}</span>. You can add
+                      several files at once; each one inherits the original&apos;s title, so
+                      licensees see it under the translated name.
                     </span>
                     <button
                       type="button"
                       onClick={() => {
                         setVariantParent(null);
                         setUploadFileName('');
+                        setVariantFiles([]);
                       }}
                       className="text-blue-700 hover:underline shrink-0"
                     >
@@ -1241,7 +1397,13 @@ export function ScenariosView({
                   <div className="text-center">
                     <Upload className={`w-12 h-12 mx-auto mb-3 ${isDragging ? 'text-blue-500' : 'text-slate-400'}`} />
                     <p className="text-sm font-medium text-slate-700 mb-1">
-                      {uploadFile ? uploadFile.name : 'Drag and drop your file here'}
+                      {variantParent
+                        ? variantFiles.length > 0
+                          ? `${variantFiles.length} file${variantFiles.length > 1 ? 's' : ''} queued - drop more to add them`
+                          : 'Drag and drop the translated files here (several at once)'
+                        : uploadFile
+                          ? uploadFile.name
+                          : 'Drag and drop your file here'}
                     </p>
                     <p className="text-xs text-slate-500 mb-3">or</p>
                     <label
@@ -1253,11 +1415,14 @@ export function ScenariosView({
                     <input
                       id="file-upload"
                       type="file"
+                      multiple={!!variantParent}
                       onChange={(e) => {
-                        const file = e.target.files?.[0] || null;
-                        setUploadFile(file);
-                        if (file && !uploadFileName) {
-                          setUploadFileName(file.name.replace(/\.[^/.]+$/, ''));
+                        if (variantParent) {
+                          if (e.target.files?.length) addVariantFiles(e.target.files);
+                          // Clear so the same file can be picked again after removing it.
+                          e.target.value = '';
+                        } else {
+                          handlePickUploadFile(e.target.files?.[0] || null);
                         }
                       }}
                       className="hidden"
@@ -1265,6 +1430,86 @@ export function ScenariosView({
                   </div>
                 </div>
 
+                {variantParent && variantFiles.length > 0 && (() => {
+                  // Languages this document already has, to flag a second copy.
+                  const existingLangs = new Set<string>(
+                    scenarioFiles
+                      .filter((f) => f.id === variantParent.id || f.parent_file_id === variantParent.id)
+                      .map((f) => f.language)
+                      .filter((l): l is string => !!l),
+                  );
+                  const langCounts = new Map<string, number>();
+                  variantFiles.forEach((p) => {
+                    if (p.lang) langCounts.set(p.lang, (langCounts.get(p.lang) ?? 0) + 1);
+                  });
+                  return (
+                    <ul className="mb-4 divide-y divide-slate-200 border border-slate-200 rounded-lg bg-white">
+                      {variantFiles.map((p) => {
+                        const duplicate = !!p.lang && (langCounts.get(p.lang) ?? 0) > 1;
+                        const exists = !!p.lang && existingLangs.has(p.lang);
+                        return (
+                          <li key={p.key} className="px-3 py-2">
+                            <div className="flex items-center gap-3">
+                              <span className="flex-1 min-w-0 truncate text-sm text-slate-800" title={p.file.name}>
+                                {p.file.name}
+                              </span>
+                              <select
+                                value={p.lang}
+                                onChange={(e) =>
+                                  setVariantFiles((cur) =>
+                                    cur.map((x) =>
+                                      x.key === p.key ? { ...x, lang: e.target.value, detected: false } : x,
+                                    ),
+                                  )
+                                }
+                                disabled={uploadLoading}
+                                className={`w-48 px-2 py-1.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                                  !p.lang || duplicate ? 'border-red-400' : 'border-slate-300'
+                                }`}
+                              >
+                                <option value="">Choose a language…</option>
+                                {SUPPORTED_LANGS.map((l) => (
+                                  <option key={l} value={l}>
+                                    {LANGUAGES[l].nativeName} ({l.toUpperCase()})
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => setVariantFiles((cur) => cur.filter((x) => x.key !== p.key))}
+                                disabled={uploadLoading}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+                                title="Remove from the list"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                            {(p.detected || duplicate || exists || p.error) && (
+                              <div className="mt-1 text-xs space-y-0.5">
+                                {p.detected && p.lang && !duplicate && (
+                                  <p className="text-blue-700">Language detected from the file name</p>
+                                )}
+                                {duplicate && (
+                                  <p className="text-red-600">
+                                    Several files are set to {p.lang.toUpperCase()}: keep one per language
+                                  </p>
+                                )}
+                                {exists && !duplicate && (
+                                  <p className="text-amber-700">
+                                    This document already has a {p.lang.toUpperCase()} version: this adds a second one
+                                  </p>
+                                )}
+                                {p.error && <p className="text-red-600">Upload failed: {p.error}</p>}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  );
+                })()}
+
+                {!variantParent && (
                 <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -1275,44 +1520,56 @@ export function ScenariosView({
                       value={uploadFileName}
                       onChange={(e) => setUploadFileName(e.target.value)}
                       placeholder="Enter a name for this file"
-                      disabled={!!variantParent}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-slate-100 disabled:text-slate-500"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">
-                      Language {variantParent && <span className="text-red-600">*</span>}
-                    </label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Language</label>
                     <select
                       value={uploadLanguage}
-                      onChange={(e) => setUploadLanguage(e.target.value)}
-                      required={!!variantParent}
+                      onChange={(e) => {
+                        setUploadLanguage(e.target.value);
+                        setUploadLanguageFromName(false);
+                      }}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">
-                        {variantParent ? 'Choose a language…' : 'Scenario default'}
-                      </option>
+                      <option value="">Scenario default</option>
                       {SUPPORTED_LANGS.map((l) => (
                         <option key={l} value={l}>
                           {LANGUAGES[l].nativeName} ({l.toUpperCase()})
                         </option>
                       ))}
                     </select>
+                    {uploadLanguageFromName && uploadLanguage && (
+                      <p className="mt-1 text-xs text-blue-700">Detected from the file name</p>
+                    )}
                   </div>
                 </div>
+                )}
 
                 <button
                   type="submit"
-                  disabled={uploadLoading || !uploadFile || (!!variantParent && !uploadLanguage)}
+                  disabled={
+                    uploadLoading ||
+                    (variantParent
+                      ? variantFiles.length === 0 ||
+                        variantFiles.some((p) => !p.lang) ||
+                        new Set(variantFiles.map((p) => p.lang)).size !== variantFiles.length
+                      : !uploadFile)
+                  }
                   className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all inline-flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Upload className="w-4 h-4" />
                   <span>
                     {uploadLoading
-                      ? 'Uploading...'
+                      ? uploadProgress
+                        ? `Uploading ${uploadProgress.done + 1} / ${uploadProgress.total}...`
+                        : 'Uploading...'
                       : variantParent
-                        ? 'Upload language version'
+                        ? variantFiles.length > 1
+                          ? `Upload ${variantFiles.length} language versions`
+                          : 'Upload language version'
                         : 'Upload File'}
                   </span>
                 </button>

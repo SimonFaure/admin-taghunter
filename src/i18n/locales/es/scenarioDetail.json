@@ -29,5 +29,9 @@
   "goPreviewOpen": "Vista previa GO - códigos y respuestas",
   "goPreviewHint": "Ver el código de cada enigma y las imágenes de respuesta detrás de A / B (imprimible).",
   "goPreviewPrint": "Imprimir / PDF",
-  "fileLanguageNotice": "Este documento está en {{lang}} - todavía no hay una versión en su idioma."
+  "fileLanguageNotice": "Este documento está en {{lang}} - todavía no hay una versión en su idioma.",
+  "fileLanguages": "Idiomas:",
+  "downloadLanguageVersion": "Descargar la versión {{lang}}",
+  "downloadAllLanguagesZip": "Todos los idiomas (ZIP)",
+  "downloadAllLanguagesZipHint": "Todos los documentos en todos los idiomas disponibles"
 }

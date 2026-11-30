@@ -25,7 +25,10 @@
     "back": "Volver",
     "untitled": "Escenario sin título",
     "help": "Ayuda",
-    "unsavedChanges": "Cambios sin guardar"
+    "unsavedChanges": "Cambios sin guardar",
+    "details": "Detalles",
+    "translations": "Traducciones",
+    "leaveUnsaved": "Hay cambios sin guardar. ¿Salir del editor de todos modos?"
   },
   "field": {
     "defaultLanguageTitle": "Idioma predeterminado ({{lang}})",

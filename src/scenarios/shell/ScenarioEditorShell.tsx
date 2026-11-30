@@ -53,9 +53,18 @@ interface ScenarioEditorShellProps {
   adapter: ScenarioAdapter;
   onBack: () => void;
   onOpenLayoutEditor: () => void;
+  onOpenDetails?: () => void;
+  onOpenTranslations?: () => void;
 }
 
-export function ScenarioEditorShell({ scenarioId, adapter, onBack, onOpenLayoutEditor }: ScenarioEditorShellProps) {
+export function ScenarioEditorShell({
+  scenarioId,
+  adapter,
+  onBack,
+  onOpenLayoutEditor,
+  onOpenDetails,
+  onOpenTranslations,
+}: ScenarioEditorShellProps) {
   const { t } = useTranslation('editor');
   const { userType } = useAuth();
   const isAdmin = userType === 'admin';
@@ -382,6 +391,8 @@ export function ScenarioEditorShell({ scenarioId, adapter, onBack, onOpenLayoutE
       isAdmin,
       onBack,
       onOpenLayoutEditor,
+      onOpenDetails,
+      onOpenTranslations,
     }),
     [
       scenarioId,
@@ -390,6 +401,8 @@ export function ScenarioEditorShell({ scenarioId, adapter, onBack, onOpenLayoutE
       isAdmin,
       onBack,
       onOpenLayoutEditor,
+      onOpenDetails,
+      onOpenTranslations,
       save,
       publish,
       downloadZip,

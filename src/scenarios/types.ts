@@ -238,4 +238,8 @@ export interface ScenarioEditorState<TGameMeta = any> {
   isAdmin: boolean;
   onBack: () => void;
   onOpenLayoutEditor: () => void;
+  /** Header shortcut to the scenario's details page (admin panel or /my/scenarios/:uniqid). */
+  onOpenDetails?: () => void;
+  /** Header shortcut to Admin > Translations > Scenarios for this scenario. Admin-only. */
+  onOpenTranslations?: () => void;
 }

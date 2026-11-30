@@ -25,7 +25,10 @@
     "back": "Back",
     "untitled": "Untitled scenario",
     "help": "Help",
-    "unsavedChanges": "Unsaved changes"
+    "unsavedChanges": "Unsaved changes",
+    "details": "Details",
+    "translations": "Translations",
+    "leaveUnsaved": "You have unsaved changes. Leave the editor anyway?"
   },
   "field": {
     "defaultLanguageTitle": "Default language ({{lang}})",

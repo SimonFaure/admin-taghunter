@@ -25,7 +25,10 @@
     "back": "Retour",
     "untitled": "Scénario sans titre",
     "help": "Aide",
-    "unsavedChanges": "Modifications non enregistrées"
+    "unsavedChanges": "Modifications non enregistrées",
+    "details": "Détails",
+    "translations": "Traductions",
+    "leaveUnsaved": "Des modifications ne sont pas enregistrées. Quitter l'éditeur quand même ?"
   },
   "field": {
     "defaultLanguageTitle": "Langue par défaut ({{lang}})",

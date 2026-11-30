@@ -28,8 +28,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'subtitles', label: 'Video subtitles' },
 ];
 
-export default function AdminTranslationsView() {
-  const [tab, setTab] = useState<Tab>('ingame');
+export default function AdminTranslationsView({
+  initialScenarioUniqid,
+}: {
+  /** Open the Scenarios tab on this scenario (editor / details shortcuts). */
+  initialScenarioUniqid?: string;
+} = {}) {
+  const [tab, setTab] = useState<Tab>(initialScenarioUniqid ? 'scenarios' : 'ingame');
 
   return (
     <div>
@@ -51,7 +56,7 @@ export default function AdminTranslationsView() {
       </div>
 
       {tab === 'ingame' && <IngameTextPanel />}
-      {tab === 'scenarios' && <ScenarioTranslationsPanel />}
+      {tab === 'scenarios' && <ScenarioTranslationsPanel initialUniqid={initialScenarioUniqid} />}
       {tab === 'subtitles' && <VideoSubtitlesPanel />}
     </div>
   );
