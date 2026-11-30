@@ -18,6 +18,20 @@
   "alsoSaleFrom": "También a la venta · desde {{price}} sin IVA",
   "priceFrom": "Desde {{price}} sin IVA",
   "variant": "Opción",
+  "scenario": {
+    "label": "Escenario(s) correspondiente(s)",
+    "choose": "Elegir el escenario o los escenarios",
+    "required": "Elija al menos un escenario.",
+    "title": "¿Para qué escenario(s) es este artículo?",
+    "hint": "Para pedir cantidades distintas según el escenario, añada el artículo una vez por escenario.",
+    "search": "Buscar un escenario",
+    "noMatch": "No se ha encontrado ningún escenario.",
+    "other": "Otro escenario (no aparece en la lista)",
+    "otherPlaceholder": "Nombre del escenario",
+    "confirm": "Confirmar",
+    "confirmCount": "Confirmar ({{n}})",
+    "cancel": "Cancelar"
+  },
   "add": "Añadir",
   "inBasket": "{{count}} en la solicitud",
   "noPhoto": "Sin foto",
@@ -82,7 +96,9 @@
     "orders_unavailable": "Los pedidos aún no están disponibles.",
     "orders_disabled": "Los pedidos no están abiertos en su cuenta. Contacte con Tag Hunter si necesita material.",
     "not_cancellable": "Esta solicitud ya no se puede cancelar.",
-    "generic": "Se ha producido un error. Inténtelo de nuevo."
+    "generic": "Se ha producido un error. Inténtelo de nuevo.",
+    "scenario_unavailable": "Un escenario elegido ya no está disponible. La página se ha recargado, vuelva a elegirlo en su solicitud.",
+    "scenario_required": "Un artículo requiere ahora un escenario. La página se ha recargado, indíquelo en su solicitud."
   },
   "requests": {
     "number": "N.º",
@@ -110,7 +126,9 @@
     "unit": "Precio unitario sin IVA",
     "lineTotal": "Total sin IVA",
     "perDay": "/día",
-    "estimate": "Total estimado sin IVA"
+    "estimate": "Total estimado sin IVA",
+    "scenarios_one": "Escenario: {{list}}",
+    "scenarios_other": "Escenarios: {{list}}"
   },
   "status": {
     "new": "Nueva",

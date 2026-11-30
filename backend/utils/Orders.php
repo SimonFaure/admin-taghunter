@@ -9,6 +9,7 @@
  */
 require_once __DIR__ . '/Mailer.php';
 require_once __DIR__ . '/PaymentsConfig.php';
+require_once __DIR__ . '/OrdersScenarios.php';
 
 class Orders {
     public const APPS = ['playground', 'go', 'spot'];
@@ -128,6 +129,8 @@ class Orders {
             'sale_enabled' => (int)$r['sale_enabled'] === 1,
             'sale_price_cents' => $r['sale_price_cents'] !== null ? (int)$r['sale_price_cents'] : null,
             'sale_description_i18n' => self::decodeI18n($r['sale_description_i18n']),
+            // The sale and rental pages ask which scenario(s) the item is for.
+            'scenario_choice' => (int)($r['scenario_choice'] ?? 0) === 1,
             'rent_enabled' => (int)$r['rent_enabled'] === 1,
             'rent_price_cents_per_day' => $r['rent_price_cents_per_day'] !== null ? (int)$r['rent_price_cents_per_day'] : null,
             'rent_description_i18n' => self::decodeI18n($r['rent_description_i18n']),
@@ -231,6 +234,7 @@ class Orders {
                 'sku' => $l['sku'],
                 'name' => $l['name'],
                 'display_name' => self::pick($i18n, $lang) ?: $l['name'],
+                'scenarios' => OrdersScenarios::decode($l['scenarios'] ?? null),
                 'unit_price_cents' => (int)$l['unit_price_cents'],
                 'quantity' => (int)$l['quantity'],
                 'total_cents' => $lt,
@@ -292,6 +296,7 @@ class Orders {
             'received_subject' => 'Demande {n} reçue', 'received_intro' => 'Nous avons bien reçu votre demande. Nous revenons vers vous rapidement pour la confirmer.',
             'status_subject' => 'Demande {n} : {s}', 'status_intro' => 'Le statut de votre demande a changé : {s}.',
             'note' => 'Message de Tag Hunter', 'product' => 'Article', 'qty' => 'Qté', 'unit' => 'Prix unitaire HT', 'total' => 'Total HT',
+            'scenario' => 'Scénario', 'scenarios' => 'Scénarios',
             'per_day' => '/jour', 'days' => 'Période : du {a} au {b} ({d} jours)', 'estimate' => 'Total estimé HT',
             'vat_note' => 'Frais de port et TVA en sus, confirmés par Tag Hunter.', 'view' => 'Voir ma demande',
             'new' => 'Nouvelle', 'confirmed' => 'Confirmée', 'shipped' => 'Expédiée', 'done' => 'Terminée', 'cancelled' => 'Annulée',
@@ -301,6 +306,7 @@ class Orders {
             'received_subject' => 'Request {n} received', 'received_intro' => 'We have received your request. We will get back to you shortly to confirm it.',
             'status_subject' => 'Request {n}: {s}', 'status_intro' => 'The status of your request has changed: {s}.',
             'note' => 'Message from Tag Hunter', 'product' => 'Item', 'qty' => 'Qty', 'unit' => 'Unit price excl. VAT', 'total' => 'Total excl. VAT',
+            'scenario' => 'Scenario', 'scenarios' => 'Scenarios',
             'per_day' => '/day', 'days' => 'Period: {a} to {b} ({d} days)', 'estimate' => 'Estimated total excl. VAT',
             'vat_note' => 'Shipping and VAT extra, confirmed by Tag Hunter.', 'view' => 'View my request',
             'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'done' => 'Completed', 'cancelled' => 'Cancelled',
@@ -310,6 +316,7 @@ class Orders {
             'received_subject' => 'Solicitud {n} recibida', 'received_intro' => 'Hemos recibido su solicitud. Le contactaremos en breve para confirmarla.',
             'status_subject' => 'Solicitud {n}: {s}', 'status_intro' => 'El estado de su solicitud ha cambiado: {s}.',
             'note' => 'Mensaje de Tag Hunter', 'product' => 'Artículo', 'qty' => 'Cant.', 'unit' => 'Precio unitario sin IVA', 'total' => 'Total sin IVA',
+            'scenario' => 'Escenario', 'scenarios' => 'Escenarios',
             'per_day' => '/día', 'days' => 'Periodo: del {a} al {b} ({d} días)', 'estimate' => 'Total estimado sin IVA',
             'vat_note' => 'Gastos de envío e IVA aparte, confirmados por Tag Hunter.', 'view' => 'Ver mi solicitud',
             'new' => 'Nueva', 'confirmed' => 'Confirmada', 'shipped' => 'Enviada', 'done' => 'Finalizada', 'cancelled' => 'Cancelada',
@@ -349,6 +356,10 @@ class Orders {
         foreach ($out['lines'] as $l) {
             $unit = self::money($l['unit_price_cents'], $lang) . ($rent && $l['product_id'] !== null ? self::t($lang, 'per_day') : '');
             $name = self::h($l['display_name']) . ($l['sku'] ? ' <span style="color:#888;font-size:12px">' . self::h($l['sku']) . '</span>' : '');
+            if ($l['scenarios']) {
+                $name .= '<br><span style="color:#555;font-size:12px">' . self::h(self::t($lang, count($l['scenarios']) > 1 ? 'scenarios' : 'scenario'))
+                    . ($lang === 'fr' ? ' : ' : ': ') . self::h(OrdersScenarios::label($l['scenarios'])) . '</span>';
+            }
             $html .= "<tr><td $td>$name</td><td $td>{$l['quantity']}</td><td $td>" . self::h($unit) . "</td><td $td>" . self::h(self::money($l['total_cents'], $lang)) . '</td></tr>';
         }
         $html .= '</table>';

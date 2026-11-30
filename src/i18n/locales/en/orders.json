@@ -18,6 +18,20 @@
   "alsoSaleFrom": "Also for sale · from {{price}} excl. VAT",
   "priceFrom": "From {{price}} excl. VAT",
   "variant": "Option",
+  "scenario": {
+    "label": "For which scenario(s)",
+    "choose": "Choose the scenario(s)",
+    "required": "Choose at least one scenario.",
+    "title": "Which scenario(s) is this item for?",
+    "hint": "To order different quantities per scenario, add the item once for each scenario.",
+    "search": "Search for a scenario",
+    "noMatch": "No scenario found.",
+    "other": "Another scenario (not in the list)",
+    "otherPlaceholder": "Scenario name",
+    "confirm": "Confirm",
+    "confirmCount": "Confirm ({{n}})",
+    "cancel": "Cancel"
+  },
   "add": "Add",
   "inBasket": "{{count}} in request",
   "noPhoto": "No photo",
@@ -82,7 +96,9 @@
     "orders_unavailable": "Ordering is not available yet.",
     "orders_disabled": "Ordering is not open on your account. Contact Tag Hunter if you need equipment.",
     "not_cancellable": "This request can no longer be cancelled.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "scenario_unavailable": "A scenario you chose is no longer available. The page was reloaded, please choose it again in your request.",
+    "scenario_required": "An item now needs a scenario. The page was reloaded, please add it in your request."
   },
   "requests": {
     "number": "No.",
@@ -110,7 +126,9 @@
     "unit": "Unit price excl. VAT",
     "lineTotal": "Total excl. VAT",
     "perDay": "/day",
-    "estimate": "Estimated total excl. VAT"
+    "estimate": "Estimated total excl. VAT",
+    "scenarios_one": "Scenario: {{list}}",
+    "scenarios_other": "Scenarios: {{list}}"
   },
   "status": {
     "new": "New",

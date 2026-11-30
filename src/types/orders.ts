@@ -29,6 +29,13 @@ export interface OrderVariant {
   sort_order: number;
 }
 
+/** A scenario a purchase or rental is for. id and type are null when the title was typed in. */
+export interface OrderLineScenario {
+  id: number | null;
+  title: string;
+  type: string | null; // game type name, e.g. "Mystery"
+}
+
 export interface OrderProduct {
   id: number;
   sku: string | null;
@@ -40,6 +47,8 @@ export interface OrderProduct {
   rent_enabled: boolean;
   rent_price_cents_per_day: number | null;
   rent_description_i18n: I18nText;
+  /** The sale and rental pages ask which scenario(s) the item is for. */
+  scenario_choice: boolean;
   apps: OrderApp[];
   images: OrderImage[];
   visible?: boolean; // admin only
@@ -81,6 +90,8 @@ export interface OrderRequestLine {
   sku: string | null;
   name: string;
   display_name: string;
+  /** Snapshot taken when the request was sent; empty when the product didn't ask. */
+  scenarios: OrderLineScenario[];
   unit_price_cents: number;
   quantity: number;
   total_cents: number;
@@ -125,7 +136,7 @@ export interface OrderRequestDetail extends OrderRequestSummary, OrderContact {
 export interface OrderSubmitInput extends OrderContact {
   kind: OrderKind;
   lang: string;
-  lines: { product_id: number; variant_id?: number; quantity: number }[];
+  lines: { product_id: number; variant_id?: number; quantity: number; scenarios?: ({ id: number } | { title: string })[] }[];
   rent_start?: string;
   rent_end?: string;
   pickup_mode?: OrderMode;

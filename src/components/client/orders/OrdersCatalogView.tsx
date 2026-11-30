@@ -4,22 +4,39 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ImageOff, Minus, Package, Plus, ShoppingCart, Trash2, Truck, X } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
 import { formatMoney, isoDayFromNow, mediaUrl, pickText, rentalDays } from '../../../lib/ordersFormat';
-import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderMode, OrderProduct, OrderProfile, OrderVariant } from '../../../types/orders';
+import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderProduct, OrderProfile, OrderVariant } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
+import { ScenarioPicker } from './ScenarioPicker';
 
 // /my/orders/equipment (kind=sale) and /my/orders/rental (kind=rent).
 // Memory: project_studio_commandes_equipment_orders.
 
-// Basket lines are keyed "productId:variantId" (variant 0 = product without variants).
+// Basket lines are keyed "productId:variantId" (variant 0 = product without variants),
+// plus ":<scenarios>" when the product asks for them: sorted ids, then a typed-in
+// title as "~<encoded>", e.g. "40:12:5,9,~Mon%20jeu". So 10 cards for A and 5 for B
+// are two lines, and one pack can cover A and B.
 // Older baskets keyed by product id alone still parse as variant 0.
 type Basket = { qty: Record<string, number>; start: string; end: string };
 const EMPTY_BASKET: Basket = { qty: {}, start: '', end: '' };
 const storageKey = (kind: OrderKind) => `th_orders_basket_${kind}`;
-const lineKey = (productId: number, variantId: number | null) => `${productId}:${variantId ?? 0}`;
-const parseKey = (k: string) => {
-  const [p, v] = k.split(':').map(Number);
-  return { productId: p, variantId: v || null };
+const lineKey = (productId: number, variantId: number | null, scenarios: OrderLineScenario[] = []) => {
+  const ids = scenarios.flatMap((s) => (s.id != null ? [s.id] : [])).sort((a, b) => a - b);
+  const typed = scenarios.filter((s) => s.id == null).map((s) => `~${encodeURIComponent(s.title)}`);
+  const sig = [...ids, ...typed].join(',');
+  return `${productId}:${variantId ?? 0}${sig ? `:${sig}` : ''}`;
 };
+const parseKey = (k: string) => {
+  const [p, v, sig = ''] = k.split(':');
+  return { productId: Number(p), variantId: Number(v) || null, sig };
+};
+/** Scenarios of a basket key; ids no longer in the licensee's list are dropped. */
+const parseScenarios = (sig: string, byId: Map<number, OrderLineScenario>): OrderLineScenario[] =>
+  sig.split(',').filter(Boolean).flatMap((part) => {
+    if (part.startsWith('~')) return [{ id: null, title: decodeURIComponent(part.slice(1)), type: null }];
+    const s = byId.get(Number(part));
+    return s ? [s] : [];
+  });
+type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[] };
 
 function loadBasket(kind: OrderKind): Basket {
   try {
@@ -78,6 +95,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
   const [products, setProducts] = useState<OrderProduct[]>([]);
   const [categories, setCategories] = useState<OrderCategory[]>([]);
   const [profile, setProfile] = useState<OrderProfile | null>(null);
+  const [scenarios, setScenarios] = useState<OrderLineScenario[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [basket, setBasket] = useState<Basket>(() => loadBasket(kind));
@@ -94,6 +112,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
       setProducts(r.products);
       setCategories(r.categories);
       setProfile(r.profile);
+      setScenarios(r.scenarios ?? []);
     } catch (e) {
       setError(e instanceof OrdersApiError && (e.message === 'orders_unavailable' || e.message === 'orders_disabled')
         ? t(`errors.${e.message}`)
@@ -122,27 +141,33 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
   const pageProducts = useMemo(() => products.filter((p) => offersFor(p, kind).length > 0), [products, kind]);
   const byId = useMemo(() => new Map(pageProducts.map((p) => [p.id, p])), [pageProducts]);
 
-  // Resolve a basket key to its product + offer; null when it's no longer orderable.
-  const resolve = useCallback((key: string) => {
-    const { productId, variantId } = parseKey(key);
+  const scenariosById = useMemo(() => new Map(scenarios.flatMap((s) => (s.id != null ? [[s.id, s] as const] : []))), [scenarios]);
+
+  // Resolve a basket key to its product + offer + scenarios; null when it's no longer orderable.
+  const resolve = useCallback((key: string): BasketLine | null => {
+    const { productId, variantId, sig } = parseKey(key);
     const product = byId.get(productId);
     if (!product) return null;
     const offer = offersFor(product, kind).find((o) => (o.variant?.id ?? null) === variantId);
-    return offer ? { product, offer } : null;
-  }, [byId, kind]);
+    return offer ? { product, offer, scenarios: product.scenario_choice ? parseScenarios(sig, scenariosById) : [] } : null;
+  }, [byId, kind, scenariosById]);
 
-  // Drop basket lines whose product/variant disappeared (hidden, deleted, no longer for this mode).
+  // Rebuild the basket against the fresh catalogue: drop lines whose product/variant
+  // disappeared (hidden, deleted, no longer for this mode), and scenarios that are gone
+  // or no longer asked for (the line stays; it asks for a scenario again if needed).
   useEffect(() => {
-    if (loading) return;
-    const stale = Object.keys(basket.qty).filter((k) => !resolve(k));
-    if (stale.length) {
-      updateBasket((b) => {
-        const qty = { ...b.qty };
-        stale.forEach((k) => delete qty[k]);
-        return { ...b, qty };
-      });
-    }
-  }, [loading, resolve]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (loading || error) return;
+    updateBasket((b) => {
+      const qty: Record<string, number> = {};
+      for (const [key, q] of Object.entries(b.qty)) {
+        const r = resolve(key);
+        if (!r) continue;
+        const k = lineKey(r.product.id, r.offer.variant?.id ?? null, r.scenarios);
+        qty[k] = Math.min(999, (qty[k] ?? 0) + q);
+      }
+      return JSON.stringify(qty) === JSON.stringify(b.qty) ? b : { ...b, qty };
+    });
+  }, [loading, error, resolve]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sections = useMemo(() => {
     const byName = (a: OrderProduct, b: OrderProduct) =>
@@ -159,7 +184,8 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
 
   const lines = Object.entries(basket.qty)
     .map(([key, qty]) => ({ key, qty, r: resolve(key) }))
-    .filter((l): l is { key: string; qty: number; r: { product: OrderProduct; offer: Offer } } => !!l.r && l.qty > 0);
+    .filter((l): l is { key: string; qty: number; r: BasketLine } => !!l.r && l.qty > 0);
+  const scenarioMissing = lines.some((l) => l.r.product.scenario_choice && l.r.scenarios.length === 0);
   const days = kind === 'rent' ? rentalDays(basket.start, basket.end) : 1;
   const total = lines.reduce((s, l) => s + l.r.offer.price * l.qty * (kind === 'rent' ? days : 1), 0);
   const minStart = isoDayFromNow(1);
@@ -173,6 +199,18 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
       return { ...b, qty };
     });
   const add = (key: string) => setQty(key, (basket.qty[key] ?? 0) + 1);
+  // Same place in the list; merges with the line that already has these scenarios.
+  const setLineScenarios = (key: string, picked: OrderLineScenario[]) =>
+    updateBasket((b) => {
+      const { productId, variantId } = parseKey(key);
+      const target = lineKey(productId, variantId, picked);
+      const qty: Record<string, number> = {};
+      for (const [k, q] of Object.entries(b.qty)) {
+        const nk = k === key ? target : k;
+        qty[nk] = Math.min(999, (qty[nk] ?? 0) + q);
+      }
+      return { ...b, qty };
+    });
 
   // Deep link from the other page's "Aussi ..." badge: scroll to + highlight the product.
   const focusRef = useRef<HTMLDivElement | null>(null);
@@ -223,6 +261,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
                           product={p}
                           kind={kind}
                           lang={lang}
+                          scenarios={scenarios}
                           basketQty={basket.qty}
                           highlighted={p.id === focusId}
                           otherPath={otherPath}
@@ -270,17 +309,22 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
               <p className="text-sm text-slate-500">{t('basket.empty')}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {lines.map(({ key, qty, r: { product: p, offer } }) => (
-                  <li key={key} className="py-2 flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">{pickText(p.name_i18n, lang)}</p>
-                      {offer.variant && <p className="text-xs text-slate-700 truncate">{pickText(offer.variant.label_i18n, lang)}</p>}
-                      <p className="text-xs text-slate-500">{unitLabel(offer.price)}</p>
+                {lines.map(({ key, qty, r: { product: p, offer, scenarios: picked } }) => (
+                  <li key={key} className="py-2 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{pickText(p.name_i18n, lang)}</p>
+                        {offer.variant && <p className="text-xs text-slate-700 truncate">{pickText(offer.variant.label_i18n, lang)}</p>}
+                        <p className="text-xs text-slate-500">{unitLabel(offer.price)}</p>
+                      </div>
+                      <QtyStepper value={qty} onChange={(q) => setQty(key, q)} />
+                      <button type="button" onClick={() => setQty(key, 0)} className="text-slate-400 hover:text-rose-600" title={t('basket.remove')}>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                    <QtyStepper value={qty} onChange={(q) => setQty(key, q)} />
-                    <button type="button" onClick={() => setQty(key, 0)} className="text-slate-400 hover:text-rose-600" title={t('basket.remove')}>
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {p.scenario_choice && (
+                      <ScenarioPicker options={scenarios} value={picked} onChange={(v) => setLineScenarios(key, v)} invalid={picked.length === 0} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -302,7 +346,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
 
             <button
               type="button"
-              disabled={lines.length === 0 || !datesOk}
+              disabled={lines.length === 0 || !datesOk || scenarioMissing}
               onClick={() => setSubmitOpen(true)}
               className="w-full px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -317,6 +361,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
           product={detail}
           kind={kind}
           lang={lang}
+          scenarios={scenarios}
           basketQty={basket.qty}
           otherPath={otherPath}
           onAdd={add}
@@ -329,7 +374,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
           kind={kind}
           profile={profile}
           basket={basket}
-          lines={lines.map((l) => ({ productId: l.r.product.id, variantId: l.r.offer.variant?.id ?? null, qty: l.qty }))}
+          lines={lines.map((l) => ({ productId: l.r.product.id, variantId: l.r.offer.variant?.id ?? null, qty: l.qty, scenarios: l.r.scenarios }))}
           lang={lang}
           onClose={() => setSubmitOpen(false)}
           onSent={(number) => {
@@ -337,9 +382,9 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
             updateBasket(() => EMPTY_BASKET);
             setSentNumber(number);
           }}
-          onUnavailable={() => {
+          onUnavailable={(code) => {
             setSubmitOpen(false);
-            setNotice(t('errors.product_unavailable'));
+            setNotice(t(`errors.${code}`));
             void load();
           }}
         />
@@ -397,6 +442,28 @@ function useOffer(product: OrderProduct, kind: OrderKind) {
   return { offers, offer, setVariantId };
 }
 
+/** Scenario choice of a product card / popup, and "add" that refuses to go without it. */
+function useScenarioChoice(product: OrderProduct, offer: Offer | undefined, onAdd: (key: string) => void) {
+  const asks = product.scenario_choice;
+  const [picked, setPicked] = useState<OrderLineScenario[]>([]);
+  const [missing, setMissing] = useState(false);
+  const key = lineKey(product.id, offer?.variant?.id ?? null, asks ? picked : []);
+  return {
+    asks,
+    picked,
+    missing,
+    key,
+    pick: (v: OrderLineScenario[]) => {
+      setPicked(v);
+      setMissing(false);
+    },
+    add: () => {
+      if (asks && picked.length === 0) setMissing(true);
+      else onAdd(key);
+    },
+  };
+}
+
 function VariantSelect({ offers, value, onChange, lang, kind }: {
   offers: Offer[]; value: number | null; onChange: (id: number) => void; lang: string; kind: OrderKind;
 }) {
@@ -425,14 +492,14 @@ function priceText(offers: Offer[], selected: Offer | undefined, kind: OrderKind
   return kind === 'rent' ? t('pricePerDay', { price: formatMoney(price, lang) }) : t('priceHt', { price: formatMoney(price, lang) });
 }
 
-function ProductCard({ product: p, kind, lang, basketQty, highlighted, otherPath, onAdd, onOpen }: {
-  product: OrderProduct; kind: OrderKind; lang: string; basketQty: Record<string, number>; highlighted: boolean; otherPath: string;
+function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted, otherPath, onAdd, onOpen }: {
+  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderLineScenario[]; basketQty: Record<string, number>; highlighted: boolean; otherPath: string;
   onAdd: (key: string) => void; onOpen: () => void;
 }) {
   const { t } = useTranslation('orders');
   const { offers, offer, setVariantId } = useOffer(p, kind);
-  const key = lineKey(p.id, offer?.variant?.id ?? null);
-  const inBasket = basketQty[key] ?? 0;
+  const choice = useScenarioChoice(p, offer, onAdd);
+  const inBasket = basketQty[choice.key] ?? 0;
   const cover: OrderImage | undefined = offer?.variant?.image ?? p.images[0];
   const description = pickText(kind === 'rent' ? p.rent_description_i18n : p.sale_description_i18n, lang);
   const fp = fromPrice(offers);
@@ -455,6 +522,7 @@ function ProductCard({ product: p, kind, lang, basketQty, highlighted, otherPath
         )}
         <p className="text-base font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
         <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
+        {choice.asks && <ScenarioPicker options={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
         {/* Card preview: plain text, always 3 full lines (ellipsis beyond); the popup shows the formatted text. */}
         {description && <p className="text-sm text-slate-700 line-clamp-3">{markdownToPlain(description)}</p>}
         <div><CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} /></div>
@@ -462,7 +530,7 @@ function ProductCard({ product: p, kind, lang, basketQty, highlighted, otherPath
           <button type="button" onClick={onOpen} className="text-sm text-slate-600 hover:text-slate-900 underline-offset-2 hover:underline">{t('details')}</button>
           <div className="flex items-center gap-2">
             {inBasket > 0 && <span className="text-xs text-emerald-700">{t('inBasket', { count: inBasket })}</span>}
-            <button type="button" onClick={() => onAdd(key)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800">
+            <button type="button" onClick={choice.add} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800">
               <Plus className="w-4 h-4" />{t('add')}
             </button>
           </div>
@@ -472,8 +540,8 @@ function ProductCard({ product: p, kind, lang, basketQty, highlighted, otherPath
   );
 }
 
-function ProductDetailModal({ product: p, kind, lang, basketQty, otherPath, onAdd, onClose }: {
-  product: OrderProduct; kind: OrderKind; lang: string; basketQty: Record<string, number>; otherPath: string;
+function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, otherPath, onAdd, onClose }: {
+  product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderLineScenario[]; basketQty: Record<string, number>; otherPath: string;
   onAdd: (key: string) => void; onClose: () => void;
 }) {
   const { t } = useTranslation('orders');
@@ -487,8 +555,8 @@ function ProductDetailModal({ product: p, kind, lang, basketQty, otherPath, onAd
   const [idx, setIdx] = useState(0);
   useEffect(() => setIdx(0), [offer?.variant?.id]);
   const img = gallery[Math.min(idx, gallery.length - 1)];
-  const key = lineKey(p.id, offer?.variant?.id ?? null);
-  const inBasket = basketQty[key] ?? 0;
+  const choice = useScenarioChoice(p, offer, onAdd);
+  const inBasket = basketQty[choice.key] ?? 0;
   const description = pickText(kind === 'rent' ? p.rent_description_i18n : p.sale_description_i18n, lang);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
@@ -524,10 +592,11 @@ function ProductDetailModal({ product: p, kind, lang, basketQty, otherPath, onAd
           <div className="space-y-3">
             <p className="text-lg font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
             <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
+            {choice.asks && <ScenarioPicker options={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
             <CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} />
             <OrderMarkdown source={description} />
             <div className="flex items-center gap-3 pt-2">
-              <button type="button" onClick={() => onAdd(key)} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800">
+              <button type="button" onClick={choice.add} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm hover:bg-slate-800">
                 <Plus className="w-4 h-4" />{t('add')}
               </button>
               {inBasket > 0 && <span className="text-sm text-emerald-700">{t('inBasket', { count: inBasket })}</span>}
@@ -539,11 +608,15 @@ function ProductDetailModal({ product: p, kind, lang, basketQty, otherPath, onAd
   );
 }
 
+/** Submit errors that mean "the page is out of date": close, explain, reload. */
+const STALE_ERRORS = ['product_unavailable', 'scenario_unavailable', 'scenario_required'];
+
 type FieldKey = keyof OrderContact | 'message' | 'pickup_mode' | 'return_mode';
 
 function SubmitModal({ kind, profile, basket, lines, lang, onClose, onSent, onUnavailable }: {
-  kind: OrderKind; profile: OrderProfile; basket: Basket; lines: { productId: number; variantId: number | null; qty: number }[]; lang: string;
-  onClose: () => void; onSent: (number: string) => void; onUnavailable: () => void;
+  kind: OrderKind; profile: OrderProfile; basket: Basket; lang: string;
+  lines: { productId: number; variantId: number | null; qty: number; scenarios: OrderLineScenario[] }[];
+  onClose: () => void; onSent: (number: string) => void; onUnavailable: (code: string) => void;
 }) {
   const { t } = useTranslation('orders');
   const [form, setForm] = useState<Record<FieldKey, string>>({
@@ -566,7 +639,12 @@ function SubmitModal({ kind, profile, basket, lines, lang, onClose, onSent, onUn
       const req = await ordersApi.submit({
         kind,
         lang,
-        lines: lines.map((l) => ({ product_id: l.productId, ...(l.variantId ? { variant_id: l.variantId } : {}), quantity: l.qty })),
+        lines: lines.map((l) => ({
+          product_id: l.productId,
+          ...(l.variantId ? { variant_id: l.variantId } : {}),
+          quantity: l.qty,
+          ...(l.scenarios.length ? { scenarios: l.scenarios.map((s) => (s.id != null ? { id: s.id } : { title: s.title })) } : {}),
+        })),
         ...(kind === 'rent' ? { rent_start: basket.start, rent_end: basket.end, pickup_mode: form.pickup_mode as OrderMode, return_mode: form.return_mode as OrderMode } : {}),
         company: form.company || null, contact_name: form.contact_name || null, contact_email: form.contact_email || null,
         contact_phone: form.contact_phone || null, address_line1: form.address_line1 || null, address_line2: form.address_line2 || null,
@@ -574,7 +652,7 @@ function SubmitModal({ kind, profile, basket, lines, lang, onClose, onSent, onUn
       });
       onSent(req.number);
     } catch (err) {
-      if (err instanceof OrdersApiError && err.message === 'product_unavailable') return onUnavailable();
+      if (err instanceof OrdersApiError && STALE_ERRORS.includes(err.message)) return onUnavailable(err.message);
       if (err instanceof OrdersApiError && err.message === 'validation') {
         setErrors(err.errors);
         setGeneric(t('form.fixErrors'));

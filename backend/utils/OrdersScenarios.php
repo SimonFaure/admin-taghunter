@@ -1,0 +1,120 @@
+<?php
+/**
+ * Commandes: the scenario(s) a purchase or rental is for (products with scenario_choice).
+ *
+ * forClient() is the licensee's own list, i.e. what "Mes scénarios" shows. It
+ * mirrors client_scenarios.php?action=list plus, for GO/Spot-only accounts,
+ * src/components/client/heldScenarios.ts. Keep the three in step.
+ * It is also what a submitted scenario id is checked against, so a licensee can
+ * never read the title of a scenario that isn't theirs by guessing ids.
+ *
+ * A request line keeps a snapshot: [{"id":12,"title":"…","type":"Mystery"}], with
+ * id and type null when the licensee typed the title in ("Autre").
+ * Memory: project_studio_commandes_equipment_orders.
+ */
+require_once __DIR__ . '/ScenarioLanguages.php';
+require_once __DIR__ . '/GameTypes.php';
+
+class OrdersScenarios {
+    public const MAX_TYPED = 5;
+    public const MAX_TITLE = 120;
+
+    /** @return array<int, array{id:int, title:string, type:?string}> sorted by title */
+    public static function forClient($db, array $client): array {
+        $cid = (int)$client['id'];
+        $playground = (int)($client['playground_enabled'] ?? 1) === 1;
+        $go = (int)($client['go_enabled'] ?? 0) === 1;
+        $spot = (int)($client['spot_enabled'] ?? 0) === 1;
+        if (!$playground && !$go && !$spot) return [];
+
+        $cols = 's.id, s.title, s.game_type, s.scenario_type, s.client_id, s.data, s.validated_languages';
+        if (($client['license_type'] ?? '') === 'premium') {
+            $rows = ScenarioLanguages::filterProducts(
+                $db->fetchAll("SELECT $cols FROM scenarios s WHERE s.scenario_type = 'product' AND s.status = 'published'"),
+                ScenarioLanguages::clientLanguage($db, $cid), $db, $cid
+            );
+            $rows = array_merge($rows, $db->fetchAll(
+                "SELECT $cols FROM scenarios s WHERE s.scenario_type != 'product'
+                  AND (s.client_id = ? OR s.id IN (SELECT scenario_id FROM client_scenarios WHERE client_id = ?))", [$cid, $cid]
+            ));
+        } else {
+            $rows = $db->fetchAll(
+                "SELECT $cols FROM scenarios s
+                  WHERE s.id IN (SELECT scenario_id FROM client_scenarios WHERE client_id = ?)
+                     OR (s.client_id = ? AND s.scenario_type != 'product')", [$cid, $cid]
+            );
+        }
+
+        $disabled = GameTypes::disabledForClient($db->getConnection(), $cid);
+        $rows = array_filter($rows, fn($r) => !in_array($r['game_type'] ?? '', $disabled, true));
+
+        // GO/Spot-only account: granted products (and own scenarios) playable in its apps.
+        if (!$playground) {
+            $modes = array_values(array_filter([$go ? 'go' : null, $spot ? 'spot' : null]));
+            $in = implode(',', array_fill(0, count($modes), '?'));
+            $granted = array_map('intval', array_column(
+                $db->fetchAll("SELECT DISTINCT scenario_id FROM client_scenarios WHERE client_id = ? AND mode IN ($in)", array_merge([$cid], $modes)),
+                'scenario_id'
+            ));
+            $rows = array_filter($rows, function ($r) use ($granted, $go, $spot) {
+                if ($r['scenario_type'] === 'product' && !in_array((int)$r['id'], $granted, true)) return false;
+                $d = json_decode($r['data'] ?? '', true);
+                $gm = is_array($d) ? ($d['game_meta'] ?? ($d['data']['game_meta'] ?? null)) : null;
+                return is_array($gm) && (($go && !empty($gm['adaptable_go'])) || ($spot && !empty($gm['adaptable_spot'])));
+            });
+        }
+
+        $typeNames = array_column($db->fetchAll('SELECT code, name FROM game_types'), 'name', 'code');
+        $out = array_map(fn($r) => [
+            'id' => (int)$r['id'],
+            'title' => (string)$r['title'],
+            'type' => $r['game_type'] ? ($typeNames[$r['game_type']] ?? $r['game_type']) : null,
+        ], array_values($rows));
+        usort($out, fn($a, $b) => strnatcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
+        return $out;
+    }
+
+    /**
+     * Submitted choice [{id} | {title}] -> snapshot rows, deduplicated and in a
+     * stable order. Null when an id is not (or no longer) one of $owned.
+     * @param array $owned forClient()
+     */
+    public static function resolve($choice, array $owned): ?array {
+        $byId = array_column($owned, null, 'id');
+        $listed = $typed = [];
+        foreach (is_array($choice) ? $choice : [] as $c) {
+            if (!is_array($c)) continue;
+            if (!empty($c['id'])) {
+                $id = (int)$c['id'];
+                if (!isset($byId[$id])) return null;
+                $listed[$id] = $byId[$id];
+            } elseif (is_string($c['title'] ?? null) && ($t = trim($c['title'])) !== '') {
+                $t = mb_substr($t, 0, self::MAX_TITLE);
+                $typed[mb_strtolower($t)] = ['id' => null, 'title' => $t, 'type' => null];
+            }
+        }
+        ksort($listed);
+        ksort($typed);
+        return array_merge(array_values($listed), array_slice(array_values($typed), 0, self::MAX_TYPED));
+    }
+
+    /** Line column -> snapshot rows ([] when the line has none). */
+    public static function decode(?string $json): array {
+        $v = $json ? json_decode($json, true) : null;
+        $out = [];
+        foreach (is_array($v) ? $v : [] as $s) {
+            if (!is_array($s) || !is_string($s['title'] ?? null) || $s['title'] === '') continue;
+            $out[] = [
+                'id' => isset($s['id']) ? (int)$s['id'] : null,
+                'title' => $s['title'],
+                'type' => is_string($s['type'] ?? null) ? $s['type'] : null,
+            ];
+        }
+        return $out;
+    }
+
+    /** "Titre (Mystery), Autre titre" */
+    public static function label(array $scenarios): string {
+        return implode(', ', array_map(fn($s) => $s['title'] . ($s['type'] ? " ({$s['type']})" : ''), $scenarios));
+    }
+}

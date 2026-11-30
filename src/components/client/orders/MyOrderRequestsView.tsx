@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
-import { formatDate, formatMoney, STATUS_STYLES } from '../../../lib/ordersFormat';
+import { formatDate, formatMoney, scenarioLabel, STATUS_STYLES } from '../../../lib/ordersFormat';
 import type { OrderRequestDetail, OrderRequestSummary } from '../../../types/orders';
 
 // /my/orders/requests and /my/orders/requests/:id - the licensee's request history.
@@ -160,6 +160,11 @@ export function MyOrderRequestDetailView() {
                     <td className="px-4 py-3">
                       <span className="text-slate-900">{l.display_name}</span>
                       {l.sku && <span className="block text-xs text-slate-400">{l.sku}</span>}
+                      {l.scenarios.length > 0 && (
+                        <span className="block text-xs text-slate-600">
+                          {t('requests.scenarios', { count: l.scenarios.length, list: l.scenarios.map(scenarioLabel).join(', ') })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">{l.quantity}</td>
                     <td className="px-4 py-3 text-right">{formatMoney(l.unit_price_cents, lang)}{rent && l.product_id != null ? t('requests.perDay') : ''}</td>

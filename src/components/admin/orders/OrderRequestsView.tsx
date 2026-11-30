@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
-import { centsToInput, formatDate, formatMoney, parseEuros, rentalDays, STATUS_STYLES } from '../../../lib/ordersFormat';
-import type { OrderKind, OrderRequestDetail, OrderRequestSummary, OrderStatus } from '../../../types/orders';
+import { centsToInput, formatDate, formatMoney, parseEuros, rentalDays, scenarioLabel, STATUS_STYLES } from '../../../lib/ordersFormat';
+import type { OrderKind, OrderLineScenario, OrderRequestDetail, OrderRequestSummary, OrderStatus } from '../../../types/orders';
 import { StockNotice } from './StockNotice';
 
 // Admin > Commandes > "Matériel supplémentaire & back up" (kind=sale) and
@@ -108,11 +108,13 @@ export function OrderRequestsView({ kind }: { kind: OrderKind }) {
   );
 }
 
-type EditLine = { key: string; id?: number; product_id: number | null; sku: string; name: string; price: string; qty: string };
+// scenarios: what the licensee picked, read-only here (the server keeps it when the line is edited).
+type EditLine = { key: string; id?: number; product_id: number | null; sku: string; name: string; price: string; qty: string; scenarios: OrderLineScenario[] };
 
 function toEditLines(r: OrderRequestDetail): EditLine[] {
   return r.lines.map((l) => ({
     key: `l${l.id}`, id: l.id, product_id: l.product_id, sku: l.sku ?? '', name: l.name, price: centsToInput(l.unit_price_cents), qty: String(l.quantity),
+    scenarios: l.scenarios,
   }));
 }
 
@@ -247,6 +249,11 @@ function RequestDetail({ id, onBack }: { id: number; onBack: () => void }) {
                       <td className="px-3 py-1.5"><input value={l.sku} onChange={(e) => edit(l.key, { sku: e.target.value })} className={inputCls} /></td>
                       <td className="px-3 py-1.5">
                         <input value={l.name} onChange={(e) => edit(l.key, { name: e.target.value })} className={inputCls} />
+                        {l.scenarios.length > 0 && (
+                          <span className="block pt-1 text-xs text-slate-700">
+                            <span className="font-medium">{l.scenarios.length > 1 ? 'Scenarios' : 'Scenario'}:</span> {l.scenarios.map(scenarioLabel).join(', ')}
+                          </span>
+                        )}
                         {l.product_id == null && <span className="text-[11px] text-slate-400">added line{rent ? ' (not × days)' : ''}</span>}
                       </td>
                       <td className="px-3 py-1.5"><input type="number" min={1} value={l.qty} onChange={(e) => edit(l.key, { qty: e.target.value })} className={`${inputCls} text-right`} /></td>
@@ -271,7 +278,7 @@ function RequestDetail({ id, onBack }: { id: number; onBack: () => void }) {
               </table>
             </div>
             <div className="flex items-center justify-between p-4 border-t border-slate-200">
-              <button type="button" onClick={() => { setLines((list) => [...list, { key: `n${Date.now()}`, product_id: null, sku: '', name: 'Frais de port', price: '', qty: '1' }]); setDirty(true); }}
+              <button type="button" onClick={() => { setLines((list) => [...list, { key: `n${Date.now()}`, product_id: null, sku: '', name: 'Frais de port', price: '', qty: '1', scenarios: [] }]); setDirty(true); }}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm">
                 <Plus className="w-4 h-4" />Add line
               </button>

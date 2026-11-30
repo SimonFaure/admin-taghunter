@@ -18,6 +18,20 @@
   "alsoSaleFrom": "Aussi en vente · dès {{price}} HT",
   "priceFrom": "À partir de {{price}} HT",
   "variant": "Option",
+  "scenario": {
+    "label": "Scénario(s) concerné(s)",
+    "choose": "Choisir le ou les scénarios",
+    "required": "Choisissez au moins un scénario.",
+    "title": "À quel(s) scénario(s) se rattache cet article ?",
+    "hint": "Pour commander des quantités différentes selon le scénario, ajoutez l'article une fois par scénario.",
+    "search": "Rechercher un scénario",
+    "noMatch": "Aucun scénario trouvé.",
+    "other": "Autre scénario (absent de la liste)",
+    "otherPlaceholder": "Nom du scénario",
+    "confirm": "Valider",
+    "confirmCount": "Valider ({{n}})",
+    "cancel": "Annuler"
+  },
   "add": "Ajouter",
   "inBasket": "{{count}} dans la demande",
   "noPhoto": "Pas de photo",
@@ -82,7 +96,9 @@
     "orders_unavailable": "Les commandes ne sont pas encore disponibles.",
     "orders_disabled": "Les commandes ne sont pas ouvertes sur votre compte. Contactez Tag Hunter si vous avez besoin de matériel.",
     "not_cancellable": "Cette demande ne peut plus être annulée.",
-    "generic": "Une erreur est survenue. Réessayez."
+    "generic": "Une erreur est survenue. Réessayez.",
+    "scenario_unavailable": "Un scénario choisi n'est plus disponible. La page a été rechargée, choisissez-le à nouveau dans votre demande.",
+    "scenario_required": "Un article demande maintenant un scénario. La page a été rechargée, indiquez-le dans votre demande."
   },
   "requests": {
     "number": "N°",
@@ -110,7 +126,9 @@
     "unit": "Prix unitaire HT",
     "lineTotal": "Total HT",
     "perDay": "/jour",
-    "estimate": "Total estimé HT"
+    "estimate": "Total estimé HT",
+    "scenarios_one": "Scénario : {{list}}",
+    "scenarios_other": "Scénarios : {{list}}"
   },
   "status": {
     "new": "Nouvelle",

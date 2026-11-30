@@ -143,6 +143,7 @@ export function OrderProductsView() {
                       <span className="block text-xs text-slate-400">
                         {LANGS.filter((l) => p.name_i18n[l]).map((l) => l.toUpperCase()).join(' · ')}
                         {p.variants.length > 0 && ` · ${p.variants.length} variants`}
+                        {p.scenario_choice && ' · asks for the scenario'}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
@@ -227,6 +228,7 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
   const [categoryId, setCategoryId] = useState<string>(product?.category_id ? String(product.category_id) : '');
   const [sortOrder, setSortOrder] = useState(String(product?.sort_order ?? 0));
   const [saleEnabled, setSaleEnabled] = useState(product?.sale_enabled ?? true);
+  const [scenarioChoice, setScenarioChoice] = useState(product?.scenario_choice ?? false);
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
@@ -313,6 +315,7 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
         ...(product ? { id: product.id } : {}),
         name_i18n: name, sale_description_i18n: saleDesc, rent_description_i18n: rentDesc,
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
+        scenario_choice: scenarioChoice,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
         apps, visible, images, variants: vars,
       });
@@ -375,6 +378,16 @@ function ProductEditor({ product, categories, onClose, onSaved }: {
               ))}
             </div>
           </div>
+
+          <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={scenarioChoice} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
+            <span>
+              <span className="font-medium">Ask for the scenario</span> <span className="text-slate-500">(sale and rental)</span>
+              <span className="block text-xs text-slate-500">
+                The licensee must say which scenario(s) the item is for: from their own list, or typed in. For PVC cards, booklets, socks, game plates…
+              </span>
+            </span>
+          </label>
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

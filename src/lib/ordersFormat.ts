@@ -1,5 +1,5 @@
 // Shared helpers for Commandes (prices in cents excl. VAT, i18n text maps).
-import type { I18nText } from '../types/orders';
+import type { I18nText, OrderLineScenario } from '../types/orders';
 
 const MEDIA_BASE_URL = import.meta.env.VITE_MEDIA_BASE_URL || '';
 
@@ -9,6 +9,11 @@ export function pickText(t: I18nText | null | undefined, lang: string): string {
   if (!t) return '';
   const l = lang.slice(0, 2) as keyof I18nText;
   return t[l] || t.fr || t.en || t.es || '';
+}
+
+/** "Titre (Mystery)", or just the title when it was typed in. */
+export function scenarioLabel(s: OrderLineScenario): string {
+  return s.type ? `${s.title} (${s.type})` : s.title;
 }
 
 export function formatMoney(cents: number, lang: string): string {
