@@ -33,6 +33,7 @@ import { EventEditorView } from '../components/client/events/EventEditorView';
 import { LicenseeCheckinRoute, StaffCheckinRoute } from '../components/checkin/CheckinApp';
 import { MyHelpView } from '../components/client/MyHelpView';
 import { MyReleasesView } from '../components/client/MyReleasesView';
+import { PlaygroundLiveRankingsView } from '../components/client/PlaygroundLiveRankingsView';
 import { TutorialVideoDownloadsView } from '../components/client/TutorialVideoDownloadsView';
 import { OrdersCatalogView } from '../components/client/orders/OrdersCatalogView';
 import { MyOrderRequestsView, MyOrderRequestDetailView } from '../components/client/orders/MyOrderRequestsView';
@@ -105,6 +106,8 @@ export function AppRouter() {
             <Route path="mystery-scoring" element={<MyMysteryScoringView />} />
             <Route path="devices" element={<MyDevicesView />} />
             <Route path="releases" element={<MyReleasesView />} />
+            {/* Live Playground rankings published from Playground ("Diffuser sur Studio"). */}
+            <Route path="playground-rankings" element={<PlaygroundLiveRankingsView />} />
             <Route path="game-types" element={<GameTypesView />} />
             <Route path="tutorial-downloads" element={<TutorialVideoDownloadsView />} />
             <Route path="statistics" element={<ClientStatisticsView />} />

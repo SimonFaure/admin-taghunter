@@ -1,0 +1,58 @@
+{
+  "title": "Classements en direct",
+  "subtitle": "Les parties Playground que vous diffusez sur Studio, mises à jour en direct.",
+  "listError": "Impossible de charger la liste. Nouvel essai automatique…",
+  "empty": {
+    "title": "Aucune partie diffusée pour le moment",
+    "step1": "Dans Playground, ouvrez le classement d'une partie (bouton Trophée).",
+    "step2": "Choisissez « Diffuser sur Studio » et validez les options.",
+    "step3": "La partie apparaît ici en quelques secondes."
+  },
+  "test": "Test",
+  "status": {
+    "live": "En direct",
+    "stale": "Pas de nouvelles",
+    "ended": "Terminé"
+  },
+  "updatedAgo": "Mis à jour {{ago}}",
+  "endedAgo": "Terminée {{ago}}",
+  "ago": {
+    "seconds_one": "il y a {{count}} s",
+    "seconds_other": "il y a {{count}} s",
+    "minutes_one": "il y a {{count}} min",
+    "minutes_other": "il y a {{count}} min",
+    "hours_one": "il y a {{count}} h",
+    "hours_other": "il y a {{count}} h"
+  },
+  "allBoards": "Toutes les diffusions",
+  "gone": "Cette diffusion a été arrêtée depuis Playground.",
+  "compact": "Affichage compact",
+  "autoScroll": "Défilement automatique",
+  "autoScrollHint": "En plein écran, le classement défile tout seul quand il ne tient pas sur l'écran.",
+  "fullscreen": "Plein écran",
+  "exitFullscreen": "Quitter le plein écran",
+  "staleBanner": "Pas de nouvelles de Playground depuis {{ago}} - vérifiez la connexion Internet de l'appareil principal.",
+  "netError": "Connexion à Studio perdue - dernier classement connu affiché.",
+  "board": {
+    "title": "Classement",
+    "live": "En direct",
+    "ended": "Terminé",
+    "speed": "Rapidité",
+    "score": "Score",
+    "pts": "pts",
+    "teamMode": "Mode équipe",
+    "statusFinished": "Terminé",
+    "statusInProgress": "En cours",
+    "statusNotFinished": "Non terminée",
+    "statusNotStarted": "Non partie",
+    "clashMembers_one": "{{count}} joueur",
+    "clashMembers_other": "{{count}} joueurs",
+    "clashRate": "+{{n}} pts/min",
+    "clashNoValidation": "Aucune validation",
+    "noTeams": "Aucune donnée d'équipe.",
+    "noFinishedTeams": "Aucune équipe n'a encore terminé.",
+    "clashTerritory": "Territoire",
+    "clashTerritoryValue": "{{n}} pts/min",
+    "loading": "Chargement du classement…"
+  }
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mail, Lock, ArrowRight, Shield } from 'lucide-react';
 import { useSecureAuth } from '../contexts/SecureAuthContext';
+import { CopyrightNotice } from './CopyrightNotice';
 
 interface SecureLoginFormProps {
   onSwitchToAdmin?: () => void;
@@ -258,6 +259,8 @@ export function SecureLoginForm({ onSwitchToAdmin }: SecureLoginFormProps) {
             </button>
           </div>
         )}
+
+        <CopyrightNotice className="text-center text-slate-500" />
       </div>
     </div>
   );

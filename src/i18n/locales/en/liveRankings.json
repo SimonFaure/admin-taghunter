@@ -1,0 +1,58 @@
+{
+  "title": "Live rankings",
+  "subtitle": "The Playground games you publish to Studio, updated live.",
+  "listError": "Could not load the list. Retrying automatically…",
+  "empty": {
+    "title": "No game published yet",
+    "step1": "In Playground, open a game's ranking (Trophy button).",
+    "step2": "Choose \"Publish to Studio\" and confirm the options.",
+    "step3": "The game shows up here within a few seconds."
+  },
+  "test": "Test",
+  "status": {
+    "live": "Live",
+    "stale": "No news",
+    "ended": "Ended"
+  },
+  "updatedAgo": "Updated {{ago}}",
+  "endedAgo": "Ended {{ago}}",
+  "ago": {
+    "seconds_one": "{{count}} s ago",
+    "seconds_other": "{{count}} s ago",
+    "minutes_one": "{{count}} min ago",
+    "minutes_other": "{{count}} min ago",
+    "hours_one": "{{count}} h ago",
+    "hours_other": "{{count}} h ago"
+  },
+  "allBoards": "All published games",
+  "gone": "This board was stopped from Playground.",
+  "compact": "Compact display",
+  "autoScroll": "Auto-scroll",
+  "autoScrollHint": "In fullscreen, the ranking scrolls by itself when it does not fit on the screen.",
+  "fullscreen": "Fullscreen",
+  "exitFullscreen": "Exit fullscreen",
+  "staleBanner": "No news from Playground for {{ago}} - check the main device's internet connection.",
+  "netError": "Lost connection to Studio - showing the last known ranking.",
+  "board": {
+    "title": "Rankings",
+    "live": "Live",
+    "ended": "Ended",
+    "speed": "Speed",
+    "score": "Score",
+    "pts": "pts",
+    "teamMode": "Team mode",
+    "statusFinished": "Finished",
+    "statusInProgress": "In progress",
+    "statusNotFinished": "Did not finish",
+    "statusNotStarted": "Did not start",
+    "clashMembers_one": "{{count}} player",
+    "clashMembers_other": "{{count}} players",
+    "clashRate": "+{{n}} pts/min",
+    "clashNoValidation": "No validation yet",
+    "noTeams": "No team data found.",
+    "noFinishedTeams": "No team has finished yet.",
+    "clashTerritory": "Territory",
+    "clashTerritoryValue": "{{n}} pts/min",
+    "loading": "Loading rankings…"
+  }
+}

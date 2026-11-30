@@ -1,5 +1,6 @@
 {
   "madeBy": "Made by",
   "rights": "All rights reserved",
-  "version": "Version"
+  "version": "Version",
+  "copyright": "© {{years}} Ludiom. All rights reserved."
 }

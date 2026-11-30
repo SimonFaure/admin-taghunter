@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import { getAppAccess, type AppAccess } from '../auth/appAccess';
 import { HelpProvider, studioOpenPdf } from '../help';
 import { LicenseeDataProvider, useLicenseeData, type LicenseeData } from './LicenseeDataContext';
+import { CopyrightNotice } from '../components/CopyrightNotice';
 
 // Licensee space chrome (every /my/* page): logo, user card, grouped navigation.
 // Design: taghunter-home-redesign/HANDOFF.md. Each entry still declares which
@@ -66,6 +67,8 @@ const NAV: NavSection[] = [
         defaultOpen: true,
         show: playground,
         children: [
+          // Live boards published from Playground (project_playground_studio_live_rankings).
+          { to: '/my/playground-rankings', labelKey: 'nav.playgroundRankings', show: playground },
           { to: '/my/patterns', labelKey: 'nav.patterns', show: playground },
           { to: '/my/cards', labelKey: 'nav.cards', show: playground },
           { to: '/my/team-names', labelKey: 'nav.teamNames', show: playground },
@@ -294,6 +297,8 @@ function Sidebar({ access }: { access: AppAccess }) {
           );
         })}
       </nav>
+
+      <CopyrightNotice className="px-3 text-th-nav-label" />
     </aside>
   );
 }

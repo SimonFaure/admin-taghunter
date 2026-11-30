@@ -39,6 +39,7 @@ import { EventsRevenueView } from './admin/events/EventsRevenueView';
 import { EventsListView } from './admin/events/EventsListView';
 import { OrderRequestsView } from './admin/orders/OrderRequestsView';
 import { OrderProductsView } from './admin/orders/OrderProductsView';
+import { CopyrightNotice } from './CopyrightNotice';
 
 type MenuItem = { id: string; label: string; icon: typeof Home; route?: string };
 type NavGroup = { id: string; label: string; icon: typeof Home; items: MenuItem[]; storageKey: string };
@@ -144,6 +145,19 @@ export function Dashboard() {
     ?? new URLSearchParams(location.search).get('tab')
     ?? 'home';
   const [activeTab, setActiveTab] = useState(initialTab);
+  // A scenario to open straight away in the Scenarios (details panel) or
+  // Translations tab - set by the editor's header shortcuts via route state,
+  // or by the details panel's "Translations" button. Scoped to one tab so it
+  // never leaks into another; a sidebar click clears it.
+  const [focus, setFocus] = useState<{ tab: string; uniqid: string } | null>(() => {
+    const uniqid = (location.state as { scenarioUniqid?: string } | null)?.scenarioUniqid;
+    return uniqid ? { tab: initialTab, uniqid } : null;
+  });
+  const focusFor = (tab: string) => (focus?.tab === tab ? focus.uniqid : undefined);
+  const openScenarioTranslations = (uniqid: string) => {
+    setFocus({ tab: 'translations', uniqid });
+    setActiveTab('translations');
+  };
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const state: Record<string, boolean> = {};
     for (const group of navGroups) {
@@ -229,6 +243,7 @@ export function Dashboard() {
             navigate(item.route);
             return;
           }
+          setFocus(null);
           setActiveTab(item.id);
         }}
         className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
@@ -318,6 +333,7 @@ export function Dashboard() {
             <LogOut className="w-4 h-4" />
             <span className="text-sm font-medium">Sign Out</span>
           </button>
+          <CopyrightNotice className="mt-3 text-center text-slate-500" />
         </div>
       </aside>
 
@@ -343,7 +359,13 @@ export function Dashboard() {
             )
           )}
 
-          {activeTab === 'scenarios' && <ScenariosView onOpenOverview={() => setActiveTab('scenario-overview')} />}
+          {activeTab === 'scenarios' && (
+            <ScenariosView
+              onOpenOverview={() => setActiveTab('scenario-overview')}
+              initialScenarioUniqid={focusFor('scenarios')}
+              onOpenTranslations={openScenarioTranslations}
+            />
+          )}
 
           {activeTab === 'scenario-overview' && <ScenarioOverviewView onBack={() => setActiveTab('scenarios')} />}
 
@@ -397,7 +419,7 @@ export function Dashboard() {
 
           {activeTab === 'game-types' && <GameTypesView />}
 
-          {activeTab === 'translations' && <AdminTranslationsView />}
+          {activeTab === 'translations' && <AdminTranslationsView initialScenarioUniqid={focusFor('translations')} />}
 
           {activeTab === 'default-layouts' && <DefaultLayoutsView />}
 
