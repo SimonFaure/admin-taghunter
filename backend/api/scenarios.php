@@ -906,6 +906,37 @@ try {
             ]);
             break;
 
+        // Admin only: full copy of a scenario under a new name, as a draft,
+        // optionally owned by a licensee. See utils/ScenarioDuplicate.php.
+        case 'duplicate':
+            requireAuth();
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                jsonResponse(['error' => 'Method not allowed'], 405);
+            }
+            if (($_SESSION['user_type'] ?? '') !== 'admin') {
+                jsonResponse(['error' => 'Forbidden - admin only'], 403);
+            }
+            $body = getRequestData();
+            $sourceId = (int)($body['id'] ?? 0);
+            $newTitle = trim((string)($body['title'] ?? ''));
+            $dupClientId = isset($body['client_id']) && $body['client_id'] !== null && $body['client_id'] !== ''
+                ? (int)$body['client_id']
+                : null;
+            if ($sourceId <= 0 || $newTitle === '') {
+                jsonResponse(['error' => 'id and title are required'], 400);
+            }
+            require_once __DIR__ . '/../utils/ScenarioDuplicate.php';
+            try {
+                $copy = ScenarioDuplicate::run($db, $sourceId, $newTitle, $dupClientId, (int)$_SESSION['user_id']);
+            } catch (RuntimeException $e) {
+                if ($e instanceof PDOException) throw $e; // a real server error (500 below)
+                Logger::log('scenarios', $method, 'duplicate', $_SESSION['user_id'], $body, ['error' => $e->getMessage()], 400);
+                jsonResponse(['error' => $e->getMessage()], $e->getMessage() === 'Scenario not found' ? 404 : 400);
+            }
+            Logger::log('scenarios', $method, 'duplicate', $_SESSION['user_id'], $body, $copy, 201);
+            jsonResponse(['success' => true, 'scenario' => $copy], 201);
+            break;
+
         case 'upload_media':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 Logger::log('scenarios', $method, 'upload_media', null, [], ['error' => 'Method not allowed'], 405);
@@ -1035,7 +1066,7 @@ try {
 
         default:
             Logger::log('scenarios', $method, $action ?: 'none', $_SESSION['user_id'] ?? null, [], ['error' => 'Invalid action'], 400);
-            jsonResponse(['error' => 'Invalid action. Available actions: create, list, catalog, get, update, delete, upload_media'], 400);
+            jsonResponse(['error' => 'Invalid action. Available actions: create, list, catalog, get, update, delete, duplicate, upload_media'], 400);
     }
 } catch (Exception $e) {
     Logger::log('scenarios', $method, $action ?? 'unknown', $_SESSION['user_id'] ?? null, [], ['error' => $e->getMessage()], 500);

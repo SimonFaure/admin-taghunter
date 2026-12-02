@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Film, User, Calendar, Trash2, Eye, Pencil, Image as ImageIcon, FileJson, Globe, Tag, Upload, File, FileImage, FileVideo, FileAudio, FileText, FileCode, ChevronDown, FileArchive, Plus, Download, Gauge, Languages, CornerDownRight, ListChecks, Search, X } from 'lucide-react';
+import { Film, User, Calendar, Trash2, Eye, Pencil, Image as ImageIcon, FileJson, Globe, Tag, Upload, File, FileImage, FileVideo, FileAudio, FileText, FileCode, ChevronDown, FileArchive, Plus, Download, Gauge, Languages, CornerDownRight, ListChecks, Search, X, Copy } from 'lucide-react';
 import { SUPPORTED_LANGS, LANGUAGES } from '../i18n/languages';
 import { authFetch } from '../lib/authFetch';
 import { ImportLegacyZipModal } from './ImportLegacyZipModal';
 import { ImportScenarioJsonModal } from './ImportScenarioJsonModal';
 import { ManageGameTypesModal } from './ManageGameTypesModal';
+import { DuplicateScenarioModal } from './DuplicateScenarioModal';
 import { ScenarioListControls } from './scenarios/ScenarioListControls';
 import { AUDIENCE_BANDS, type AudienceBand, getBandLabel, resolveBands } from '../types/audience';
 import { DIFFICULTY_LEVELS, coerceDifficulty, formatDifficultyStars, getDifficultyBadgeClass } from '../types/difficulty';
@@ -191,6 +192,11 @@ export function ScenariosView({
   const [showImportModal, setShowImportModal] = useState(false);
   const [showJsonImportModal, setShowJsonImportModal] = useState(false);
   const [showGameTypesModal, setShowGameTypesModal] = useState(false);
+  /** Scenario being duplicated (admin "Duplicate" modal); null = closed. */
+  const [dupSource, setDupSource] = useState<Scenario | null>(null);
+  /** A copy was made: refresh the list when the modal closes (refreshing
+   *  earlier shows the loading spinner, which would unmount the modal). */
+  const [dupMade, setDupMade] = useState(false);
   // Catalog metadata filters - independent multi-selects, AND across categories,
   // OR within each. A scenario passes the band filter if it includes ANY selected
   // band; the difficulty filter if its level is in the selected set; the univers
@@ -939,6 +945,20 @@ export function ScenariosView({
     }
   };
 
+  const duplicateModal = (
+    <DuplicateScenarioModal
+      source={dupSource}
+      onDuplicated={() => setDupMade(true)}
+      onClose={() => {
+        setDupSource(null);
+        if (dupMade) {
+          setDupMade(false);
+          fetchScenarios();
+        }
+      }}
+    />
+  );
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1002,9 +1022,17 @@ export function ScenariosView({
                   <span>Translations</span>
                 </button>
               )}
+              <button
+                onClick={() => setDupSource(selectedScenario)}
+                className="px-3 py-1.5 bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all inline-flex items-center gap-1.5 text-sm"
+              >
+                <Copy className="w-4 h-4" />
+                <span>Duplicate</span>
+              </button>
             </div>
           )}
         </div>
+        {duplicateModal}
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="p-6 border-b border-slate-200">
@@ -1886,6 +1914,16 @@ export function ScenariosView({
                 <span>Edit in Studio</span>
               </button>
             )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setDupSource(scenario);
+              }}
+              className="px-3 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-all inline-flex items-center justify-center"
+              title="Duplicate"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
@@ -1997,6 +2035,13 @@ export function ScenariosView({
                 <Pencil className="w-4 h-4" />
               </button>
             )}
+            <button
+              onClick={(e) => { e.stopPropagation(); setDupSource(scenario); }}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
+              title="Duplicate"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
           </div>
         </td>
       </tr>
@@ -2094,6 +2139,8 @@ export function ScenariosView({
         onClose={() => setShowGameTypesModal(false)}
         onChanged={fetchScenarios}
       />
+
+      {duplicateModal}
 
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative">
