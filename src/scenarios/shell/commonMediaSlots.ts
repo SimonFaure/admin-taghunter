@@ -62,7 +62,7 @@ const gameVisualLangSlots: readonly MediaSlot[] = [
 export const commonMediaSlots: readonly MediaSlot[] = [
   // Cover / background
   { key: 'background_image', kind: 'image', required: 'error', scope: 'common', label: 'Background image' },
-  { key: 'game_visual', kind: 'image', required: 'error', scope: 'common', label: 'Game cover visual' },
+  { key: 'game_visual', kind: 'image', required: false, scope: 'common', label: 'Game cover visual' },
   ...gameVisualLangSlots,
 
   // End-of-game

@@ -487,7 +487,6 @@ function sj_build_clash(array $in, $dl, $ctx, PDO $pdo, array &$warnings) {
     }
 
     // Publish-checklist gaps (validateClashConfig) - reported, not blocking.
-    if (empty($medias['images']['game_visual'])) $warnings[] = 'No game_visual (cover) - required before publishing';
     if (empty($medias['images']['map_image'])) $warnings[] = 'No map_image - required before publishing';
     foreach ($clans as $i => $c) {
         if ($c['banner'] === '' || $c['logo'] === '') $warnings[] = "Clan " . ($i + 1) . ': banner and logo required before publishing';

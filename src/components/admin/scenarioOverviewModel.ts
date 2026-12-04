@@ -264,7 +264,7 @@ function finishedTierItems(
   const list = (source: Record<string, unknown>, key: string): Record<string, unknown>[] =>
     (Array.isArray(source[key]) ? (source[key] as unknown[]) : []).filter(isRecord);
 
-  add('texts', ownText(raw.story, lang) !== '', 'Story is required');
+  // `story` ("Informations") is optional licensee notes: never checked (user, 2026-12-04).
 
   if (gameType === 'tagquest' || gameType === 'mystery') {
     const levels = isRecord(raw.levels) ? raw.levels : {};

@@ -22,6 +22,8 @@ export interface ValidationResult {
   checks: ValidationCheck[];
 }
 
+// The cover (`game_visual`) is optional for every game type (user, 2026-12-04):
+// no rule here, so the Scenario overview lists it under "Optional, not provided".
 function check(issues: ValidationCheck[], condition: boolean, field: string, message: string, severity: ValidationSeverity) {
   issues.push({ field, message, severity, ok: condition });
 }
@@ -42,7 +44,6 @@ export function validateTagquestConfig(config: any, scenarioTitle: string, scena
   check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
   check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
   check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
-  check(issues, !!config.game_visual, 'game_visual', 'Game visual image is required', 'error');
   if (config.use_default_template === false) {
     check(issues, !!config.custom_template, 'custom_template', 'Custom template is required when "Use default template" is off', 'error');
   }
@@ -89,7 +90,6 @@ export function validateMysteryConfig(config: any, scenarioTitle: string, scenar
   check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
   check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
   check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
-  check(issues, !!config.game_visual, 'game_visual', 'Game visual image is required', 'error');
   check(issues, !!config.levels_gauge_image, 'levels_gauge_image', 'Levels gauge image is required', 'warning');
   check(issues, !!config.levels_gauge_image_with_content, 'levels_gauge_image_with_content', 'Levels gauge with content image is required', 'warning');
   check(issues, !!config.time_background_image, 'time_background_image', 'Time background image is required', 'warning');
@@ -122,7 +122,6 @@ export function validateClashConfig(config: any, scenarioTitle: string, scenario
 
   check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
   check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
-  check(issues, !!config.game_visual, 'game_visual', 'Game visual image is required', 'error');
   check(issues, !!config.map_image, 'map_image', 'Territory map image is required', 'error');
 
   const clans = config.clans ?? [];
@@ -188,7 +187,6 @@ export function validateTracksConfig(config: any, scenarioTitle: string, scenari
   check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
   check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
   check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
-  check(issues, !!config.game_visual, 'game_visual', 'Game visual image is required', 'error');
   check(issues, !!config.map_image, 'map_image', 'Map image is required', 'error');
   check(issues, !!config.team_name_background_image, 'team_name_background_image', 'Team name frame is required', 'warning');
   check(issues, !!config.timer_background_image, 'timer_background_image', 'Timer frame is required', 'warning');
