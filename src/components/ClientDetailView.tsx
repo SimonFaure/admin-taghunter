@@ -13,6 +13,7 @@ import { RecoveryCodesPanel } from './RecoveryCodesPanel';
 import { ClientGameTypesPanel } from './ClientGameTypesPanel';
 import { GameTypeIcon } from './icons/GameTypeIcons';
 import { DurationCatalogCard, ScenarioDurationPicker, useDurationCatalog } from './go/durations';
+import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from './go/accessControl';
 import { ScenarioLanguagePicker, type PlayerLanguages } from './go/playerLanguages';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
@@ -139,6 +140,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     player_languages?: PlayerLanguages;
     /** The languages this client may be served the scenario in. */
     scenario_languages?: string[];
+    /** Who may play (project_go_spot_access_codes). */
+    access_mode?: AccessMode;
   }
   const [goGrants, setGoGrants] = useState<GoGrant[]>([]);
   const [showAddGoModal, setShowAddGoModal] = useState(false);
@@ -1842,6 +1845,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           onSave={goDurations.save}
           loading={goDurations.loading}
         />
+        <TrustedDevicesCard clientId={clientId} app="go" />
 
         {goGrants.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-lg">
@@ -1879,6 +1883,16 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       app="go"
                       scenarioLanguages={g.scenario_languages ?? []}
                       initial={g.player_languages}
+                    />
+                  </div>
+                  <div className="mt-3">
+                    <ScenarioAccessPicker
+                      clientId={clientId}
+                      playerClientId={clientId}
+                      scenarioId={g.scenario_id}
+                      scenarioTitle={g.title}
+                      app="go"
+                      initial={g.access_mode}
                     />
                   </div>
                 </div>
@@ -2028,6 +2042,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           onSave={spotDurations.save}
           loading={spotDurations.loading}
         />
+        <TrustedDevicesCard clientId={clientId} app="spot" />
 
         {spotGrants.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-lg">
@@ -2063,6 +2078,16 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       app="spot"
                       scenarioLanguages={g.scenario_languages ?? []}
                       initial={g.player_languages}
+                    />
+                  </div>
+                  <div className="mt-3">
+                    <ScenarioAccessPicker
+                      clientId={clientId}
+                      playerClientId={clientId}
+                      scenarioId={g.scenario_id}
+                      scenarioTitle={g.title}
+                      app="spot"
+                      initial={g.access_mode}
                     />
                   </div>
                 </div>

@@ -60,7 +60,7 @@ function appScenariosForClient($db, $clientId, $app) {
     $patternJoin = $app === 'go' ? ' LEFT JOIN patterns p ON cs.pattern_id = p.id' : '';
 
     $grants = decodeGrantDurations($db->fetchAll(
-        'SELECT cs.scenario_id, cs.pattern_id, cs.granted_at, cs.durations, cs.player_languages,
+        'SELECT cs.scenario_id, cs.pattern_id, cs.granted_at, cs.durations, cs.player_languages, cs.access_mode,
                 s.title, s.uniqid, s.status, s.medias,
                 s.data, s.client_id AS scenario_client_id, s.validated_languages' . $patternCols . '
          FROM client_scenarios cs
@@ -84,6 +84,8 @@ function appScenariosForClient($db, $clientId, $app) {
             'client_id' => $g['scenario_client_id'],
             'validated_languages' => $g['validated_languages'],
         ], (int)$clientId);
+        // Player access (project_go_spot_access_codes): NULL = free.
+        $g['access_mode'] = in_array($g['access_mode'] ?? null, ['daily', 'individual'], true) ? $g['access_mode'] : 'free';
         unset($g['data'], $g['scenario_client_id'], $g['validated_languages']);
     }
     unset($g);

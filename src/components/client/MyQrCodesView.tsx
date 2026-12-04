@@ -12,6 +12,7 @@ import {
   useDurationCatalog,
 } from '../go/durations';
 import { ScenarioLanguagePicker, type PlayerLanguages } from '../go/playerLanguages';
+import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from '../go/accessControl';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 // The player PWAs. Each QR opens the app pointed at a specific client + scenario;
@@ -33,6 +34,8 @@ interface QrItem {
   playerLanguages?: PlayerLanguages;
   /** The languages this client may be served the scenario in. */
   scenarioLanguages: string[];
+  /** Who may play: free, code of the day, individual codes. */
+  accessMode: AccessMode;
 }
 
 /**
@@ -124,6 +127,7 @@ function QrSection({
             durations?: number[];
             player_languages?: PlayerLanguages;
             scenario_languages?: string[];
+            access_mode?: AccessMode;
           }>;
           if (!cancelled) {
             setItems(
@@ -133,6 +137,7 @@ function QrSection({
                 durations: r.durations ?? [],
                 playerLanguages: r.player_languages,
                 scenarioLanguages: r.scenario_languages ?? [],
+                accessMode: r.access_mode ?? 'free',
               })),
             );
           }
@@ -168,6 +173,7 @@ function QrSection({
     <section className="mb-10">
       <h2 className={`text-sm font-semibold uppercase tracking-wide mb-3 ${headingColor}`}>{heading}</h2>
       <DurationCatalogCard catalog={catalog} onSave={saveCatalog} loading={catalogLoading} />
+      <TrustedDevicesCard app={app} />
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-slate-900" />
@@ -220,6 +226,15 @@ function QrSection({
                   app={app}
                   scenarioLanguages={s.scenarioLanguages}
                   initial={s.playerLanguages}
+                />
+              </div>
+              <div className="mt-3 w-full border-t border-slate-100 pt-3">
+                <ScenarioAccessPicker
+                  playerClientId={clientId}
+                  scenarioId={s.id}
+                  scenarioTitle={s.title}
+                  app={app}
+                  initial={s.accessMode}
                 />
               </div>
             </div>

@@ -5,6 +5,9 @@
 //   - score       (POST, public) idempotent leaderboard upsert from a team phone
 //   - leaderboard (GET, client)  ranked scores for the animateur (Studio space)
 //   - tutorial_*  (admin)        the instructions + briefing slides (Studio → Players Instructions)
+//   - access_*, trusted_device* (client/admin) + enroll (public): player access
+//                 control - free / code of the day / individual codes, and the
+//                 licensee's own phones (project_go_spot_access_codes)
 // Design: memory project_taghunter_go / plans/tag-hunter-go.md (Phase 3).
 //
 // `load`/`score` are intentionally unauthenticated - players have no account.
@@ -41,7 +44,9 @@ ini_set('display_errors', '0');
 function goFailJson($message) {
     error_log('go.php: ' . $message);
     if (class_exists('Logger', false)) {
-        Logger::log('go', $_SERVER['REQUEST_METHOD'] ?? '', $_GET['action'] ?? '', null, $_GET, ['error' => $message], 500, 'go');
+        // Never log a registered phone's secret or a player's access code.
+        $query = array_diff_key($_GET, ['key' => 1, 'code' => 1]);
+        Logger::log('go', $_SERVER['REQUEST_METHOD'] ?? '', $_GET['action'] ?? '', null, $query, ['error' => $message], 500, 'go');
     }
     if (!headers_sent()) {
         http_response_code(500);
@@ -63,6 +68,7 @@ require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
+require_once __DIR__ . '/../utils/RankingRange.php';
 
 function jsonResponse($data, $statusCode = 200) {
     http_response_code($statusCode);
@@ -388,59 +394,6 @@ function titleFontFaces($font) {
     return $out;
 }
 
-// Lower bound (UTC 'Y-m-d H:i:s') for a named time range, computed on the SERVER
-// so it shares the exact clock that stamps go_scores.updated_at. This is why a
-// just-finished game reliably lands in "today": both the row's timestamp and
-// this boundary come from the same now(), so no browser/server clock or timezone
-// mismatch can push a fresh game out of its own day.
-//
-// `tz` is the viewer's IANA zone (e.g. "Europe/Paris") so "today" / "this week"
-// still mean the operator's calendar period; it defaults to the server's own
-// zone and falls back to it if the browser sends garbage. `all`, `custom`, and
-// anything unrecognized return null (no lower bound).
-function namedRangeStartUtc($range, $tz) {
-    if (!$range || $range === 'all' || $range === 'custom') return null;
-    try {
-        $zone = $tz ? new DateTimeZone($tz) : new DateTimeZone(date_default_timezone_get());
-    } catch (Exception $e) {
-        $zone = new DateTimeZone(date_default_timezone_get());
-    }
-    $start = new DateTime('now', $zone);
-    switch ($range) {
-        case 'today':
-            $start->setTime(0, 0, 0);
-            break;
-        case 'week': // Week starts Monday.
-            $start->setTime(0, 0, 0);
-            $start->modify('-' . ((int)$start->format('N') - 1) . ' days');
-            break;
-        case 'month':
-            $start->setDate((int)$start->format('Y'), (int)$start->format('n'), 1)->setTime(0, 0, 0);
-            break;
-        case 'year':
-            $start->setDate((int)$start->format('Y'), 1, 1)->setTime(0, 0, 0);
-            break;
-        default:
-            return null;
-    }
-    $start->setTimezone(new DateTimeZone('UTC'));
-    return $start->format('Y-m-d H:i:s');
-}
-
-// Resolve the from/to filter for a board request from either a named `range`
-// (+ optional `tz`), computed server-side, or explicit `from`/`to` bounds
-// (custom range, client-supplied UTC). Explicit bounds win when present, so old
-// callers that only sent from/to keep working unchanged.
-function resolveBoardBounds() {
-    $from = trim((string)($_GET['from'] ?? ''));
-    $to = trim((string)($_GET['to'] ?? ''));
-    if ($from === '' && $to === '') {
-        $named = namedRangeStartUtc($_GET['range'] ?? '', $_GET['tz'] ?? '');
-        if ($named !== null) $from = $named;
-    }
-    return [$from, $to];
-}
-
 // Per-app capability + billing gate for an unauthenticated caller, mirroring the
 // one `load` applies inline. Returns null when the client may be served, or a
 // [reason, status] pair to refuse with. Used by `public_board`, which - like
@@ -547,11 +500,186 @@ function mergeEnigmaMedia($gm, $medias) {
 // the admin client page - the premium licence (whole playground catalogue)
 // never implies them.
 function goResolveGrant($db, $clientId, $scenarioId, $app) {
+    try {
+        $grant = $db->fetch(
+            'SELECT id, pattern_id, durations, player_languages, access_mode, access_secret
+             FROM client_scenarios WHERE client_id = ? AND scenario_id = ? AND mode = ?',
+            [$clientId, $scenarioId, $app]
+        );
+    } catch (PDOException $e) {
+        // go.php deployed before the access-control migration: every scenario
+        // stays free instead of every QR refusing.
+        $grant = $db->fetch(
+            'SELECT id, pattern_id, durations, player_languages FROM client_scenarios WHERE client_id = ? AND scenario_id = ? AND mode = ?',
+            [$clientId, $scenarioId, $app]
+        );
+    }
+    return $grant ?: null;
+}
+
+// ---- Player access control (project_go_spot_access_codes) ------------------
+// Per (scenario, app), on the grant row: 'free' (the QR starts the game),
+// 'daily' (one code a day) or 'individual' (one code = one phone, one game).
+// Checked by `load`, the only moment a phone is online; the PWA enforces the
+// returned `expires_at` (and "one game per individual code") offline. The
+// licensee's own registered phones (go_trusted_devices) never need a code.
+
+// The day a "code du jour" belongs to. Licensees have no timezone of their own
+// yet; every venue so far is on Paris time.
+const GO_ACCESS_TIMEZONE = 'Europe/Paris';
+// No look-alikes (0/O, 1/I/L): codes are read off a ticket or a board.
+const GO_ACCESS_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const GO_DAILY_CODE_LENGTH = 5;
+const GO_INDIVIDUAL_CODE_LENGTH = 6;
+// An individual code starts ONE game within this window after it is entered.
+const GO_INDIVIDUAL_CODE_HOURS = 24;
+// How long a "register this phone" QR stays usable.
+const GO_ENROLL_HOURS = 24;
+const GO_ACCESS_CODES_MAX_BATCH = 500;
+
+function goAccessMode($raw) {
+    return in_array($raw, ['daily', 'individual'], true) ? $raw : 'free';
+}
+
+// What a player typed -> the stored form: upper-case, letters/digits only.
+function goNormalizeCode($raw) {
+    return substr(preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$raw)), 0, 16);
+}
+
+function goCodeFromBytes($bytes, $len) {
+    $alpha = GO_ACCESS_ALPHABET;
+    $n = strlen($alpha);
+    $out = '';
+    for ($i = 0; $i < $len; $i++) {
+        $out .= $alpha[ord($bytes[$i % strlen($bytes)]) % $n];
+    }
+    return $out;
+}
+
+function goRandomCode($len) {
+    return goCodeFromBytes(random_bytes($len), $len);
+}
+
+function goAccessNow() {
+    return new DateTimeImmutable('now', new DateTimeZone(GO_ACCESS_TIMEZONE));
+}
+
+// The daily code is DERIVED (secret + grant + date), never stored: Studio can
+// show any day's code in advance and nothing has to run at midnight.
+function goDailyCode($secret, $grantId, $dateYmd) {
+    return goCodeFromBytes(hash_hmac('sha256', $grantId . '|' . $dateYmd, $secret, true), GO_DAILY_CODE_LENGTH);
+}
+
+// End of that calendar day (venue time), as epoch milliseconds for the PWA.
+function goDayEndMs(DateTimeImmutable $day) {
+    return $day->setTime(0, 0)->modify('+1 day')->getTimestamp() * 1000;
+}
+
+// A TIMESTAMP read back on this UTC-pinned connection -> epoch seconds.
+function goUtcTs($sql) {
+    return $sql ? strtotime($sql . ' UTC') : null;
+}
+
+// A registered phone of this licensee (the key it received when it scanned
+// the "register this phone" QR), or null.
+function goTrustedDevice($db, $clientId, $app, $key) {
+    $key = trim((string)$key);
+    if ($key === '' || strlen($key) > 128) return null;
+    try {
+        $row = $db->fetch(
+            'SELECT id, label FROM go_trusted_devices
+             WHERE secret_hash = ? AND client_id = ? AND app = ? AND revoked_at IS NULL',
+            [hash('sha256', $key), $clientId, $app]
+        );
+    } catch (PDOException $e) {
+        return null; // table not migrated yet
+    }
+    if (!$row) return null;
+    $db->execute('UPDATE go_trusted_devices SET last_seen_at = NOW() WHERE id = ?', [$row['id']]);
+    return $row;
+}
+
+function goRefuseCode($reason, $mode) {
+    // A wrong guess costs a little time: cheap brake on scripted guessing.
+    if ($reason !== 'code_required') usleep(300000);
+    jsonResponse(['error' => 'refused', 'reason' => $reason, 'access_mode' => $mode], 403);
+}
+
+/**
+ * The `load` gate for player access. Returns the `access` block of the bundle
+ * ({mode, code?, expires_at?}) or answers 403 with code_required / code_invalid
+ * / code_used. `$in` carries the player's `code`, its `device` id (individual
+ * codes are bound to the phone that first used them) and a registered phone's
+ * `key`.
+ */
+function goCheckAccess($db, $clientId, $grant, $app, $in) {
+    $mode = goAccessMode($grant['access_mode'] ?? null);
+    if ($mode === 'free') return ['mode' => 'free'];
+    if (goTrustedDevice($db, $clientId, $app, $in['key'] ?? '')) return ['mode' => 'trusted'];
+
+    $code = goNormalizeCode($in['code'] ?? '');
+    if ($code === '') goRefuseCode('code_required', $mode);
+
+    if ($mode === 'daily') {
+        $today = goAccessNow();
+        $secret = (string)($grant['access_secret'] ?? '');
+        if ($secret === '' || !hash_equals(goDailyCode($secret, $grant['id'], $today->format('Y-m-d')), $code)) {
+            goRefuseCode('code_invalid', $mode);
+        }
+        return ['mode' => 'daily', 'code' => $code, 'expires_at' => goDayEndMs($today)];
+    }
+
+    // Individual: first use binds the code to this phone, in ONE conditional
+    // UPDATE so two phones racing on the same code can't both win. The same
+    // phone may come back with it (reload, resume, read its result).
+    $device = substr(preg_replace('/[^A-Za-z0-9-]/', '', (string)($in['device'] ?? '')), 0, 64);
+    if ($device === '') goRefuseCode('code_invalid', $mode);
+    $row = $db->fetch(
+        'SELECT id, used_at, device_id FROM go_access_codes WHERE grant_id = ? AND code = ? AND voided_at IS NULL',
+        [$grant['id'], $code]
+    );
+    if (!$row) goRefuseCode('code_invalid', $mode);
+    if (!$row['used_at']) {
+        $db->execute(
+            'UPDATE go_access_codes SET used_at = NOW(), device_id = ? WHERE id = ? AND used_at IS NULL',
+            [$device, $row['id']]
+        );
+        $row = $db->fetch('SELECT id, used_at, device_id FROM go_access_codes WHERE id = ?', [$row['id']]);
+    }
+    if ((string)$row['device_id'] !== $device) goRefuseCode('code_used', $mode);
+    return [
+        'mode' => 'individual',
+        'code' => $code,
+        'expires_at' => (goUtcTs($row['used_at']) + GO_INDIVIDUAL_CODE_HOURS * 3600) * 1000,
+    ];
+}
+
+// Studio side: the grant a client/admin is configuring, or 403.
+function goScopedGrant($db, $clientId, $scenarioId, $app) {
+    if (!$scenarioId) {
+        jsonResponse(['error' => 'missing_params', 'reason' => 'scenario_id required'], 400);
+    }
     $grant = $db->fetch(
-        'SELECT pattern_id, durations, player_languages FROM client_scenarios WHERE client_id = ? AND scenario_id = ? AND mode = ?',
+        'SELECT id, access_mode, access_secret FROM client_scenarios WHERE client_id = ? AND scenario_id = ? AND mode = ?',
         [$clientId, $scenarioId, $app]
     );
-    return $grant ?: null;
+    if (!$grant) {
+        jsonResponse(['error' => 'refused', 'reason' => 'not_granted'], 403);
+    }
+    return $grant;
+}
+
+// The next `$days` daily codes from today (venue time), for Studio.
+function goUpcomingDailyCodes($grant, $days) {
+    $secret = (string)($grant['access_secret'] ?? '');
+    if ($secret === '') return [];
+    $out = [];
+    $day = goAccessNow();
+    for ($i = 0; $i < $days; $i++) {
+        $d = $day->modify("+$i day")->format('Y-m-d');
+        $out[] = ['date' => $d, 'code' => goDailyCode($secret, $grant['id'], $d)];
+    }
+    return $out;
 }
 
 // Which enigma image field backs each pattern slot.
@@ -934,6 +1062,15 @@ try {
             jsonResponse(['error' => 'refused', 'reason' => 'not_go'], 403);
         }
 
+        // (3b) Player access (project_go_spot_access_codes): free, code of the
+        // day, or individual codes - after the licence checks, so a withdrawn
+        // licence still reads as such, and before anything of the game is sent.
+        $access = goCheckAccess($db, $clientId, $grant, $app, [
+            'code' => $_GET['code'] ?? '',
+            'device' => $_GET['device'] ?? '',
+            'key' => $_GET['key'] ?? '',
+        ]);
+
         $uniqid = $scenario['uniqid'];
         $medias = !empty($scenario['medias']) ? json_decode($scenario['medias'], true) : [];
         $mImages = is_array($medias['images'] ?? null) ? $medias['images'] : [];
@@ -1164,6 +1301,11 @@ try {
             'duration_reference' => (int)($gm['default_time'] ?? 0) ?: null,
             // Offline replay window, counted on the phone from this load.
             'offline_replay_hours' => GO_OFFLINE_REPLAY_HOURS,
+            // How this phone got in: {mode: free|trusted|daily|individual,
+            // code?, expires_at? (epoch ms)}. The PWA keeps the code to come
+            // back with it, stops new games after expires_at, and lets an
+            // individual code start a single game.
+            'access' => $access,
             'typography' => [
                 'font' => $gm['font'] ?? null,
                 // Family to draw the title in; null = same font as the rest.
@@ -1339,6 +1481,243 @@ try {
             [json_encode($settings), $grant['id']]
         );
         jsonResponse(['ok' => true, 'data' => $settings]);
+        break;
+    }
+
+    // ---- access_*: player access control (client/admin) ---------------------
+    // project_go_spot_access_codes. Per (scenario, app) on the grant row, same
+    // scoping as the duration actions: a client acts on itself, an admin names
+    // the client.
+    case 'access_mode_save': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $app = requestApp($d['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $d['scenario_id'] ?? null, $app);
+        $mode = goAccessMode($d['mode'] ?? null);
+        // The day-code key is made once and kept when switching modes, so
+        // going back to "code du jour" gives the codes already announced.
+        $secret = $grant['access_secret'] ?: ($mode === 'daily' ? bin2hex(random_bytes(16)) : null);
+        $db->execute(
+            'UPDATE client_scenarios SET access_mode = ?, access_secret = ? WHERE id = ?',
+            [$mode === 'free' ? null : $mode, $secret, $grant['id']]
+        );
+        jsonResponse(['ok' => true, 'data' => ['mode' => $mode]]);
+        break;
+    }
+
+    // The code of the day for today and the days after it (to print a week).
+    case 'access_daily_codes': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        [, $clientId] = requireClientScope($db, $_GET['client_id'] ?? null);
+        $app = requestApp($_GET['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $_GET['scenario_id'] ?? null, $app);
+        $days = max(1, min(31, (int)($_GET['days'] ?? 7)));
+        jsonResponse(['data' => ['codes' => goUpcomingDailyCodes($grant, $days)]]);
+        break;
+    }
+
+    // New key = every daily code changes, today's included (a code that leaked).
+    case 'access_daily_rotate': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $app = requestApp($d['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $d['scenario_id'] ?? null, $app);
+        $grant['access_secret'] = bin2hex(random_bytes(16));
+        $db->execute('UPDATE client_scenarios SET access_secret = ? WHERE id = ?', [$grant['access_secret'], $grant['id']]);
+        jsonResponse(['ok' => true, 'data' => ['codes' => goUpcomingDailyCodes($grant, 7)]]);
+        break;
+    }
+
+    case 'access_codes_list': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        [, $clientId] = requireClientScope($db, $_GET['client_id'] ?? null);
+        $app = requestApp($_GET['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $_GET['scenario_id'] ?? null, $app);
+        $rows = $db->fetchAll(
+            'SELECT id, code, batch_label, created_at, used_at, voided_at
+             FROM go_access_codes WHERE grant_id = ? ORDER BY id DESC LIMIT 5000',
+            [$grant['id']]
+        );
+        $counts = ['available' => 0, 'used' => 0, 'voided' => 0];
+        foreach ($rows as &$r) {
+            $r['id'] = (int)$r['id'];
+            $r['status'] = $r['voided_at'] ? 'voided' : ($r['used_at'] ? 'used' : 'available');
+            $counts[$r['status']]++;
+            // Dates go out as ISO-8601 UTC so the browser shows them in local time.
+            foreach (['created_at', 'used_at', 'voided_at'] as $k) {
+                $r[$k] = $r[$k] ? gmdate('c', goUtcTs($r[$k])) : null;
+            }
+        }
+        unset($r);
+        jsonResponse(['data' => ['codes' => $rows, 'counts' => $counts]]);
+        break;
+    }
+
+    case 'access_codes_generate': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $app = requestApp($d['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $d['scenario_id'] ?? null, $app);
+        $count = (int)($d['count'] ?? 0);
+        if ($count < 1 || $count > GO_ACCESS_CODES_MAX_BATCH) {
+            jsonResponse(['error' => 'invalid', 'reason' => 'count must be 1..' . GO_ACCESS_CODES_MAX_BATCH], 400);
+        }
+        $label = trim(mb_substr((string)($d['batch_label'] ?? ''), 0, 80));
+        $created = [];
+        $tries = 0;
+        while (count($created) < $count && $tries < $count * 5) {
+            $tries++;
+            $code = goRandomCode(GO_INDIVIDUAL_CODE_LENGTH);
+            try {
+                $id = $db->execute(
+                    'INSERT INTO go_access_codes (grant_id, code, batch_label) VALUES (?, ?, ?)',
+                    [$grant['id'], $code, $label !== '' ? $label : null]
+                );
+                $created[] = ['id' => (int)$id, 'code' => $code];
+            } catch (PDOException $e) {
+                // Duplicate of an existing code for this scenario: draw again.
+                if (($e->errorInfo[1] ?? 0) !== 1062) throw $e;
+            }
+        }
+        jsonResponse(['ok' => true, 'data' => ['codes' => $created]]);
+        break;
+    }
+
+    // Void codes that were never used (lost sheet, refunded sale). A used code
+    // stays as it is: it is the trace of a game.
+    case 'access_codes_void': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $app = requestApp($d['app'] ?? null);
+        $grant = goScopedGrant($db, $clientId, $d['scenario_id'] ?? null, $app);
+        $ids = array_values(array_filter(array_map('intval', (array)($d['ids'] ?? [])), fn($v) => $v > 0));
+        if (!$ids) {
+            jsonResponse(['ok' => true, 'data' => ['voided' => 0]]);
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $db->query(
+            "UPDATE go_access_codes SET voided_at = NOW()
+             WHERE grant_id = ? AND used_at IS NULL AND voided_at IS NULL AND id IN ($ph)",
+            array_merge([$grant['id']], $ids)
+        );
+        jsonResponse(['ok' => true, 'data' => ['voided' => $stmt->rowCount()]]);
+        break;
+    }
+
+    // ---- trusted_device*: the licensee's own phones (client/admin) ----------
+    // Exempt from codes in every scenario of that app. Studio creates the row
+    // with a one-time token shown as a QR; the phone scanning it calls `enroll`.
+    case 'trusted_devices_list': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        [, $clientId] = requireClientScope($db, $_GET['client_id'] ?? null);
+        $app = requestApp($_GET['app'] ?? null);
+        $rows = $db->fetchAll(
+            'SELECT id, label, enroll_expires_at, enrolled_at, last_seen_at, created_at
+             FROM go_trusted_devices
+             WHERE client_id = ? AND app = ? AND revoked_at IS NULL
+               AND (enrolled_at IS NOT NULL OR enroll_expires_at > NOW())
+             ORDER BY created_at DESC',
+            [$clientId, $app]
+        );
+        foreach ($rows as &$r) {
+            $r['id'] = (int)$r['id'];
+            foreach (['enroll_expires_at', 'enrolled_at', 'last_seen_at', 'created_at'] as $k) {
+                $r[$k] = $r[$k] ? gmdate('c', goUtcTs($r[$k])) : null;
+            }
+        }
+        unset($r);
+        jsonResponse(['data' => $rows]);
+        break;
+    }
+
+    case 'trusted_device_create': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $app = requestApp($d['app'] ?? null);
+        $label = trim(mb_substr((string)($d['label'] ?? ''), 0, 80));
+        $token = bin2hex(random_bytes(16));
+        $id = $db->execute(
+            'INSERT INTO go_trusted_devices (client_id, app, label, enroll_hash, enroll_expires_at)
+             VALUES (?, ?, ?, ?, NOW() + INTERVAL ' . GO_ENROLL_HOURS . ' HOUR)',
+            [$clientId, $app, $label !== '' ? $label : null, hash('sha256', $token)]
+        );
+        // Only this response ever carries the token: Studio turns it into the QR.
+        jsonResponse(['ok' => true, 'data' => [
+            'id' => (int)$id,
+            'client_id' => (int)$clientId,
+            'token' => $token,
+            'expires_at' => gmdate('c', time() + GO_ENROLL_HOURS * 3600),
+        ]]);
+        break;
+    }
+
+    case 'trusted_device_revoke': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $db->execute(
+            'UPDATE go_trusted_devices SET revoked_at = NOW(), enroll_hash = NULL WHERE id = ? AND client_id = ?',
+            [(int)($d['id'] ?? 0), $clientId]
+        );
+        jsonResponse(['ok' => true]);
+        break;
+    }
+
+    // ---- enroll: a phone scans the "register this phone" QR (public) --------
+    // The one-time token becomes a long secret kept by the phone (localStorage),
+    // sent as `key` on every load. Only its hash is stored.
+    case 'enroll': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        $app = requestApp($d['app'] ?? null);
+        $token = trim((string)($d['token'] ?? ''));
+        $row = $token === '' ? null : $db->fetch(
+            'SELECT id, client_id, label FROM go_trusted_devices
+             WHERE enroll_hash = ? AND app = ? AND secret_hash IS NULL AND revoked_at IS NULL
+               AND enroll_expires_at > NOW()',
+            [hash('sha256', $token), $app]
+        );
+        if (!$row) {
+            usleep(300000);
+            jsonResponse(['error' => 'refused', 'reason' => 'enroll_invalid'], 403);
+        }
+        $key = bin2hex(random_bytes(24));
+        $db->execute(
+            'UPDATE go_trusted_devices
+             SET secret_hash = ?, enrolled_at = NOW(), last_seen_at = NOW(), enroll_hash = NULL
+             WHERE id = ? AND secret_hash IS NULL',
+            [hash('sha256', $key), $row['id']]
+        );
+        jsonResponse(['ok' => true, 'data' => [
+            'key' => $key,
+            'client_id' => (int)$row['client_id'],
+            'label' => $row['label'],
+        ]]);
         break;
     }
 
