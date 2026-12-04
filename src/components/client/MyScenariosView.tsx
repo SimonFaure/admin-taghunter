@@ -2,6 +2,7 @@ import { useSecureAuth } from '../../contexts/SecureAuthContext';
 import { getAppAccess } from '../../auth/appAccess';
 import { secureAuth } from '../../lib/secureAuth';
 import {
+  BookOpen,
   Film,
   Play,
   Download,
@@ -10,6 +11,7 @@ import {
   User,
   Globe,
 } from 'lucide-react';
+import { GUIDES_OPEN } from '../../creation-guides/release';
 import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -338,14 +340,26 @@ export function MyScenariosView() {
           sortOptions={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
           viewToggleOnly={goClientOnly}
           extraActions={
-            <button
-              type="button"
-              onClick={() => navigate('/studio/scenarios/new')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
-            >
-              <Plus className="w-4 h-4" />
-              {t('newScenario')}
-            </button>
+            <>
+              {GUIDES_OPEN && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/my/guides')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-sm hover:bg-slate-50"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  {t('creationGuides:title')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/studio/scenarios/new')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
+              >
+                <Plus className="w-4 h-4" />
+                {t('newScenario')}
+              </button>
+            </>
           }
         />
       </div>

@@ -1,0 +1,69 @@
+{
+  "title": "Guides de création",
+  "subtitle": "Tout pour créer vos propres scénarios : étapes, gabarits et kits pour votre graphiste.",
+  "adminOnly": "Visible par les administrateurs uniquement : pas encore ouvert aux licenciés.",
+  "frenchOnly": "Ce guide n'est pas encore traduit dans votre langue.",
+  "unavailable": "Aucun guide disponible pour le moment.",
+  "notFound": "Ce guide n'existe pas ou n'est pas disponible.",
+  "backToStudio": "Retour au Studio",
+  "home": "Tous les guides",
+  "open": "Voir le guide",
+  "openFull": "Ouvrir la fiche complète",
+  "newTab": "(nouvel onglet)",
+  "close": "Fermer",
+  "version": "Version {{version}}",
+  "scope": {
+    "common": "Images communes",
+    "commonHint": "Le fond et la couverture, pour plusieurs types de jeu.",
+    "typeHint": "Les étapes, l'écran de jeu et toutes ses images."
+  },
+  "level": { "required": "Obligatoire", "recommended": "Recommandé", "optional": "Facultatif" },
+  "format": { "pngAlpha": "PNG transparent", "opaque": "JPG ou PNG" },
+  "type": {
+    "guidePdf": "Guide complet (PDF)",
+    "kit": "Tous les kits (ZIP)",
+    "screen": "Les images à l'écran",
+    "screenHint": "Cliquez sur une zone pour ouvrir sa fiche.",
+    "images": "Toutes les images",
+    "steps": "Créer le scénario, étape par étape",
+    "contents": "Sommaire"
+  },
+  "guide": {
+    "slot": "Emplacement dans Studio",
+    "where": "Où elle apparaît",
+    "key": "Légende",
+    "units": "Toutes les mesures sont en pixels.",
+    "rules": "À retenir",
+    "variants": "Quelles images fournir ?",
+    "examples": "Exemples",
+    "good": "À faire",
+    "bad": "À éviter",
+    "real": "Exemple réel : L'Odyssée spatiale",
+    "after": "Après l'envoi dans Studio",
+    "test": "Vérification",
+    "specs": "Caractéristiques",
+    "size": "Dimensions",
+    "shown": "Affichage",
+    "tip": "Conseil",
+    "downloads": "Téléchargements",
+    "kit": "Kit graphiste (ZIP)",
+    "kitHint": "À envoyer à votre graphiste : la fiche, le gabarit et le calque guide. Aucun compte Studio n'est nécessaire.",
+    "pdf": "Fiche (PDF)",
+    "gabarit": "Gabarit (SVG)",
+    "calque": "Calque guide (PNG)"
+  },
+  "check": {
+    "title": "À vérifier (l'image a bien été envoyée)",
+    "format": "Format conseillé : {{formats}}.",
+    "heavy": "Ce fichier pèse {{size}} Mo. Restez si possible sous {{max}} Mo : la synchronisation sera plus rapide.",
+    "small": "Cette image fait {{width}} px de large : elle risque d'être floue. Minimum conseillé : {{min}} px. Taille recommandée : {{w}} × {{h}} px.",
+    "opaque": "Cette image n'a pas de transparence : son fond sera visible dans le jeu.",
+    "transparent": "Cette image contient de la transparence. Utilisez une image entièrement opaque.",
+    "ratio": {
+      "zones": "Cette image fait {{width}} × {{height}} px ({{ratio}}). Ses proportions sont différentes de celles du gabarit : vérifiez la position du texte. Taille recommandée : {{w}} × {{h}} px.",
+      "smaller": "Cette image fait {{width}} × {{height}} px ({{ratio}}). Le jeu l'affiche dans un espace {{expected}} : elle sera plus petite. Taille recommandée : {{w}} × {{h}} px.",
+      "stretched": "Cette image fait {{width}} × {{height}} px ({{ratio}}). Le jeu l'affiche en {{expected}} : elle sera déformée. Taille recommandée : {{w}} × {{h}} px.",
+      "cropped": "Cette image fait {{width}} × {{height}} px ({{ratio}} au lieu de {{expected}}) : ses bords peuvent être coupés. Taille recommandée : {{w}} × {{h}} px."
+    }
+  }
+}

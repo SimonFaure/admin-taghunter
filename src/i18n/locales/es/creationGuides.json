@@ -1,0 +1,69 @@
+{
+  "title": "Guías de creación",
+  "subtitle": "Todo lo necesario para crear tus propios escenarios: pasos, plantillas de imágenes y kits para tu diseñador.",
+  "adminOnly": "Solo visible para los administradores: todavía no está abierto a los licenciatarios.",
+  "frenchOnly": "Esta guía todavía no está traducida a tu idioma.",
+  "unavailable": "Todavía no hay guías disponibles.",
+  "notFound": "Esta guía no existe o no está disponible.",
+  "backToStudio": "Volver al Studio",
+  "home": "Todas las guías",
+  "open": "Ver la guía",
+  "openFull": "Abrir la ficha completa",
+  "newTab": "(nueva pestaña)",
+  "close": "Cerrar",
+  "version": "Versión {{version}}",
+  "scope": {
+    "common": "Imágenes comunes",
+    "commonHint": "El fondo y la portada, para varios tipos de juego.",
+    "typeHint": "Los pasos, la pantalla de juego y todas sus imágenes."
+  },
+  "level": { "required": "Obligatoria", "recommended": "Recomendada", "optional": "Opcional" },
+  "format": { "pngAlpha": "PNG transparente", "opaque": "JPG o PNG" },
+  "type": {
+    "guidePdf": "Guía completa (PDF)",
+    "kit": "Todos los kits (ZIP)",
+    "screen": "Las imágenes en pantalla",
+    "screenHint": "Haz clic en una zona para abrir su ficha.",
+    "images": "Todas las imágenes",
+    "steps": "Crear el escenario, paso a paso",
+    "contents": "Índice"
+  },
+  "guide": {
+    "slot": "Ubicación en Studio",
+    "where": "Dónde aparece",
+    "key": "Leyenda",
+    "units": "Todas las medidas están en píxeles.",
+    "rules": "Para recordar",
+    "variants": "¿Qué imágenes necesitas?",
+    "examples": "Ejemplos",
+    "good": "Correcto",
+    "bad": "Evitar",
+    "real": "Ejemplo real: L'Odyssée spatiale",
+    "after": "Después de subirla a Studio",
+    "test": "Comprobación",
+    "specs": "Características",
+    "size": "Tamaño",
+    "shown": "Visualización",
+    "tip": "Consejo",
+    "downloads": "Descargas",
+    "kit": "Kit para diseñadores (ZIP)",
+    "kitHint": "Envíaselo a tu diseñador: contiene la ficha, la plantilla y la capa guía. No necesita una cuenta de Studio.",
+    "pdf": "Ficha (PDF)",
+    "gabarit": "Plantilla (SVG)",
+    "calque": "Capa guía (PNG)"
+  },
+  "check": {
+    "title": "Para comprobar (la imagen se ha subido)",
+    "format": "Formato recomendado: {{formats}}.",
+    "heavy": "Este archivo pesa {{size}} MB. Si es posible, no superes los {{max}} MB: la sincronización será más rápida.",
+    "small": "Esta imagen mide {{width}} px de ancho y puede verse borrosa. Mínimo recomendado: {{min}} px. Tamaño recomendado: {{w}} × {{h}} px.",
+    "opaque": "Esta imagen no tiene transparencia: su fondo se verá en el juego.",
+    "transparent": "Esta imagen contiene transparencia. Usa una imagen totalmente opaca.",
+    "ratio": {
+      "zones": "Esta imagen mide {{width}} × {{height}} px ({{ratio}}). Sus proporciones son distintas de las de la plantilla: comprueba la posición del texto. Tamaño recomendado: {{w}} × {{h}} px.",
+      "smaller": "Esta imagen mide {{width}} × {{height}} px ({{ratio}}). El juego la muestra en un espacio de {{expected}}: se verá más pequeña. Tamaño recomendado: {{w}} × {{h}} px.",
+      "stretched": "Esta imagen mide {{width}} × {{height}} px ({{ratio}}). El juego la muestra en {{expected}}: se verá deformada. Tamaño recomendado: {{w}} × {{h}} px.",
+      "cropped": "Esta imagen mide {{width}} × {{height}} px ({{ratio}} en lugar de {{expected}}): los bordes pueden quedar cortados. Tamaño recomendado: {{w}} × {{h}} px."
+    }
+  }
+}

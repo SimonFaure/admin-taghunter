@@ -1,0 +1,101 @@
+/* Chapters of the creation guides: HTML built from Markdown, so styled by tag. */
+.guide-chapter {
+  color: #3b4458;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+.guide-chapter + .guide-chapter {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e6e8ef;
+}
+.guide-chapter h2 {
+  margin: 2rem 0 0.75rem;
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 700;
+  scroll-margin-top: 1rem;
+}
+.guide-chapter h2.guide-chapter-title {
+  margin-top: 0;
+  color: #8f1d2c;
+  font-size: 1.4rem;
+}
+.guide-chapter h3 {
+  margin: 1.25rem 0 0.5rem;
+  color: #0f172a;
+  font-weight: 600;
+}
+.guide-chapter p {
+  margin: 0.6rem 0;
+}
+.guide-chapter ul,
+.guide-chapter ol {
+  margin: 0.6rem 0;
+  padding-left: 1.4rem;
+}
+.guide-chapter ul {
+  list-style: disc;
+}
+.guide-chapter ol {
+  list-style: decimal;
+}
+.guide-chapter li {
+  margin: 0.3rem 0;
+}
+.guide-chapter ul.contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+.guide-chapter input[type='checkbox'] {
+  margin-right: 0.5rem;
+}
+.guide-chapter a {
+  color: #1d4ed8;
+}
+.guide-chapter a:hover {
+  text-decoration: underline;
+}
+.guide-chapter table {
+  display: block;
+  width: 100%;
+  margin: 0.9rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.guide-chapter th,
+.guide-chapter td {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+.guide-chapter th {
+  background: #f8fafc;
+  font-weight: 600;
+}
+.guide-chapter blockquote {
+  margin: 1rem 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 4px solid #fbbf24;
+  background: #fffbeb;
+}
+.guide-chapter img {
+  width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border-radius: 10px;
+}
+.guide-chapter code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: #f1f5f9;
+}
+.guide-chapter .screenkey {
+  columns: 2;
+}
+.guide-chapter .refs {
+  color: #64748b;
+  font-size: 0.8rem;
+}

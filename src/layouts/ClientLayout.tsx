@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   LogOut, Home, Film, LayoutGrid, Smartphone, Gamepad2, BarChart3, FileText, Building2, Ticket, Wallet,
   ShoppingCart, Video, Download, Calculator, HelpCircle, ChevronDown,
 } from 'lucide-react';
+import { GUIDES_OPEN } from '../creation-guides/release';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
@@ -133,6 +135,8 @@ const NAV: NavSection[] = [
       { to: '/my/tutorial-downloads', labelKey: 'nav.tutorialDownloads', icon: Download, show: playground },
       // Mystery scoring defaults (by age + per scenario), applied by the playground.
       { to: '/my/mystery-scoring', labelKey: 'nav.mysteryScoring', icon: Calculator, show: playground },
+      // Scenario creation guides, hidden until a game type is released (creation-guides/release.ts).
+      { to: '/my/guides', labelKey: 'nav.guides', icon: BookOpen, show: (a) => GUIDES_OPEN && anyScenarioApp(a) },
       { to: '/my/help', labelKey: 'nav.help', icon: HelpCircle, show: always },
     ],
   },

@@ -1,4 +1,6 @@
 {
+  "background_image": "Background image",
+  "game_visual": "Cover image",
   "clash_map_image": "Territory map",
   "clash_frame_ranking": "Ranking frame",
   "clash_frame_territory_name": "Territory-name frame",

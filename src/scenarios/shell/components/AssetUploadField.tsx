@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Upload, Trash2, Image as ImageIcon, Music, Film } from 'lucide-react';
 import type { MediaSlot } from '../../types';
 import { useScenarioEditor } from '../useScenarioEditor';
+import { GuideLine, GuideWarnings, useSlotGuide } from '../../../creation-guides/GuideSlotHelp';
 
 interface AssetUploadFieldProps {
   slot: MediaSlot;
@@ -58,6 +59,7 @@ function fileMatchesAccept(file: File, accept: string): boolean {
 export function AssetUploadField({ slot, value, onChange, validate, previewSize = 'sm', renderPreview }: AssetUploadFieldProps) {
   const editor = useScenarioEditor();
   const { t } = useTranslation('editorShared');
+  const { guide, warnings, check, clear } = useSlotGuide(editor.gameType, slot.key, editor.isAdmin);
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -84,10 +86,13 @@ export function AssetUploadField({ slot, value, onChange, validate, previewSize 
       }
     }
     setUploading(true);
+    clear();
     try {
       const previous = value;
       const filename = await editor.uploadAsset(slot.key, file);
       onChange(filename);
+      // Creation guide checks: warnings only, after a successful upload.
+      if (slot.kind === 'image') check(file);
       // Queue the replaced file for cleanup (unlinked after the next save).
       if (previous && previous !== filename) editor.deleteAsset(previous);
     } catch (err) {
@@ -149,6 +154,7 @@ export function AssetUploadField({ slot, value, onChange, validate, previewSize 
             {t('mediaSlots:' + (slot.labelKey ?? slot.key), { defaultValue: slot.label })}
             {slot.required === 'error' && <span className="text-red-500" title={t('required')}>*</span>}
           </div>
+          <GuideLine guide={guide} gameType={editor.gameType} />
           {value && <div className="text-xs text-gray-500 mt-0.5 truncate">{value}</div>}
         </div>
         <div className="flex items-center gap-1">
@@ -167,6 +173,7 @@ export function AssetUploadField({ slot, value, onChange, validate, previewSize 
               onClick={() => {
                 // Queue the cleared file for cleanup (unlinked after the next save).
                 if (value) editor.deleteAsset(value);
+                clear();
                 onChange('');
               }}
               className="text-xs px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100 inline-flex items-center gap-1"
@@ -204,6 +211,7 @@ export function AssetUploadField({ slot, value, onChange, validate, previewSize 
       {dropError && (
         <div className="text-[11px] text-red-600 mt-1">{dropError}</div>
       )}
+      <GuideWarnings warnings={warnings} />
       <input
         ref={inputRef}
         type="file"

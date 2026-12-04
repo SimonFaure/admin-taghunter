@@ -66,6 +66,7 @@ const mainMenuItems: MenuItem[] = [
 const mediaMenuItems: MenuItem[] = [
   { id: 'media', label: 'Library', icon: Image },
   { id: 'game-types', label: 'Videos', icon: Video },
+  { id: 'creation-guides', label: 'Creation guides', icon: BookOpen, route: '/studio/guides' },
 ];
 
 // Tag Hunter GO (hardware-free phone PWA), grouped under the collapsible "GO" section.

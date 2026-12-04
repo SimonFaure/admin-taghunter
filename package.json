@@ -13,8 +13,9 @@
     "i18n:export": "node scripts/i18n-xlsx.mjs export",
     "i18n:import": "node scripts/i18n-xlsx.mjs import",
     "help:gen": "node scripts/help.mjs --app studio",
-    "predev": "node scripts/help.mjs --app studio",
-    "prebuild": "node scripts/help.mjs --app studio --pdf"
+    "guides:gen": "node scripts/guides.mjs",
+    "predev": "node scripts/help.mjs --app studio && node scripts/guides.mjs --soft",
+    "prebuild": "node scripts/help.mjs --app studio --pdf && node scripts/guides.mjs"
   },
   "dependencies": {
     "i18next": "^26.3.0",

@@ -31,6 +31,7 @@ import { MyPaymentsView } from '../components/client/payments/MyPaymentsView';
 import { MyEventsView } from '../components/client/events/MyEventsView';
 import { EventEditorView } from '../components/client/events/EventEditorView';
 import { LicenseeCheckinRoute, StaffCheckinRoute } from '../components/checkin/CheckinApp';
+import { GuidesPage, StudioGuidesRoute } from '../creation-guides/GuidesPage';
 import { MyHelpView } from '../components/client/MyHelpView';
 import { MyReleasesView } from '../components/client/MyReleasesView';
 import { PlaygroundLiveRankingsView } from '../components/client/PlaygroundLiveRankingsView';
@@ -124,6 +125,7 @@ export function AppRouter() {
             <Route path="orders/requests/:id" element={<MyOrderRequestDetailView />} />
             {/* Settings page hidden from clients; old bookmarks land on home. */}
             <Route path="settings" element={<Navigate to="../home" replace />} />
+            <Route path="guides/:type?/:ref?" element={<GuidesPage base="/my/guides" />} />
             <Route path="help" element={<MyHelpView />} />
             <Route path="account" element={<MyAccountView />} />
             <Route path="account/security" element={<AccountSecurityView />} />
@@ -135,6 +137,8 @@ export function AppRouter() {
           <Route path="/studio/scenarios/:uniqid" element={<StudioScenarioRoute />} />
           <Route path="/studio/patterns/:uniqid" element={<StudioPatternRoute />} />
           <Route path="/studio/layouts/:uniqid" element={<StudioLayoutRoute />} />
+          {/* Creation guides, both roles: opened by the editor and the admin menu. */}
+          <Route path="/studio/guides/:type?/:ref?" element={<StudioGuidesRoute />} />
         </Route>
       </Route>
 

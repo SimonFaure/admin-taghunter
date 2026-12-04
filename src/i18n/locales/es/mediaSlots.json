@@ -1,4 +1,6 @@
 {
+  "background_image": "Imagen de fondo",
+  "game_visual": "Imagen de portada",
   "clash_map_image": "Mapa de territorios",
   "clash_frame_ranking": "Marco de la clasificación",
   "clash_frame_territory_name": "Marco del nombre de territorio",

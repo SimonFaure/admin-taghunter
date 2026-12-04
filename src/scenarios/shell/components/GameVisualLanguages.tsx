@@ -18,6 +18,7 @@ import { ChevronDown, Languages } from 'lucide-react';
 import { useScenarioEditor } from '../useScenarioEditor';
 import { GAME_VISUAL_INTL_KEY, gameVisualLangKey } from '../commonMediaSlots';
 import { LANGUAGES, SUPPORTED_LANGS } from '../../../i18n/languages';
+import { GuideLine, GuideWarnings, useSlotGuide } from '../../../creation-guides/GuideSlotHelp';
 
 function ImagePicker({
   label,
@@ -56,6 +57,7 @@ export function GameVisualLanguages() {
   const editor = useScenarioEditor();
   const meta = editor.gameMeta as Record<string, unknown>;
 
+  const { guide, warnings, check, clear } = useSlotGuide(editor.gameType, GAME_VISUAL_INTL_KEY, editor.isAdmin);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +76,11 @@ export function GameVisualLanguages() {
       return;
     }
     setBusy(true);
+    clear();
     try {
       const filename = await editor.uploadAsset(GAME_VISUAL_INTL_KEY, file);
       setFile(GAME_VISUAL_INTL_KEY, filename);
+      check(file);
       // Queue the replaced file for cleanup (unlinked after the next save).
       if (intlFile && intlFile !== filename) editor.deleteAsset(intlFile);
     } catch (err) {
@@ -89,6 +93,7 @@ export function GameVisualLanguages() {
   function remove(key: string) {
     const previous = fileFor(key);
     if (previous) editor.deleteAsset(previous);
+    if (key === GAME_VISUAL_INTL_KEY) clear();
     setFile(key, '');
   }
 
@@ -134,7 +139,9 @@ export function GameVisualLanguages() {
       {open && (
         <div className="px-3 pb-3 border-t border-gray-100 pt-2 space-y-3">
           <p className="text-xs text-gray-500">{t('cover.visualLangs.hint')}</p>
+          <GuideLine guide={guide} gameType={editor.gameType} />
           {error && <div className="text-xs text-red-600">{error}</div>}
+          <GuideWarnings warnings={warnings} />
 
           <div className="flex items-center gap-3 py-1.5 px-2 hover:bg-gray-50 rounded text-sm">
             <span className="w-32 shrink-0 text-gray-700">{t('cover.visualLangs.otherLanguages')}</span>
