@@ -45,7 +45,8 @@ export function ClashMapSection() {
           {t('editorClash:map.framesLabel')}
         </span>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {clashFrameSlots.map((slot) => (
+          {/* The game never draws the separator: admins only. Existing files are kept. */}
+          {clashFrameSlots.filter((slot) => editor.isAdmin || slot.key !== 'frame_separator').map((slot) => (
             <AssetUploadField
               key={slot.key}
               slot={slot}
