@@ -208,19 +208,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Bumped to re-run the refresh scheduler after a capped wait (see below).
+  const [refreshCheck, setRefreshCheck] = useState(0);
+
   useEffect(() => {
     if (!user) return;
     const expiry = secureAuth.getTokenExpiry();
     if (!expiry) return;
     const refreshThreshold = 5 * 60 * 1000;
-    const timeUntilExpiry = expiry.getTime() - Date.now();
-    if (timeUntilExpiry <= refreshThreshold) {
+    const timeUntilRefresh = expiry.getTime() - Date.now() - refreshThreshold;
+    if (timeUntilRefresh <= 0) {
       refreshToken();
       return;
     }
-    const timeout = setTimeout(() => refreshToken(), timeUntilExpiry - refreshThreshold);
+    // setTimeout overflows past 2^31-1 ms (~24.8 days) and then fires at once.
+    // A 30-day remember-me token was therefore refreshed - and its old token
+    // revoked - right at login, so the first page's API calls all got 401
+    // ("Échec du chargement des scénarios" until a reload). Wait at most a day,
+    // then re-check.
+    const maxWait = 24 * 60 * 60 * 1000;
+    const timeout = setTimeout(
+      () => (timeUntilRefresh > maxWait ? setRefreshCheck((n) => n + 1) : refreshToken()),
+      Math.min(timeUntilRefresh, maxWait),
+    );
     return () => clearTimeout(timeout);
-  }, [user]);
+  }, [user, refreshCheck]);
 
   return (
     <AuthContext.Provider

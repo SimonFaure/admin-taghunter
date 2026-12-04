@@ -31,7 +31,8 @@ class AuthService {
     const expiry = localStorage.getItem(EXPIRY_KEY);
     if (!token || !expiry) return null;
 
-    const expiryMs = new Date(expiry).getTime();
+    // "YYYY-MM-DD HH:MM:SS" from the server: older Safari only parses the "T" form.
+    const expiryMs = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(expiry) ? expiry.replace(' ', 'T') : expiry).getTime();
     if (!Number.isFinite(expiryMs) || Date.now() >= expiryMs) {
       return null;
     }

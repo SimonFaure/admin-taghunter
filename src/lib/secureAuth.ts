@@ -40,6 +40,15 @@ const API_BASE_URL = '/backend/api';
 const TOKEN_STORAGE_KEY = 'auth_token';
 const TOKEN_EXPIRY_KEY = 'auth_token_expiry';
 
+// The server sends MySQL-style "YYYY-MM-DD HH:MM:SS". Older Safari can't parse
+// the space form (Invalid Date), so use the ISO "T" form: same local-time
+// meaning Chrome already gave it. Unparseable → null.
+function parseExpiry(value: string | null): Date | null {
+  if (!value) return null;
+  const date = new Date(/^\d{4}-\d{2}-\d{2} \d/.test(value) ? value.replace(' ', 'T') : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 async function secureFetch<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -187,7 +196,8 @@ export const secureAuth = {
       return null;
     }
 
-    if (new Date(expiry) <= new Date()) {
+    const expiryDate = parseExpiry(expiry);
+    if (expiryDate && expiryDate <= new Date()) {
       this.clearToken();
       return null;
     }
@@ -205,7 +215,6 @@ export const secureAuth = {
   },
 
   getTokenExpiry(): Date | null {
-    const expiry = localStorage.getItem(TOKEN_EXPIRY_KEY);
-    return expiry ? new Date(expiry) : null;
+    return parseExpiry(localStorage.getItem(TOKEN_EXPIRY_KEY));
   },
 };
