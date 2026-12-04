@@ -17,6 +17,15 @@
 //   Licensee (X-Auth-Token, client):
 //     GET  ?action=list
 //     GET  ?action=board&uuid=<summary_uuid>&v=<version>
+//     GET  ?action=period_scenarios
+//     GET  ?action=period&scenario=<uniqid>&range=today|week|month|year|all&tz=<IANA>
+//                        (or range=custom&from=&to=, UTC)&v=<sig>
+//
+// Period rankings (all teams of one scenario over a time window, like GO/Spot)
+// read playground_team_results: every ended game, published or not, sent by the
+// Playground through telemetry.php (add_playground_team_results.sql). Games
+// being published right now are merged in from their live board until their
+// final results arrive.
 //
 // payload (opaque here, shape owned by the Playground publisher):
 //   { victory: 'score'|'speed',
@@ -54,11 +63,13 @@ register_shutdown_function(function () {
 
 require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/RankingRange.php';
 
 const PLR_MAX_BODY_BYTES = 262144;   // 256 KiB per push
 const PLR_MAX_ROWS = 300;            // teams / clans per board
 const PLR_MAX_BOARDS_PER_CLIENT = 50; // live + recently ended
 const PLR_KEEP_ENDED_HOURS = 24;
+const PLR_PERIOD_MAX_ROWS = 500;     // teams shown per period ranking section
 
 function jsonResponse($data, $statusCode = 200) {
     http_response_code($statusCode);
@@ -163,6 +174,84 @@ const PLR_SELECT = 'SELECT b.*, COALESCE(s.title, b.scenario_uniqid) AS scenario
      FROM playground_live_boards b
      LEFT JOIN scenarios s ON s.uniqid = b.scenario_uniqid
      LEFT JOIN devices d ON d.id = b.device_id';
+
+// ---- period rankings --------------------------------------------------------
+
+// Same rules as Playground's effectiveVictory / ranksFinishedFirst
+// (taghunter_playground/src/services/ranking.ts).
+function plrVictory(string $gameType, ?string $victory): string {
+    return strtolower($gameType) === 'tagquest' && $victory === 'speed' ? 'speed' : 'score';
+}
+
+function plrFinishedFirst(string $gameType): bool {
+    return in_array(strtolower($gameType), ['mystery', 'tracks'], true);
+}
+
+// Same order as Playground's period board (TimeRangeLeaderboard): finished teams
+// first (Mystery / Tracks); then the score, with the run time breaking ties (a
+// team without a time comes last). Quest in speed mode too: full points = every
+// image found, so a team stopped mid-run can't beat one that found them all.
+// Last resort: whoever did it first. plrPeriodCompare is the same order in PHP,
+// used to merge the live boards: keep the two in step.
+function plrPeriodOrderSql(bool $finishedFirst): string {
+    return ($finishedFirst ? 't.finished DESC, ' : '')
+        . 't.score DESC, (t.duration_s IS NULL), t.duration_s, t.played_at, t.game_summary_id, t.pos';
+}
+
+function plrPeriodCompare(bool $finishedFirst): callable {
+    return function (array $a, array $b) use ($finishedFirst): int {
+        if ($finishedFirst && $a['finished'] !== $b['finished']) {
+            return $a['finished'] ? -1 : 1;
+        }
+        return ($b['score'] <=> $a['score'])
+            ?: (($a['duration_s'] ?? PHP_INT_MAX) <=> ($b['duration_s'] ?? PHP_INT_MAX))
+            ?: strcmp($a['played_at'], $b['played_at']);
+    };
+}
+
+// The client's live boards that count in period rankings: real games whose
+// final results have not arrived yet. $scenario null = every scenario.
+function plrPeriodLiveBoards($db, int $clientId, ?string $scenario, bool $withPayload): array {
+    return $db->fetchAll(
+        'SELECT b.id, b.summary_uuid, b.game_name, b.game_type, b.scenario_uniqid, b.status, b.version,
+                ' . ($withPayload ? 'b.payload,' : '') . '
+                TIMESTAMPDIFF(SECOND, COALESCE(b.ended_at, b.pushed_at), NOW()) AS age_s
+         FROM playground_live_boards b
+         LEFT JOIN game_summaries gs ON gs.summary_uuid = b.summary_uuid AND gs.client_id = b.client_id
+         WHERE b.client_id = ? AND b.is_test = 0 AND b.scenario_uniqid IS NOT NULL
+           AND gs.results_at IS NULL' . ($scenario !== null ? ' AND b.scenario_uniqid = ?' : '') . '
+         ORDER BY b.id',
+        $scenario !== null ? [$clientId, $scenario] : [$clientId]
+    );
+}
+
+// One live board's teams as period rows. A team that never played (not started,
+// or closed with the game at 0 point and no run time) is not a result.
+function plrPeriodLiveRows(array $board, ?array $payload, string $playedAt): array {
+    $out = [];
+    foreach (is_array($payload['rows'] ?? null) ? $payload['rows'] : [] as $i => $r) {
+        if (!is_array($r)) {
+            continue;
+        }
+        $status = (string)($r['status'] ?? '');
+        $score = (int)($r['score'] ?? 0);
+        $duration = (int)($r['duration_s'] ?? 0);
+        if ($status === 'not_started' || ($status !== 'playing' && $score === 0 && $duration <= 0)) {
+            continue;
+        }
+        $out[] = [
+            'key' => 'live-' . $board['id'] . '-' . $i,
+            'team_name' => (string)($r['name'] ?? ''),
+            'score' => $score,
+            'duration_s' => $duration > 0 ? $duration : null,
+            'finished' => $status === 'finished',
+            'playing' => $status === 'playing',
+            'played_at' => $playedAt,
+            'game_name' => $board['game_name'],
+        ];
+    }
+    return $out;
+}
 
 $db = Database::getInstance();
 $action = $_GET['action'] ?? '';
@@ -324,6 +413,190 @@ switch ($action) {
         $payload = json_decode($row['payload'] ?? '', true);
         $meta['payload'] = is_array($payload) ? $payload : null;
         jsonResponse(['board' => $meta]);
+    }
+
+    // ---- Period rankings -------------------------------------------------------
+
+    // Every scenario with something to rank, most recently played first.
+    case 'period_scenarios': {
+        plrRequireMethod('GET');
+        $auth = plrRequireClient($db);
+        $rows = $db->fetchAll(
+            'SELECT gs.scenario_uniqid AS uniqid, MAX(gs.game_type) AS game_type, MAX(t.played_at) AS last_played
+             FROM game_summaries gs
+             JOIN playground_team_results t ON t.game_summary_id = gs.id
+             WHERE gs.client_id = ? AND gs.scenario_uniqid IS NOT NULL
+             GROUP BY gs.scenario_uniqid',
+            [$auth['client_id']]
+        );
+        $scenarios = [];
+        foreach ($rows as $r) {
+            $scenarios[$r['uniqid']] = $r;
+        }
+        foreach (plrPeriodLiveBoards($db, $auth['client_id'], null, false) as $b) {
+            $at = gmdate('Y-m-d H:i:s', time() - max(0, (int)$b['age_s']));
+            $uniqid = $b['scenario_uniqid'];
+            if (!isset($scenarios[$uniqid])) {
+                $scenarios[$uniqid] = ['uniqid' => $uniqid, 'game_type' => $b['game_type'], 'last_played' => $at];
+            } elseif ($at > $scenarios[$uniqid]['last_played']) {
+                $scenarios[$uniqid]['last_played'] = $at;
+            }
+        }
+        if ($scenarios) {
+            $uniqids = array_map('strval', array_keys($scenarios));
+            $infos = $db->fetchAll(
+                'SELECT uniqid, title, medias FROM scenarios
+                 WHERE uniqid IN (' . implode(',', array_fill(0, count($uniqids), '?')) . ')',
+                $uniqids
+            );
+            foreach ($infos as $info) {
+                if (isset($scenarios[$info['uniqid']])) {
+                    $scenarios[$info['uniqid']]['title'] = $info['title'];
+                    $scenarios[$info['uniqid']]['medias'] = $info['medias'];
+                }
+            }
+        }
+        $out = [];
+        foreach ($scenarios as $s) {
+            $out[] = [
+                'uniqid' => (string)$s['uniqid'],
+                'title' => ($s['title'] ?? '') !== '' ? $s['title'] : (string)$s['uniqid'],
+                'medias' => $s['medias'] ?? null,
+                'game_type' => $s['game_type'],
+                'last_played' => $s['last_played'],
+            ];
+        }
+        usort($out, fn($a, $b) => strcmp($b['last_played'], $a['last_played']));
+        jsonResponse(['data' => $out]);
+    }
+
+    case 'period': {
+        plrRequireMethod('GET');
+        $auth = plrRequireClient($db);
+        $scenario = plrStr($_GET['scenario'] ?? null, 64);
+        if ($scenario === null) {
+            jsonResponse(['error' => 'missing_params'], 400);
+        }
+        // UTC strings, like playground_team_results.played_at: no dependency on
+        // the MySQL session time zone.
+        [$from, $to] = resolveBoardBounds();
+        foreach ([$from, $to] as $bound) {
+            if ($bound !== '' && !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $bound)) {
+                jsonResponse(['error' => 'invalid_range'], 400);
+            }
+        }
+
+        // Cheap fingerprint of everything the board depends on: most polls stop
+        // here. results_at moves whenever a game's results are replaced, the
+        // count and the checksum also when a game is removed.
+        $state = $db->fetch(
+            'SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT(id, \'|\', results_at))), 0) AS crc
+             FROM game_summaries
+             WHERE client_id = ? AND scenario_uniqid = ? AND results_at IS NOT NULL',
+            [$auth['client_id'], $scenario]
+        );
+        $live = [];
+        foreach (plrPeriodLiveBoards($db, $auth['client_id'], $scenario, true) as $b) {
+            // When the board last moved: "now" for a game in play.
+            $at = gmdate('Y-m-d H:i:s', time() - max(0, (int)$b['age_s']));
+            if (($from !== '' && $at < $from) || ($to !== '' && $at > $to)) {
+                continue;
+            }
+            $live[] = ['at' => $at, 'board' => $b];
+        }
+        $sig = sha1(json_encode([
+            $scenario, $from, $to, $state,
+            array_map(fn($l) => [$l['board']['id'], $l['board']['version'], $l['board']['status']], $live),
+        ]));
+        if (($_GET['v'] ?? '') === $sig) {
+            jsonResponse(['unchanged' => true, 'sig' => $sig]);
+        }
+
+        $where = 'gs.client_id = ? AND gs.scenario_uniqid = ?';
+        $params = [$auth['client_id'], $scenario];
+        if ($from !== '') {
+            $where .= ' AND t.played_at >= ?';
+            $params[] = $from;
+        }
+        if ($to !== '') {
+            $where .= ' AND t.played_at <= ?';
+            $params[] = $to;
+        }
+
+        // Quest is played for points (images can be found again) or for speed
+        // (each image pays once): the totals are not comparable, so each mode
+        // gets its own ranking.
+        $groups = [];
+        $group = function (string $victory, string $gameType, int $count) use (&$groups): void {
+            $groups[$victory] ??= ['total' => 0, 'finished_first' => false, 'rows' => []];
+            $groups[$victory]['total'] += $count;
+            if (plrFinishedFirst($gameType)) {
+                $groups[$victory]['finished_first'] = true;
+            }
+        };
+        $counts = $db->fetchAll(
+            "SELECT gs.game_type, gs.results_victory, COUNT(*) AS n
+             FROM game_summaries gs
+             JOIN playground_team_results t ON t.game_summary_id = gs.id
+             WHERE $where
+             GROUP BY gs.game_type, gs.results_victory",
+            $params
+        );
+        foreach ($counts as $c) {
+            $group(plrVictory($c['game_type'], $c['results_victory']), $c['game_type'], (int)$c['n']);
+        }
+        $isSpeed = "(LOWER(gs.game_type) = 'tagquest' AND COALESCE(gs.results_victory, '') = 'speed')";
+        foreach (array_keys($groups) as $victory) {
+            $rows = $db->fetchAll(
+                "SELECT t.game_summary_id, t.pos, t.team_name, t.score, t.duration_s, t.finished, t.played_at,
+                        gs.name AS game_name
+                 FROM game_summaries gs
+                 JOIN playground_team_results t ON t.game_summary_id = gs.id
+                 WHERE $where AND " . ($victory === 'speed' ? $isSpeed : "NOT $isSpeed") . '
+                 ORDER BY ' . plrPeriodOrderSql($groups[$victory]['finished_first']) . '
+                 LIMIT ' . PLR_PERIOD_MAX_ROWS,
+                $params
+            );
+            foreach ($rows as $r) {
+                $groups[$victory]['rows'][] = [
+                    'key' => $r['game_summary_id'] . '-' . $r['pos'],
+                    'team_name' => $r['team_name'],
+                    'score' => (int)$r['score'],
+                    'duration_s' => $r['duration_s'] === null ? null : (int)$r['duration_s'],
+                    'finished' => (bool)$r['finished'],
+                    'playing' => false,
+                    'played_at' => $r['played_at'],
+                    'game_name' => $r['game_name'],
+                ];
+            }
+        }
+
+        foreach ($live as $l) {
+            $payload = json_decode($l['board']['payload'] ?? '', true);
+            $payload = is_array($payload) ? $payload : null;
+            $rows = plrPeriodLiveRows($l['board'], $payload, $l['at']);
+            if (!$rows) {
+                continue;
+            }
+            $victory = plrVictory($l['board']['game_type'], $payload['victory'] ?? null);
+            $group($victory, $l['board']['game_type'], count($rows));
+            array_push($groups[$victory]['rows'], ...$rows);
+        }
+
+        $sections = [];
+        foreach (['score', 'speed'] as $victory) {
+            if (!isset($groups[$victory])) {
+                continue;
+            }
+            $rows = $groups[$victory]['rows'];
+            usort($rows, plrPeriodCompare($groups[$victory]['finished_first']));
+            $sections[] = [
+                'victory' => $victory,
+                'total' => $groups[$victory]['total'],
+                'rows' => array_slice($rows, 0, PLR_PERIOD_MAX_ROWS),
+            ];
+        }
+        jsonResponse(['sig' => $sig, 'sections' => $sections]);
     }
 
     default:

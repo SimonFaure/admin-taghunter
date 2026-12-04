@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronRight, Clock, Maximize2, Medal, Minimize2, Minus, Radio,
+  ArrowDown, ArrowLeft, ArrowUp, Calendar, CheckCircle2, ChevronRight, Clock, Maximize2, Minimize2, Minus, Radio,
   Star, Trophy, Users, WifiOff, Zap,
 } from 'lucide-react';
 import { authFetch } from '../../lib/authFetch';
 import { GameTypeBadge } from './GameTypeBadge';
+import { PlaygroundPeriodRanking } from './PlaygroundPeriodRanking';
+import {
+  PG_THEME,
+  RankIcon,
+  formatRunTime,
+  getRankBg as rankBg,
+  getRankColor,
+  useBoardAutoScroll,
+  useBoardFullscreen,
+  useScreenAwake,
+} from './playgroundBoard';
 
 // Live Playground rankings, published from Playground ("Diffuser sur Studio").
 // The mother pushes already-ranked rows to playground_rankings.php; this page
@@ -16,6 +27,9 @@ import { GameTypeBadge } from './GameTypeBadge';
 // (taghunter_playground/src/components/LeaderboardPage.tsx): same layout,
 // classes, colours and wording, so a licensee sees in Studio exactly what the
 // room sees. Keep the two in step when one changes.
+//
+// Second tab (?view=period): the rankings by time range, over every game played
+// (PlaygroundPeriodRanking).
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 const ENDPOINT = `${API_BASE_URL}/playground_rankings.php`;
@@ -26,20 +40,6 @@ const LIST_POLL_MS = 15000;
 // it is most likely offline (venue internet down, app closed).
 const STALE_AFTER_S = 45;
 const VIEW_KEY = (uuid: string) => `plr_view_${uuid}`;
-
-// Playground's default (dark) theme tokens, scoped to the board so the ported
-// `var(--pg-*)` classes render with Playground's exact colours.
-const PG_THEME = {
-  '--pg-app-bg': '#060608',
-  '--pg-surface-2': '#1c1c1f',
-  '--pg-surface-3': '#232327',
-  '--pg-line': 'rgba(255, 255, 255, 0.09)',
-  '--pg-line-strong': 'rgba(255, 255, 255, 0.14)',
-  '--pg-text': '#f5f5f7',
-  '--pg-text-muted': '#c8c8ce',
-  '--pg-text-dim': '#83838b',
-  '--pg-accent-bright': '#ff5a5a',
-} as CSSProperties;
 
 type TeamStatus = 'finished' | 'playing' | 'not_finished' | 'not_started';
 
@@ -113,39 +113,10 @@ function readPrefs(uuid: string, fallback: BoardOptions): ViewPrefs {
   return { compact: fallback.compact, autoScroll: fallback.auto_scroll };
 }
 
-/** Same as LeaderboardPage's formatDuration (m:ss). */
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-function getRankColor(index: number): string {
-  if (index === 0) return 'text-yellow-400';
-  if (index === 1) return 'text-slate-300';
-  if (index === 2) return 'text-amber-500';
-  return 'text-[var(--pg-text-muted)]';
-}
-
 function getRankBg(index: number, movingUp: boolean, movingDown: boolean): string {
   if (movingUp) return 'bg-emerald-500/15 border-emerald-400/50';
   if (movingDown) return 'bg-red-500/10 border-red-400/35';
-  if (index === 0) return 'bg-yellow-400/10 border-yellow-400/30';
-  if (index === 1) return 'bg-slate-300/10 border-slate-300/20';
-  if (index === 2) return 'bg-amber-500/10 border-amber-500/25';
-  return 'bg-[var(--pg-surface-2)] border-[var(--pg-line)]';
-}
-
-function RankIcon({ index, compact = false }: { index: number; compact?: boolean }) {
-  const size = compact ? 16 : 22;
-  if (index === 0) return <Trophy size={size} className="text-yellow-400" />;
-  if (index === 1) return <Medal size={size} className="text-slate-300" />;
-  if (index === 2) return <Medal size={size} className="text-amber-500" />;
-  return (
-    <span className={`text-[var(--pg-text-dim)] font-bold ${compact ? 'text-xs' : 'text-sm'} w-5 text-center`}>
-      #{index + 1}
-    </span>
-  );
+  return rankBg(index);
 }
 
 /** Stable per-row identity across polls (names can repeat: suffix the occurrence). */
@@ -172,6 +143,49 @@ function useAgo() {
 }
 
 export function PlaygroundLiveRankingsView() {
+  const { t } = useTranslation('liveRankings');
+  const [search, setSearch] = useSearchParams();
+  const period = search.get('view') === 'period';
+
+  const tab = (active: boolean, label: string, Icon: typeof Radio, params: Record<string, string>) => (
+    <button
+      type="button"
+      onClick={() => setSearch(params)}
+      aria-pressed={active}
+      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+        active ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+      }`}
+    >
+      <Icon className="w-4 h-4" />
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {tab(!period, t('tabs.live'), Radio, {})}
+        {tab(period, t('tabs.period'), Calendar, { view: 'period' })}
+      </div>
+      {period ? (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+              <Trophy className="w-6 h-6 text-amber-500" />
+              <span>{t('period.title')}</span>
+            </h2>
+            <p className="text-slate-600 mt-1">{t('period.subtitle')}</p>
+          </div>
+          <PlaygroundPeriodRanking />
+        </div>
+      ) : (
+        <LiveBoards />
+      )}
+    </div>
+  );
+}
+
+function LiveBoards() {
   const [search, setSearch] = useSearchParams();
   const selected = search.get('b');
   const [boards, setBoards] = useState<BoardMeta[]>([]);
@@ -180,6 +194,15 @@ export function PlaygroundLiveRankingsView() {
   // A licensee with a single live board lands straight on it - once, so the
   // "back" button still leads to the list.
   const autoOpened = useRef(false);
+  // A list answer arriving after the viewer moved to the period tab must not
+  // auto-open a board and pull them back here.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const open = useCallback(
     (uuid: string | null) => {
@@ -196,6 +219,7 @@ export function PlaygroundLiveRankingsView() {
       const res = await authFetch(`${ENDPOINT}?action=list`);
       if (!res.ok) throw new Error(String(res.status));
       const json = await res.json();
+      if (!mounted.current) return;
       const rows = (json.data || []) as BoardMeta[];
       setBoards(rows);
       setListError(false);
@@ -352,11 +376,12 @@ function LiveBoard({ uuid, onBack }: { uuid: string; onBack: () => void }) {
   const [gone, setGone] = useState(false);
   const [netError, setNetError] = useState(false);
   const [prefs, setPrefs] = useState<ViewPrefs | null>(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [visible, setVisible] = useState(false);
   const boardRef = useRef<Board | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [fullscreen, toggleFullscreen] = useBoardFullscreen(frameRef);
+  useScreenAwake();
 
   // Rank changes, as on the Playground board: arrows + green/red highlight for
   // 2 s, and a FLIP slide of the rows that moved.
@@ -488,69 +513,8 @@ function LiveBoard({ uuid, onBack }: { uuid: string; onBack: () => void }) {
     }
   };
 
-  // Screen stays awake while a board is open (the browser drops the lock when
-  // the tab is hidden, so it is re-requested on return).
-  useEffect(() => {
-    type Sentinel = { release: () => Promise<void> };
-    const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<Sentinel> } })
-      .wakeLock;
-    if (!wakeLock) return;
-    let sentinel: Sentinel | null = null;
-    let cancelled = false;
-    const acquire = async () => {
-      try {
-        const s = await wakeLock.request('screen');
-        if (cancelled) void s.release();
-        else sentinel = s;
-      } catch {
-        /* refused (battery saver) */
-      }
-    };
-    const onVisible = () => {
-      if (!document.hidden) void acquire();
-    };
-    void acquire();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', onVisible);
-      void sentinel?.release().catch(() => undefined);
-    };
-  }, []);
-
-  // Fullscreen = Playground's projector window. Tracks Esc / browser exits too.
-  useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === frameRef.current);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void frameRef.current?.requestFullscreen().catch(() => undefined);
-  };
-
-  // Auto-scroll (fullscreen only - in the page the viewer scrolls normally):
-  // creep down, pause at the bottom, jump back to the top, pause, repeat.
-  const autoScroll = fullscreen && (prefs?.autoScroll ?? true);
-  useEffect(() => {
-    if (!autoScroll) return;
-    const el = scrollRef.current;
-    if (!el) return;
-    let pauseUntil = Date.now() + 3000;
-    const timer = window.setInterval(() => {
-      if (Date.now() < pauseUntil) return;
-      if (el.scrollHeight <= el.clientHeight + 2) return;
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) {
-        pauseUntil = Date.now() + 4000;
-        window.setTimeout(() => {
-          el.scrollTop = 0;
-        }, 3500);
-        return;
-      }
-      el.scrollTop += 1;
-    }, 40);
-    return () => window.clearInterval(timer);
-  }, [autoScroll]);
+  // Fullscreen only - in the page the viewer scrolls normally.
+  useBoardAutoScroll(scrollRef, fullscreen && (prefs?.autoScroll ?? true));
 
   const backButton = (
     <button
@@ -579,7 +543,8 @@ function LiveBoard({ uuid, onBack }: { uuid: string; onBack: () => void }) {
   const keys = rowKeys(rows);
   const gameType = (board?.game_type ?? '').toLowerCase();
   const isClash = gameType === 'clash';
-  // Points first, the timer second - except Quest in speed mode. Re-checked
+  // Points are the headline, except Quest in speed mode (the timer). Only the
+  // display: Playground sends the rows already ranked. Re-checked
   // here because Playground ≤1.1.172 sent 'speed' for any game without a
   // victory type (Mystery, Tracks...).
   const victoryType = gameType === 'tagquest' && payload?.victory === 'speed' ? 'speed' : 'score';
@@ -880,7 +845,7 @@ function LiveBoard({ uuid, onBack }: { uuid: string; onBack: () => void }) {
                                         }`}
                                       >
                                         <Clock size={10} />
-                                        {formatDuration(duration)}
+                                        {formatRunTime(duration)}
                                       </div>
                                     )}
                                   </>
@@ -889,7 +854,7 @@ function LiveBoard({ uuid, onBack }: { uuid: string; onBack: () => void }) {
                                     className={`font-bold ${movingUp ? 'text-emerald-400' : getRankColor(index)}`}
                                     style={{ fontSize: valueFontSize, transition: 'font-size 0.3s ease, color 0.3s ease' }}
                                   >
-                                    {formatDuration(duration)}
+                                    {formatRunTime(duration)}
                                   </div>
                                 ) : (
                                   <div className="text-[var(--pg-text-dim)] text-sm">&mdash;</div>

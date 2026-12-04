@@ -1,6 +1,10 @@
 {
   "title": "Live rankings",
   "subtitle": "The Playground games you publish to Studio, updated live.",
+  "tabs": {
+    "live": "Live",
+    "period": "By period"
+  },
   "listError": "Could not load the list. Retrying automatically…",
   "empty": {
     "title": "No game published yet",
@@ -54,5 +58,15 @@
     "clashTerritory": "Territory",
     "clashTerritoryValue": "{{n}} pts/min",
     "loading": "Loading rankings…"
+  },
+  "period": {
+    "title": "Rankings by period",
+    "subtitle": "Every team of a scenario over a period, across all your Playground games (test games don't count).",
+    "pickScenario": "Choose a scenario",
+    "pickPrompt": "Choose a scenario to see its ranking.",
+    "emptyTitle": "No results yet",
+    "emptyText": "Results arrive at the end of each game, as soon as the main device has internet, even if the game was not published. Playground must be up to date on the main device.",
+    "noResults": "No results for this period.",
+    "truncated": "Showing the first {{shown}} of {{total}} teams."
   }
 }

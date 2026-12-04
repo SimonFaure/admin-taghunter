@@ -7,10 +7,10 @@ import { authFetch } from '../../lib/authFetch';
 import { useAuth } from '../../auth/AuthContext';
 import { HelpButton } from '../../help';
 import { getGameVisualUrl } from './MyScenariosView';
+import { RankingCustomRange, RankingRangeButtons } from './RankingRangePicker';
 import {
   SPOT_BASE_URL,
   GO_BASE_URL,
-  NAMED_RANGES,
   distinctDurations,
   fmtElapsed,
   formatDuration,
@@ -236,31 +236,7 @@ export function GoSessionsView({ app = 'go' }: { app?: 'go' | 'spot' } = {}) {
           ) : (
             <div className="space-y-4">
               {/* Time-range selector */}
-              <div className="flex flex-wrap items-center gap-2">
-                {NAMED_RANGES.map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setRange(r)}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                      range === r
-                        ? 'bg-emerald-600 text-white'
-                        : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {t(`goSessions.range_${r}`)}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setRange('custom')}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    range === 'custom'
-                      ? 'bg-emerald-600 text-white'
-                      : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  {t('goSessions.range_custom')}
-                </button>
-              </div>
+              <RankingRangeButtons range={range} onRange={setRange} />
 
               {/* Challenge selector — only worth showing once more than one
                   duration has actually been played in this window. */}
@@ -293,26 +269,12 @@ export function GoSessionsView({ app = 'go' }: { app?: 'go' | 'spot' } = {}) {
               )}
 
               {range === 'custom' && (
-                <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <label className="text-xs text-slate-600">
-                    <span className="mb-1 block font-medium">{t('goSessions.from')}</span>
-                    <input
-                      type="datetime-local"
-                      value={customFrom}
-                      onChange={(e) => setCustomFrom(e.target.value)}
-                      className="rounded border border-slate-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </label>
-                  <label className="text-xs text-slate-600">
-                    <span className="mb-1 block font-medium">{t('goSessions.to')}</span>
-                    <input
-                      type="datetime-local"
-                      value={customTo}
-                      onChange={(e) => setCustomTo(e.target.value)}
-                      className="rounded border border-slate-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </label>
-                </div>
+                <RankingCustomRange
+                  customFrom={customFrom}
+                  customTo={customTo}
+                  onCustomFrom={setCustomFrom}
+                  onCustomTo={setCustomTo}
+                />
               )}
 
               <div className="border border-slate-200 rounded-xl overflow-hidden">

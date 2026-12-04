@@ -12,7 +12,8 @@
 //       {
 //         event_uuid: "<uuid v4>",
 //         event_type: "heartbeat" | "error" | "launch" | "game_summary" | "recovery_code_used"
-//                   | "sync_item_failed" | "sync_item_resolved" | "bug_report" | "customer_upsert",
+//                   | "sync_item_failed" | "sync_item_resolved" | "bug_report" | "customer_upsert"
+//                   | "game_results",
 //         occurred_at: "<ISO 8601>",
 //         payload: {...event-type-specific...}
 //       },
@@ -273,6 +274,76 @@ function ingestGameSummaryWithCustomer(object $db, int $clientId, string $summar
             || $before['played_at'] !== $params[6] || $before['scenario_uniqid'] !== $params[5]));
     if ($changed) {
         LicenseeCustomers::bumpVersion($db, $clientId);
+    }
+    return true;
+}
+
+// Every team's result of one ended game, for the Studio period rankings
+// (add_playground_team_results.sql). payload: {summary_uuid, results_at (ISO UTC),
+// victory: score|speed, teams: [{name, score, duration_s, finished, at (epoch s)}]}.
+// Replaces all the rows of the game; an event older than the stored results is
+// ignored. A game with no game_summaries row (statistics reset, or disabled when
+// it was sent) is ignored too: it must not come back.
+const MAX_GAME_RESULT_TEAMS = 300;
+
+function ingestGameResults(object $db, int $clientId, array $payload): bool {
+    $summaryUuid = trim((string)($payload['summary_uuid'] ?? ''));
+    $resultsAt = LicenseeCustomers::isoToUtc($payload['results_at'] ?? null);
+    $teams = $payload['teams'] ?? null;
+    if ($summaryUuid === '' || strlen($summaryUuid) > 36 || $resultsAt === null || !is_array($teams)) {
+        return false;
+    }
+    $victory = ($payload['victory'] ?? '') === 'speed' ? 'speed' : 'score';
+
+    $db->begin();
+    try {
+        $game = $db->fetch(
+            'SELECT id, results_at FROM game_summaries WHERE summary_uuid = ? AND client_id = ? FOR UPDATE',
+            [$summaryUuid, $clientId]
+        );
+        if (!$game || ($game['results_at'] !== null && $game['results_at'] > $resultsAt)) {
+            $db->commit();
+            return true;
+        }
+        $gameId = (int)$game['id'];
+        $db->execute('DELETE FROM playground_team_results WHERE game_summary_id = ?', [$gameId]);
+
+        $values = [];
+        $params = [];
+        foreach (array_slice(array_values($teams), 0, MAX_GAME_RESULT_TEAMS) as $pos => $team) {
+            if (!is_array($team)) continue;
+            $at = (int)($team['at'] ?? 0);
+            if ($at <= 0) continue;
+            $duration = isset($team['duration_s']) ? (int)$team['duration_s'] : 0;
+            $values[] = '(?, ?, ?, ?, ?, ?, ?)';
+            array_push(
+                $params,
+                $gameId,
+                $pos,
+                mb_substr(trim((string)($team['name'] ?? '')), 0, 255),
+                max(-2147483648, min(2147483647, (int)($team['score'] ?? 0))),
+                $duration > 0 ? min($duration, 4294967295) : null,
+                !empty($team['finished']) ? 1 : 0,
+                // A device clock set in the future must not pin a team in "today".
+                gmdate('Y-m-d H:i:s', min($at, time()))
+            );
+        }
+        if ($values) {
+            $db->execute(
+                'INSERT INTO playground_team_results
+                    (game_summary_id, pos, team_name, score, duration_s, finished, played_at)
+                 VALUES ' . implode(', ', $values),
+                $params
+            );
+        }
+        $db->execute(
+            'UPDATE game_summaries SET results_at = ?, results_victory = ?, updated_at = updated_at WHERE id = ?',
+            [$resultsAt, $victory, $gameId]
+        );
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
     }
     return true;
 }
@@ -722,6 +793,9 @@ try {
                 case 'game_summary':
                     $ok = $statsDisabled || ingestGameSummary($db, $clientId, $authDeviceId, $payload);
                     break;
+                case 'game_results':
+                    $ok = $statsDisabled || ingestGameResults($db, $clientId, $payload);
+                    break;
                 case 'recovery_code_used':
                     $ok = ingestRecoveryCodeUsed($db, $clientId, $occurredAt, $payload);
                     break;
@@ -767,7 +841,9 @@ try {
             // bug_reports migration has not been applied yet).
             // Same for a customer created on a device (e.g. the customers
             // migration is late): dropping it would orphan the games tagged with it.
-            if ($type === 'bug_report' || $type === 'customer_upsert') {
+            // And for results: they are sent once, so a late migration or a lock
+            // timeout would otherwise leave that game out of the rankings.
+            if ($type === 'bug_report' || $type === 'customer_upsert' || $type === 'game_results') {
                 continue;
             }
             $results[] = eventStatus($uuid, 'rejected');

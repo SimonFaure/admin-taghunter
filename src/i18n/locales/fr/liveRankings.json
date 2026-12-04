@@ -1,6 +1,10 @@
 {
   "title": "Classements en direct",
   "subtitle": "Les parties Playground que vous diffusez sur Studio, mises à jour en direct.",
+  "tabs": {
+    "live": "En direct",
+    "period": "Par période"
+  },
   "listError": "Impossible de charger la liste. Nouvel essai automatique…",
   "empty": {
     "title": "Aucune partie diffusée pour le moment",
@@ -54,5 +58,15 @@
     "clashTerritory": "Territoire",
     "clashTerritoryValue": "{{n}} pts/min",
     "loading": "Chargement du classement…"
+  },
+  "period": {
+    "title": "Classements par période",
+    "subtitle": "Toutes les équipes d'un scénario sur une période, toutes parties Playground confondues (les parties de test ne comptent pas).",
+    "pickScenario": "Choisissez un scénario",
+    "pickPrompt": "Choisissez un scénario pour voir son classement.",
+    "emptyTitle": "Aucun résultat pour le moment",
+    "emptyText": "Les résultats arrivent à la fin de chaque partie, dès que l'appareil principal a Internet, même si la partie n'a pas été diffusée. Playground doit être à jour sur l'appareil principal.",
+    "noResults": "Aucun résultat sur cette période.",
+    "truncated": "{{shown}} premières équipes affichées sur {{total}}."
   }
 }
