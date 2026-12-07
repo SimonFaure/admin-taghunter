@@ -8,6 +8,25 @@ session_start();
 require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/ScenarioHashes.php';
+
+// Keep a scenario's sync hashes in step with its media folder: a file deleted
+// here after the scenario was saved stayed in media_hashes, and playgrounds
+// failed on it with a 404 at every sync. Best effort: never fails the request.
+function refreshScenarioHashes(array $relPaths): void {
+    try {
+        $pdo = Database::getInstance()->getConnection();
+        $seen = [];
+        foreach ($relPaths as $p) {
+            $uniqid = explode('/', trim((string)$p, '/'))[0] ?? '';
+            if ($uniqid === '' || isset($seen[$uniqid])) continue;
+            $seen[$uniqid] = true;
+            ScenarioHashes::recomputeForMediaPath($pdo, (string)$p);
+        }
+    } catch (Throwable $e) {
+        error_log('media.php: hash refresh failed: ' . $e->getMessage());
+    }
+}
 
 function jsonResponse($data, $statusCode = 200) {
     header('Content-Type: application/json');
@@ -255,6 +274,7 @@ try {
             if (empty($remainingFiles)) {
                 rmdir($dirPath);
             }
+            refreshScenarioHashes([$uniqid . '/' . $filename]);
 
             Logger::log('media', $method, 'delete', $_SESSION['user_id'], ['uniqid' => $uniqid, 'filename' => $filename], ['success' => true], 200);
             jsonResponse([
@@ -305,6 +325,7 @@ try {
                 jsonResponse(['error' => 'Failed to save file'], 500);
             }
 
+            refreshScenarioHashes([$path]);
             Logger::log('media', $method, 'upload', $_SESSION['user_id'], ['path' => $path], ['success' => true], 200);
             jsonResponse([
                 'success' => true,
@@ -395,6 +416,7 @@ try {
                 }
             }
 
+            refreshScenarioHashes($deleted);
             Logger::log('media', $method, 'delete_path', $_SESSION['user_id'], ['paths' => $paths], ['deleted' => count($deleted)], 200);
             jsonResponse(['success' => true, 'deleted' => $deleted, 'errors' => $errors]);
             break;

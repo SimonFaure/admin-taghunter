@@ -117,7 +117,8 @@ class ScenarioHashes {
         if ($row === null) {
             return [];
         }
-        if (empty($row['media_hashes']) || empty($row['content_hash'])) {
+        if (empty($row['media_hashes']) || empty($row['content_hash'])
+            || self::listsMissingFile($uniqid, $row['media_hashes'])) {
             self::recompute($pdo, $uniqid);
             $row = self::readRow($pdo, $uniqid);
         }
@@ -136,6 +137,39 @@ class ScenarioHashes {
             $out[] = ['rel_path' => $name, 'hash' => $meta['h'], 'size' => (int) ($meta['s'] ?? 0)];
         }
         return $out;
+    }
+
+    // A media file deleted outside a scenario save (media.php delete, an editor
+    // replacing an image after the save) stayed in media_hashes, and every
+    // playground then failed on it with a 404 at each sync. Seen on prod
+    // 2026-12-07: an old GO title image, an old late_malus_image.
+    private static function listsMissingFile(string $uniqid, ?string $mediaHashes): bool {
+        $map = $mediaHashes ? json_decode($mediaHashes, true) : null;
+        if (!is_array($map)) {
+            return false;
+        }
+        $dir = self::mediaBase() . $uniqid . '/';
+        foreach (array_keys($map) as $name) {
+            if (!is_file($dir . $name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // After media.php changes a file at `<uniqid>/<file>`: refresh that
+    // scenario's hashes. Anything deeper (files/ uploads) or not a scenario
+    // folder is ignored.
+    public static function recomputeForMediaPath(PDO $pdo, string $relPath): void {
+        $parts = explode('/', trim(str_replace('\\', '/', $relPath), '/'));
+        if (count($parts) !== 2 || $parts[0] === '') {
+            return;
+        }
+        $stmt = $pdo->prepare('SELECT 1 FROM scenarios WHERE uniqid = ?');
+        $stmt->execute([$parts[0]]);
+        if ($stmt->fetchColumn()) {
+            self::recompute($pdo, $parts[0]);
+        }
     }
 
     private static function readColumn(PDO $pdo, string $uniqid, string $col): ?string {
