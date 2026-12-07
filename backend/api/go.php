@@ -241,7 +241,139 @@ function mediaUrl($uniqid, $filename) {
     // SCRIPT_NAME is this endpoint's own path (e.g. /backend/api/go.php).
     $name = basename($filename); // tolerate legacy "/media/<uniqid>/x" values
     $self = $_SERVER['SCRIPT_NAME'] ?? '/backend/api/go.php';
-    return mediaBaseUrl() . $self . '?action=media&u=' . rawurlencode($uniqid) . '&f=' . rawurlencode($name);
+    $url = mediaBaseUrl() . $self . '?action=media&u=' . rawurlencode($uniqid) . '&f=' . rawurlencode($name);
+    // Images are served reduced (goMediaReducedImage). `r` is not read by the
+    // proxy: it only changes the URL, because the PWA keeps every blob it has
+    // already downloaded under its URL and would otherwise never fetch the
+    // reduced copy (D-034). Bump GO_MEDIA_IMAGE_VERSION when the reduction changes.
+    if (goMediaIsResizable($name)) $url .= '&r=' . GO_MEDIA_IMAGE_VERSION;
+    return $url;
+}
+
+// ---------------------------------------------------------------------------
+// Reduced images for the phones (D-034).
+//
+// Authors upload print-size artwork: the instruction and briefing slides are
+// 5000x6250 PNGs (31 megapixels, ~125 MB once decoded) and scenario backgrounds
+// reach 18-36 MP. iPhone Safari leaves images that big blank, so the slides
+// showed only their colour and text on iPhone. A phone needs no more than a few
+// megapixels, so the media proxy hands out a copy scaled down to
+// GO_MEDIA_MAX_PIXELS, made once and kept in backend/storage/go_media_cache.
+// The original file in /media is never touched (Studio and Playground use it).
+// ---------------------------------------------------------------------------
+
+/** Largest image the proxy serves, in pixels (e.g. 1789x2236 for a 4:5 slide). */
+const GO_MEDIA_MAX_PIXELS = 4000000;
+/** Part of every image URL; bump it when the reduction changes so phones refetch. */
+const GO_MEDIA_IMAGE_VERSION = 2;
+
+function goMediaIsResizable($name) {
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    return in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true);
+}
+
+/**
+ * The file to send for $path: the reduced copy when the image is over
+ * GO_MEDIA_MAX_PIXELS, else $path itself. Any failure falls back to the
+ * original, so a resize problem can never make an image disappear.
+ */
+function goMediaReducedImage($path) {
+    if (!goMediaIsResizable($path)) return $path;
+    $info = @getimagesize($path);
+    if (!$info || empty($info[0]) || empty($info[1])) return $path;
+    [$w, $h, $type] = $info;
+    if ($w * $h <= GO_MEDIA_MAX_PIXELS) return $path;
+    if (!in_array($type, [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) return $path;
+
+    $dir = __DIR__ . '/../storage/go_media_cache';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) return $path;
+    $ext = $type === IMAGETYPE_PNG ? 'png' : ($type === IMAGETYPE_JPEG ? 'jpg' : 'webp');
+    // Keyed on the file's identity AND its size/date, so a file replaced under
+    // the same name gets a new copy.
+    $cached = $dir . '/' . sha1($path . '|' . filesize($path) . '|' . filemtime($path) . '|' . GO_MEDIA_MAX_PIXELS) . '.' . $ext;
+    if (is_file($cached)) return $cached;
+
+    // One resize at a time: decoding a 31 MP image takes ~130 MB, and a phone
+    // asks for every image of a scenario at once.
+    $lock = @fopen($dir . '/.lock', 'c');
+    if (!$lock) return $path;
+    try {
+        flock($lock, LOCK_EX);
+        if (is_file($cached)) return $cached; // made while we waited
+        $made = goMediaWriteReduced($path, $type, $w, $h, $cached);
+        return $made ? $cached : $path;
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
+function goMediaWriteReduced($path, $type, $w, $h, $dest) {
+    if (!function_exists('imagecreatetruecolor')) return false;
+    $limit = ini_get('memory_limit');
+    $bytes = (int)$limit * (['g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10][strtolower(substr((string)$limit, -1))] ?? 1);
+    if ($limit !== '-1' && $bytes < 512 * 1024 * 1024) @ini_set('memory_limit', '512M');
+
+    $src = $type === IMAGETYPE_PNG ? @imagecreatefrompng($path)
+        : ($type === IMAGETYPE_JPEG ? @imagecreatefromjpeg($path) : @imagecreatefromwebp($path));
+    if (!$src) {
+        error_log("go.php media: cannot decode $path");
+        return false;
+    }
+
+    // Browsers turn a JPEG by its EXIF orientation; GD does not, and the copy
+    // carries no EXIF, so turn the pixels here.
+    if ($type === IMAGETYPE_JPEG) {
+        $orientation = function_exists('exif_read_data') ? ((@exif_read_data($path)['Orientation'] ?? 1)) : 1;
+        $turned = goMediaApplyOrientation($src, (int)$orientation);
+        if ($turned === null) {
+            imagedestroy($src);
+            return false;
+        }
+        $src = $turned;
+        $w = imagesx($src);
+        $h = imagesy($src);
+    }
+
+    $scale = sqrt(GO_MEDIA_MAX_PIXELS / ($w * $h));
+    $nw = max(1, (int)floor($w * $scale));
+    $nh = max(1, (int)floor($h * $scale));
+    $dst = imagecreatetruecolor($nw, $nh);
+    if ($type !== IMAGETYPE_JPEG) {
+        // Keep transparency (title images and slide artwork are often cut out).
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 0, 0, 0, 127));
+    }
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imagedestroy($src);
+
+    // Write next to the target, then rename: a reader never sees half a file.
+    $tmp = $dest . '.' . getmypid() . '.tmp';
+    $ok = $type === IMAGETYPE_PNG ? imagepng($dst, $tmp, 9)
+        : ($type === IMAGETYPE_JPEG ? imagejpeg($dst, $tmp, 85) : imagewebp($dst, $tmp, 85));
+    imagedestroy($dst);
+    if (!$ok || !@rename($tmp, $dest)) {
+        @unlink($tmp);
+        error_log("go.php media: cannot write the reduced copy of $path");
+        return false;
+    }
+    return true;
+}
+
+/** EXIF orientation 1-8 applied to a GD image. Null when it cannot be done. */
+function goMediaApplyOrientation($img, $orientation) {
+    if ($orientation <= 1 || $orientation > 8) return $img;
+    if (in_array($orientation, [2, 4, 5, 7], true)) {
+        if (!function_exists('imageflip')) return null;
+        imageflip($img, IMG_FLIP_HORIZONTAL);
+    }
+    $angle = [3 => 180, 4 => 180, 5 => 270, 6 => 270, 7 => 90, 8 => 90][$orientation] ?? 0;
+    if ($angle === 0) return $img;
+    $rotated = imagerotate($img, $angle, 0);
+    if (!$rotated) return null;
+    imagedestroy($img);
+    return $rotated;
 }
 
 // Content types for the media proxy.
@@ -925,10 +1057,12 @@ try {
             http_response_code(404);
             exit;
         }
+        // Oversized images go out reduced, same format (D-034).
+        $send = goMediaReducedImage($path);
         header('Content-Type: ' . goMediaContentType($path)); // overrides the JSON header
-        header('Content-Length: ' . filesize($path));
+        header('Content-Length: ' . filesize($send));
         header('Cache-Control: public, max-age=86400');
-        readfile($path);
+        readfile($send);
         exit;
     }
 
