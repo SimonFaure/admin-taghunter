@@ -20,6 +20,19 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 // so the editors and the boards can never drift apart on how a challenge reads.
 export { formatDuration } from '../../lib/goRanking';
 
+// 0 minutes = "Illimité": a game with no time limit (D-046). It sits in the
+// catalog and the per-scenario offer like any other duration, shown last.
+const UNLIMITED = 0;
+
+/** Timed durations ascending, "Illimité" last. */
+const displayOrder = (list: number[]) =>
+  [...list].sort((a, b) => (a === UNLIMITED ? 1 : b === UNLIMITED ? -1 : a - b));
+
+function useDurationLabel() {
+  const { t } = useTranslation();
+  return (m: number) => (m === UNLIMITED ? t('goViews:durations.unlimited') : formatDuration(m));
+}
+
 /** The client's duration catalog for one app + its save call. */
 export function useDurationCatalog(app: 'go' | 'spot', clientId?: string | number | null) {
   const [catalog, setCatalog] = useState<number[]>([]);
@@ -72,6 +85,7 @@ export function DurationCatalogCard({
   loading?: boolean;
 }) {
   const { t } = useTranslation();
+  const label = useDurationLabel();
   const [draft, setDraft] = useState('');
 
   const add = () => {
@@ -79,6 +93,9 @@ export function DurationCatalogCard({
     if (!Number.isFinite(n) || n < 1 || n > 600) return;
     if (!catalog.includes(n)) void onSave([...catalog, n].sort((a, b) => a - b));
     setDraft('');
+  };
+  const addUnlimited = () => {
+    if (!catalog.includes(UNLIMITED)) void onSave([...catalog, UNLIMITED].sort((a, b) => a - b));
   };
 
   return (
@@ -93,12 +110,12 @@ export function DurationCatalogCard({
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
         ) : (
-          catalog.map((m) => (
+          displayOrder(catalog).map((m) => (
             <span
               key={m}
               className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-1.5 pl-3 pr-1.5 text-sm font-medium text-slate-700"
             >
-              {formatDuration(m)}
+              {label(m)}
               <button
                 type="button"
                 onClick={() => void onSave(catalog.filter((v) => v !== m))}
@@ -130,6 +147,17 @@ export function DurationCatalogCard({
             <Plus className="h-4 w-4" /> {t('goViews:durations.add')}
           </button>
         </span>
+
+        {!loading && !catalog.includes(UNLIMITED) && (
+          <button
+            type="button"
+            onClick={addUnlimited}
+            title={t('goViews:durations.unlimitedHint')}
+            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          >
+            <Plus className="h-4 w-4" /> {t('goViews:durations.unlimited')}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -154,13 +182,14 @@ export function ScenarioDurationPicker({
   initial: number[];
 }) {
   const { t } = useTranslation();
+  const label = useDurationLabel();
   const [selected, setSelected] = useState<number[]>(initial);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // A grant can hold a duration that has since left the catalog — keep showing
   // it (ticked) so the operator can actually un-tick it.
-  const options = Array.from(new Set([...catalog, ...selected])).sort((a, b) => a - b);
+  const options = displayOrder(Array.from(new Set([...catalog, ...selected])));
 
   const toggle = async (m: number) => {
     const next = selected.includes(m) ? selected.filter((v) => v !== m) : [...selected, m].sort((a, b) => a - b);
@@ -208,7 +237,7 @@ export function ScenarioDurationPicker({
                     : 'border-slate-300 text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                {formatDuration(m)}
+                {label(m)}
               </button>
             );
           })}

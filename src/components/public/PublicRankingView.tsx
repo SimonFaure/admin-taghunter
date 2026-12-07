@@ -5,8 +5,8 @@ import { Trophy, CheckCircle2, WifiOff } from 'lucide-react';
 import {
   clientTz,
   distinctDurations,
+  durationKeyLabel,
   fmtElapsed,
-  formatDuration,
   groupByDuration,
   parseRange,
   type GoApp,
@@ -189,8 +189,7 @@ export function PublicRankingView() {
     activeDuration === null
       ? groupByDuration(scores)
       : groupByDuration(scores).filter((g) => g.duration === activeDuration);
-  const durationLabel = (d: number) =>
-    d > 0 ? formatDuration(d) : t('goViews:durations.unspecified', { defaultValue: '—' });
+  const durationLabel = (d: number) => durationKeyLabel(d, t);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">

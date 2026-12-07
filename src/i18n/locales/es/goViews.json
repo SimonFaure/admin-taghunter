@@ -36,6 +36,8 @@
     "fallbackHint": "Ninguna marcada: se proponen al jugador todas tus duraciones.",
     "allDurations": "Todas",
     "unspecified": "Duración no indicada",
+    "unlimited": "Ilimitado",
+    "unlimitedHint": "Ofrecer también una partida sin límite de tiempo: sin cuenta atrás, la partida termina cuando el equipo ha respondido a todos los enigmas o pulsa «Terminar la partida».",
     "challenge": "Desafío"
   },
   "playerLanguages": {

@@ -36,6 +36,8 @@
     "fallbackHint": "Aucune cochée : toutes vos durées sont proposées au joueur.",
     "allDurations": "Toutes",
     "unspecified": "Durée non précisée",
+    "unlimited": "Illimité",
+    "unlimitedHint": "Proposer aussi une partie sans limite de temps : pas de compte à rebours, la partie se termine quand l'équipe a répondu à toutes les énigmes ou appuie sur « Terminer la partie ».",
     "challenge": "Défi"
   },
   "playerLanguages": {

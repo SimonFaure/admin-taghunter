@@ -112,15 +112,18 @@ function requireClientScope($db, $clientIdParam) {
     return [$auth, $clientId];
 }
 
-// Normalize a list of durations (minutes) from any caller: ints only, 1..600,
+// Normalize a list of durations (minutes) from any caller: ints only, 0..600,
 // deduped, ascending, capped. The same rule guards the catalog and each
-// scenario's offer so nothing downstream has to defend against 0 or "abc".
+// scenario's offer so nothing downstream has to defend against "abc" or -5.
+// 0 = "Illimité": a game with no time limit (D-046). Only a real numeric 0
+// counts - "" or "abc" would also cast to 0 and must not turn into it.
 function normalizeDurations($raw) {
     if (!is_array($raw)) return [];
     $out = [];
     foreach ($raw as $v) {
+        if (!is_int($v) && !(is_string($v) && ctype_digit($v)) && !(is_float($v) && floor($v) == $v)) continue;
         $n = (int)$v;
-        if ($n >= 1 && $n <= 600) $out[$n] = true;
+        if ($n >= 0 && $n <= 600) $out[$n] = true;
     }
     $out = array_keys($out);
     sort($out, SORT_NUMERIC);
@@ -1487,10 +1490,11 @@ try {
         $finished = !empty($d['finished']) ? 1 : 0;
         $elapsed = (int)($d['elapsed_seconds'] ?? 0);
         $app = requestApp($d['app'] ?? null);
-        // The challenge this run was played on. NULL when the phone predates
+        // The challenge this run was played on. 0 = "Illimité", no time limit
+        // (D-046; older phones send null for that). NULL when the phone predates
         // durations - the board then files it under "unspecified".
-        $duration = isset($d['duration_minutes']) ? (int)$d['duration_minutes'] : 0;
-        $duration = ($duration >= 1 && $duration <= 600) ? $duration : null;
+        $duration = isset($d['duration_minutes']) && is_numeric($d['duration_minutes']) ? (int)$d['duration_minutes'] : -1;
+        $duration = ($duration >= 0 && $duration <= 600) ? $duration : null;
 
         // Last-write-wins upsert keyed by (client, scenario, team_uuid, app) - the
         // `app` discriminator lets the same scenario run in GO and Spot without the
@@ -2298,10 +2302,12 @@ try {
         if ($to !== '')   { $where .= ' AND updated_at <= ?'; $params[] = $to; }
         // Optional challenge filter. Omitted = every duration comes back and the
         // board groups them into one ranked section each (a 30-min run is never
-        // ranked against a 1 h 30 one). `d=0` selects the pre-durations rows.
+        // ranked against a 1 h 30 one). `d=0` selects the pre-durations rows,
+        // `d=-1` the "Illimité" ones (stored as 0, D-046).
         if (isset($_GET['d']) && $_GET['d'] !== '') {
             $d = (int)$_GET['d'];
             if ($d > 0) { $where .= ' AND duration_minutes = ?'; $params[] = $d; }
+            elseif ($d === -1) { $where .= ' AND duration_minutes = 0'; }
             else { $where .= ' AND duration_minutes IS NULL'; }
         }
 
@@ -2376,6 +2382,7 @@ try {
         if (isset($_GET['d']) && $_GET['d'] !== '') {
             $d = (int)$_GET['d'];
             if ($d > 0) { $where .= ' AND duration_minutes = ?'; $params[] = $d; }
+            elseif ($d === -1) { $where .= ' AND duration_minutes = 0'; }
             else { $where .= ' AND duration_minutes IS NULL'; }
         }
 

@@ -9,8 +9,8 @@ import { getGameVisualUrl } from './MyScenariosView';
 import {
   NAMED_RANGES,
   distinctDurations,
+  durationKeyLabel,
   fmtElapsed,
-  formatDuration,
   groupByDuration,
   parseRange,
   rangeQuery,
@@ -231,7 +231,7 @@ export function MobileRankingsView() {
     activeDuration === null
       ? groupByDuration(scores)
       : groupByDuration(scores).filter((g) => g.duration === activeDuration);
-  const durationLabel = (d: number) => (d > 0 ? formatDuration(d) : t('goViews:durations.unspecified'));
+  const durationLabel = (d: number) => durationKeyLabel(d, t);
   const finishedCount = scores.filter((r) => r.finished).length;
   const sz = SIZES[size];
 

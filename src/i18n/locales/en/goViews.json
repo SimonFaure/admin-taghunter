@@ -36,6 +36,8 @@
     "fallbackHint": "None ticked: all your durations are offered to the player.",
     "allDurations": "All",
     "unspecified": "Unspecified duration",
+    "unlimited": "Unlimited",
+    "unlimitedHint": "Also offer a game with no time limit: no countdown, the game ends when the team has answered every enigma or taps “Finish the game”.",
     "challenge": "Challenge"
   },
   "playerLanguages": {

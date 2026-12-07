@@ -12,8 +12,8 @@ import {
   SPOT_BASE_URL,
   GO_BASE_URL,
   distinctDurations,
+  durationKeyLabel,
   fmtElapsed,
-  formatDuration,
   groupByDuration,
   playerUrl,
   rangeQuery,
@@ -151,7 +151,7 @@ export function GoSessionsView({ app = 'go' }: { app?: 'go' | 'spot' } = {}) {
     activeDuration === null
       ? groupByDuration(scores)
       : groupByDuration(scores).filter((g) => g.duration === activeDuration);
-  const durationLabel = (d: number) => (d > 0 ? formatDuration(d) : t('goViews:durations.unspecified'));
+  const durationLabel = (d: number) => durationKeyLabel(d, t);
 
   // Esc exits fullscreen QR.
   useEffect(() => {

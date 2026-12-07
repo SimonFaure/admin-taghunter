@@ -96,16 +96,45 @@ export interface ScoreRow {
 // client's current configuration, so un-ticking a duration tomorrow can never
 // hide the teams who played it today. (project_go_spot_durations)
 
-/** 0 stands for "no duration recorded" - it doubles as the `d=0` query value. */
+/**
+ * The board key of an "Illimité" run (no time limit, D-046). Stored as
+ * `duration_minutes = 0`; the key is -1 because 0 already means "no duration
+ * recorded". It is also the `d=-1` query value.
+ */
+export const UNLIMITED_DURATION_KEY = -1;
+
+/**
+ * A row's challenge key: its minutes, UNLIMITED_DURATION_KEY for an "Illimité"
+ * run, or 0 for "no duration recorded" (a run from before durations), which
+ * doubles as the `d=0` query value.
+ */
 export function durationKey(row: ScoreRow): number {
-  const d = Number(row.duration_minutes ?? 0);
-  return Number.isFinite(d) && d > 0 ? d : 0;
+  if (row.duration_minutes === null || row.duration_minutes === undefined) return 0;
+  const d = Number(row.duration_minutes);
+  if (!Number.isFinite(d)) return 0;
+  if (d === 0) return UNLIMITED_DURATION_KEY;
+  return d > 0 ? d : 0;
 }
 
-/** The distinct challenges present in a result set, ascending; 0 (unspecified) last. */
+/**
+ * The distinct challenges present in a result set: timed ones ascending, then
+ * "Illimité", then "unspecified" last.
+ */
 export function distinctDurations(rows: ScoreRow[]): number[] {
   const set = new Set(rows.map(durationKey));
-  return [...set].sort((a, b) => (a === 0 ? 1 : b === 0 ? -1 : a - b));
+  return [...set].sort((a, b) => sortRank(a) - sortRank(b) || a - b);
+}
+
+const sortRank = (k: number) => (k > 0 ? 0 : k === UNLIMITED_DURATION_KEY ? 1 : 2);
+
+/**
+ * How a challenge chip / section heading reads. `t` is the caller's i18next
+ * translator (this file is not React).
+ */
+export function durationKeyLabel(key: number, t: (k: string, o?: Record<string, unknown>) => string): string {
+  if (key > 0) return formatDuration(key);
+  if (key === UNLIMITED_DURATION_KEY) return t('goViews:durations.unlimited', { defaultValue: '∞' });
+  return t('goViews:durations.unspecified', { defaultValue: '—' });
 }
 
 /** Split rows into one ranked section per challenge, in chip order. */
