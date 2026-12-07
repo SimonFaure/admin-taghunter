@@ -12,18 +12,25 @@ interface Station {
 // Per game type: which assignment slots a pattern row carries, and how each
 // slot column is labelled. Mirrors PATTERN_SHAPES in PatternEditor.tsx.
 const PATTERN_SHAPES: Record<string, { types: string[]; labels: string[] }> = {
-  mystery:  { types: ['good_answer_station', 'wrong_answer_station'], labels: ['Good answer', 'Wrong answer'] },
-  survival: { types: ['good_answer_station', 'wrong_answer_station'], labels: ['Good answer', 'Wrong answer'] },
+  mystery:  { types: ['good_answer_station', 'wrong_answer_station'], labels: ['Bonne réponse', 'Mauvaise réponse'] },
+  survival: { types: ['good_answer_station', 'wrong_answer_station'], labels: ['Bonne réponse', 'Mauvaise réponse'] },
   tagquest: { types: ['image_1', 'image_2', 'image_3', 'image_4'],    labels: ['Image 1', 'Image 2', 'Image 3', 'Image 4'] },
-  tracks:   { types: ['station'],                                      labels: ['Station'] },
+  tracks:   { types: ['station'],                                      labels: ['Balise'] },
 };
 
 // What one pattern row represents, per game type.
 const ROW_NOUN: Record<string, string> = {
-  tagquest: 'Quest',
-  mystery: 'Enigma',
-  survival: 'Enigma',
-  tracks: 'Checkpoint',
+  tagquest: 'Quête',
+  mystery: 'Énigme',
+  survival: 'Énigme',
+  tracks: 'Point de contrôle',
+};
+
+const ROW_NOUN_PLURAL: Record<string, string> = {
+  tagquest: 'Quêtes',
+  mystery: 'Énigmes',
+  survival: 'Énigmes',
+  tracks: 'Points de contrôle',
 };
 
 interface NormalizedRow {
@@ -109,7 +116,7 @@ function StationCell({ stationId, station }: { stationId: number | null; station
       <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-mono">
         #{stationId}
       </span>
-      <span className="text-slate-700">{station ? station.station_name : 'Unknown station'}</span>
+      <span className="text-slate-700">{station ? station.station_name : 'Balise inconnue'}</span>
     </span>
   );
 }
@@ -126,7 +133,8 @@ export function PatternCorrespondence({ patternId, gameType, patternData }: Patt
   const [rows, setRows] = useState<NormalizedRow[] | null>(null); // null = loading
 
   const shape = PATTERN_SHAPES[gameType] ?? PATTERN_SHAPES.tagquest;
-  const noun = ROW_NOUN[gameType] ?? 'Item';
+  const noun = ROW_NOUN[gameType] ?? 'Élément';
+  const nounPlural = ROW_NOUN_PLURAL[gameType] ?? 'Éléments';
 
   // Columns: the game type's known slots first, then any extra slots that turn
   // up in the data (so unexpected shapes still render rather than hide info).
@@ -183,23 +191,22 @@ export function PatternCorrespondence({ patternId, gameType, patternData }: Patt
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-slate-400" />
-          <h4 className="text-sm font-semibold text-slate-700">Station correspondences</h4>
+          <h4 className="text-sm font-semibold text-slate-700">Correspondance des balises</h4>
           <HelpDot topic="patterns.assignments" />
         </div>
         {rows && rows.length > 0 && (
           <span className="text-xs text-slate-400">
-            {rows.length} {noun.toLowerCase()}
-            {rows.length === 1 ? '' : 's'}
+            {rows.length} {(rows.length <= 1 ? noun : nounPlural).toLowerCase()}
           </span>
         )}
       </div>
 
       {rows === null ? (
-        <div className="px-5 py-10 text-center text-sm text-slate-400">Loading correspondences…</div>
+        <div className="px-5 py-10 text-center text-sm text-slate-400">Chargement des correspondances…</div>
       ) : rows.length === 0 ? (
         <div className="px-5 py-10 text-center">
-          <p className="text-sm text-slate-500">No station assignments yet.</p>
-          <p className="text-xs text-slate-400 mt-1">Open this pattern in the editor to map stations.</p>
+          <p className="text-sm text-slate-500">Aucune balise attribuée pour le moment.</p>
+          <p className="text-xs text-slate-400 mt-1">Ouvrez ce modèle dans l'éditeur pour attribuer les balises.</p>
         </div>
       ) : (
         <div className="overflow-auto max-h-[60vh]">

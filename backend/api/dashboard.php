@@ -151,25 +151,25 @@ try {
                 if (strpos($log['endpoint'], 'clients') !== false) {
                     $activity['type'] = 'client';
                     $activity['icon'] = 'Users';
-                    $activity['title'] = $log['action'] === 'create' ? 'New client registered' : 'Client updated';
+                    $activity['title'] = $log['action'] === 'create' ? 'Nouveau licencié enregistré' : 'Licencié mis à jour';
                     $requestData = json_decode($log['request_data'], true);
-                    $activity['detail'] = isset($requestData['name']) ? 'Client: ' . $requestData['name'] : 'Client updated';
+                    $activity['detail'] = isset($requestData['name']) ? 'Licencié : ' . $requestData['name'] : 'Licencié mis à jour';
                 } elseif (strpos($log['endpoint'], 'scenarios') !== false) {
                     $activity['type'] = 'scenario';
                     $activity['icon'] = 'Film';
-                    $activity['title'] = $log['action'] === 'create' ? 'Scenario created' : 'Scenario updated';
+                    $activity['title'] = $log['action'] === 'create' ? 'Scénario créé' : 'Scénario mis à jour';
                     $requestData = json_decode($log['request_data'], true);
-                    $activity['detail'] = isset($requestData['title']) ? $requestData['title'] : 'Scenario activity';
+                    $activity['detail'] = isset($requestData['title']) ? $requestData['title'] : 'Activité sur un scénario';
                 } elseif (strpos($log['endpoint'], 'media') !== false) {
                     $activity['type'] = 'media';
                     $activity['icon'] = 'Image';
-                    $activity['title'] = 'Media uploaded';
-                    $activity['detail'] = 'New media file added';
+                    $activity['title'] = 'Média téléversé';
+                    $activity['detail'] = 'Nouveau fichier média ajouté';
                 } else {
                     $activity['type'] = 'api';
                     $activity['icon'] = 'Activity';
-                    $activity['title'] = 'API activity';
-                    $activity['detail'] = ucfirst($log['action']) . ' action performed';
+                    $activity['title'] = 'Activité API';
+                    $activity['detail'] = 'Action « ' . $log['action'] . ' » effectuée';
                 }
 
                 $activities[] = $activity;

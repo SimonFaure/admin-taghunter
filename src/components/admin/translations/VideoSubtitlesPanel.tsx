@@ -143,7 +143,7 @@ export default function VideoSubtitlesPanel() {
     if (!target) return;
     const vtt = toWebVtt(file.name, await file.text());
     if (vtt === null) {
-      setMessage({ type: 'error', text: `${file.name}: not a WebVTT (.vtt) or SubRip (.srt) file.` });
+      setMessage({ type: 'error', text: `${file.name} : ce n'est pas un fichier WebVTT (.vtt) ou SubRip (.srt).` });
       return;
     }
     setBusy(`${target.uniqid}:${target.lang}`);
@@ -153,7 +153,7 @@ export default function VideoSubtitlesPanel() {
       await reload();
       setMessage({
         type: 'success',
-        text: `${target.lang.toUpperCase()} subtitles saved for "${byUniqid.get(target.uniqid)?.title ?? target.uniqid}".`,
+        text: `Sous-titres ${target.lang.toUpperCase()} enregistrés pour « ${byUniqid.get(target.uniqid)?.title ?? target.uniqid} ».`,
       });
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message });
@@ -163,13 +163,13 @@ export default function VideoSubtitlesPanel() {
   };
 
   const removeCell = async (s: SubtitleScenarioRow, lang: Lang) => {
-    if (!window.confirm(`Remove the ${lang.toUpperCase()} subtitles of "${s.title}"?`)) return;
+    if (!window.confirm(`Retirer les sous-titres ${lang.toUpperCase()} de « ${s.title} » ?`)) return;
     setBusy(`${s.uniqid}:${lang}`);
     setMessage(null);
     try {
       await api.remove(s.uniqid, lang);
       await reload();
-      setMessage({ type: 'success', text: `${lang.toUpperCase()} subtitles removed from "${s.title}".` });
+      setMessage({ type: 'success', text: `Sous-titres ${lang.toUpperCase()} retirés de « ${s.title} ».` });
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message });
     } finally {
@@ -201,7 +201,7 @@ export default function VideoSubtitlesPanel() {
     try {
       const inputs = await readInputs(files);
       if (inputs.length === 0) {
-        setMessage({ type: 'error', text: 'No .vtt, .srt or .zip of subtitles found in the selection.' });
+        setMessage({ type: 'error', text: 'Aucun fichier .vtt, .srt ou .zip de sous-titres dans la sélection.' });
         return;
       }
       const refs = scenarios.map((s) => ({ uniqid: s.uniqid, title: s.title }));
@@ -222,7 +222,7 @@ export default function VideoSubtitlesPanel() {
         }),
       );
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || 'Could not read the files.' });
+      setMessage({ type: 'error', text: (e as Error).message || 'Impossible de lire les fichiers.' });
     } finally {
       setBusy(null);
       if (importRef.current) importRef.current.value = '';
@@ -249,7 +249,7 @@ export default function VideoSubtitlesPanel() {
   const applyImport = async () => {
     if (!pending) return;
     if (duplicates.size > 0) {
-      setMessage({ type: 'error', text: 'Several files target the same scenario and language - untick or reassign them first.' });
+      setMessage({ type: 'error', text: 'Plusieurs fichiers visent le même scénario et la même langue - décochez-les ou réaffectez-les d\'abord.' });
       return;
     }
     setBusy('apply');
@@ -274,15 +274,15 @@ export default function VideoSubtitlesPanel() {
     setBusy(null);
     if (failed === 0) {
       setPending(null);
-      setMessage({ type: 'success', text: `Imported ${ok} subtitle file(s).` });
+      setMessage({ type: 'success', text: `${ok} ${ok > 1 ? 'fichiers de sous-titres importés' : 'fichier de sous-titres importé'}.` });
     } else {
-      setMessage({ type: 'error', text: `Imported ${ok}, ${failed} failed - see the list.` });
+      setMessage({ type: 'error', text: `${ok} ${ok > 1 ? 'importés' : 'importé'}, ${failed} en échec - voir la liste.` });
     }
   };
 
   /* --------------------------------- render -------------------------------- */
 
-  if (loading) return <div className="p-6 text-slate-600">Loading scenarios…</div>;
+  if (loading) return <div className="p-6 text-slate-600">Chargement des scénarios…</div>;
 
   return (
     <div
@@ -303,14 +303,14 @@ export default function VideoSubtitlesPanel() {
     >
       <div className="flex items-start justify-between mb-4 gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Video subtitles</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Sous-titres vidéo</h1>
           <p className="text-sm text-slate-600 mt-1 max-w-3xl">
-            Subtitle tracks (<span className="font-mono">.vtt</span>) of each scenario&apos;s intro video, per
-            language. Highlighted empty cells are languages the scenario exists in but has no subtitles for.
-            Import accepts <span className="font-mono">.vtt</span>, <span className="font-mono">.srt</span> or a{' '}
-            <span className="font-mono">.zip</span> of them (or drop them on this page): the scenario and the
-            language are read from each file name, e.g.{' '}
-            <span className="font-mono">mission-antidote__6501beca30f54.en.vtt</span> or{' '}
+            Pistes de sous-titres (<span className="font-mono">.vtt</span>) de la vidéo d&apos;intro de chaque scénario, par
+            langue. Les cellules vides en surbrillance sont des langues dans lesquelles le scénario existe mais sans sous-titres.
+            L&apos;import accepte des fichiers <span className="font-mono">.vtt</span>, <span className="font-mono">.srt</span> ou un{' '}
+            <span className="font-mono">.zip</span> de ces fichiers (ou déposez-les sur cette page) : le scénario et la
+            langue sont lus dans le nom de chaque fichier, ex.{' '}
+            <span className="font-mono">mission-antidote__6501beca30f54.en.vtt</span> ou{' '}
             <span className="font-mono">Mission Antidote - anglais.srt</span>.
           </p>
         </div>
@@ -320,10 +320,10 @@ export default function VideoSubtitlesPanel() {
             onClick={() => void handleExport()}
             disabled={busy !== null || totals.tracks === 0}
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm disabled:opacity-50 inline-flex items-center gap-1.5"
-            title={query.trim() ? 'Tracks of the scenarios listed below' : 'Every subtitle track'}
+            title={query.trim() ? 'Pistes des scénarios listés ci-dessous' : 'Toutes les pistes de sous-titres'}
           >
             {busy === 'export' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            Export ZIP ({totals.tracks})
+            Exporter ZIP ({totals.tracks})
           </button>
           <button
             type="button"
@@ -332,7 +332,7 @@ export default function VideoSubtitlesPanel() {
             className="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 text-sm inline-flex items-center gap-1.5"
           >
             {busy === 'import' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            Import subtitles
+            Importer des sous-titres
           </button>
           <input
             ref={importRef}
@@ -366,21 +366,21 @@ export default function VideoSubtitlesPanel() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search scenarios…"
+            placeholder="Rechercher des scénarios…"
             className="pl-8 pr-3 py-2 border border-slate-300 rounded-md text-sm w-64"
           />
         </div>
         <label className="text-sm text-slate-600 inline-flex items-center gap-1.5">
           <input type="checkbox" checked={videoOnly} onChange={(e) => setVideoOnly(e.target.checked)} />
-          only scenarios with a video
+          uniquement les scénarios avec une vidéo
         </label>
         <label className="text-sm text-slate-600 inline-flex items-center gap-1.5">
           <input type="checkbox" checked={showAllLangs} onChange={(e) => setShowAllLangs(e.target.checked)} />
-          show all {SUPPORTED_LANGS.length} languages
+          afficher les {SUPPORTED_LANGS.length} langues
         </label>
         <span className="text-sm text-slate-500">
-          {visible.length} scenario(s) · {totals.tracks} track(s)
-          {totals.missing > 0 && <span className="text-amber-700"> · {totals.missing} expected track(s) missing</span>}
+          {visible.length} {visible.length > 1 ? 'scénarios' : 'scénario'} · {totals.tracks} {totals.tracks > 1 ? 'pistes' : 'piste'}
+          {totals.missing > 0 && <span className="text-amber-700"> · {totals.missing} {totals.missing > 1 ? 'pistes attendues manquantes' : 'piste attendue manquante'}</span>}
         </span>
       </div>
 
@@ -400,20 +400,20 @@ export default function VideoSubtitlesPanel() {
 
       {pending && (
         <div className="mb-4 p-4 rounded-md border border-amber-300 bg-amber-50">
-          <div className="font-medium text-amber-900 mb-1">Import preview</div>
+          <div className="font-medium text-amber-900 mb-1">Aperçu de l&apos;import</div>
           <div className="text-sm text-amber-900 mb-2">
-            {pending.length} file(s) · {readyCount} ready. Check the scenario and language of each file; change
-            them where the name was not enough.
+            {pending.length} {pending.length > 1 ? 'fichiers' : 'fichier'} · {readyCount} {readyCount > 1 ? 'prêts' : 'prêt'}. Vérifiez le scénario et la langue de chaque fichier ; corrigez-les
+            quand le nom ne suffisait pas.
           </div>
           <div className="overflow-x-auto max-h-96 overflow-y-auto bg-white border border-amber-200 rounded">
             <table className="min-w-full text-sm">
               <thead className="bg-amber-100/60 sticky top-0">
                 <tr>
                   <th className="px-2 py-1.5" />
-                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">file</th>
-                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">scenario</th>
-                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">language</th>
-                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">result</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">fichier</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">scénario</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">langue</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-slate-700">résultat</th>
                 </tr>
               </thead>
               <tbody>
@@ -434,7 +434,7 @@ export default function VideoSubtitlesPanel() {
                       <td className="px-2 py-1.5 font-mono text-xs break-all max-w-[18rem]">
                         {p.name}
                         {p.vtt === null && (
-                          <div className="text-red-600 font-sans">not a valid .vtt / .srt file</div>
+                          <div className="text-red-600 font-sans">fichier .vtt / .srt invalide</div>
                         )}
                       </td>
                       <td className="px-2 py-1.5">
@@ -452,23 +452,23 @@ export default function VideoSubtitlesPanel() {
                             p.uniqid ? 'border-slate-300' : 'border-red-400 bg-red-50'
                           }`}
                         >
-                          <option value="">— not recognised —</option>
+                          <option value="">— non reconnu —</option>
                           {scenarios.map((s) => (
                             <option key={s.uniqid} value={s.uniqid}>
                               {displayGameType(s.game_type)} · {s.title}
-                              {s.video ? '' : ' (no video)'}
+                              {s.video ? '' : ' (sans vidéo)'}
                             </option>
                           ))}
                         </select>
                         <div className="text-[10px] text-slate-500 mt-0.5">
                           {p.scenarioBy === 'uniqid'
-                            ? 'matched by id'
+                            ? 'reconnu par id'
                             : p.scenarioBy === 'title'
-                              ? 'matched by title'
+                              ? 'reconnu par titre'
                               : p.scenarioBy === 'manual'
-                                ? 'set by hand'
+                                ? 'choisi à la main'
                                 : ''}
-                          {sc && !sc.video && <span className="text-amber-700"> · this scenario has no video</span>}
+                          {sc && !sc.video && <span className="text-amber-700"> · ce scénario n&apos;a pas de vidéo</span>}
                         </div>
                       </td>
                       <td className="px-2 py-1.5">
@@ -495,27 +495,27 @@ export default function VideoSubtitlesPanel() {
                         </select>
                         <div className="text-[10px] text-slate-500 mt-0.5">
                           {p.langBy === 'name'
-                            ? 'from the file name'
+                            ? 'd\'après le nom du fichier'
                             : p.langBy === 'header'
-                              ? 'from the file header'
+                              ? 'd\'après l\'en-tête du fichier'
                               : p.langBy === 'manual'
-                                ? 'set by hand'
+                                ? 'choisie à la main'
                                 : ''}
                         </div>
                       </td>
                       <td className="px-2 py-1.5 text-xs whitespace-nowrap">
                         {p.result === 'ok' ? (
-                          <span className="text-green-700">saved</span>
+                          <span className="text-green-700">enregistré</span>
                         ) : p.result ? (
                           <span className="text-red-600 whitespace-normal">{p.result}</span>
                         ) : dup ? (
-                          <span className="text-red-600">same scenario + language twice</span>
+                          <span className="text-red-600">même scénario + langue en double</span>
                         ) : ready(p) ? (
                           <span className={replaces ? 'text-orange-700' : 'text-slate-600'}>
-                            {replaces ? 'will replace' : 'will add'}
+                            {replaces ? 'remplacera' : 'ajoutera'}
                           </span>
                         ) : (
-                          <span className="text-slate-400">skipped</span>
+                          <span className="text-slate-400">ignoré</span>
                         )}
                       </td>
                     </tr>
@@ -532,7 +532,7 @@ export default function VideoSubtitlesPanel() {
               className="px-3 py-1.5 bg-amber-600 text-white rounded-md text-sm hover:bg-amber-700 disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               {busy === 'apply' && <Loader2 className="w-4 h-4 animate-spin" />}
-              Import {readyCount} file(s)
+              Importer {readyCount} {readyCount > 1 ? 'fichiers' : 'fichier'}
             </button>
             <button
               type="button"
@@ -540,7 +540,7 @@ export default function VideoSubtitlesPanel() {
               disabled={busy === 'apply'}
               className="px-3 py-1.5 border border-amber-300 rounded-md text-sm hover:bg-amber-100 disabled:opacity-50"
             >
-              Cancel
+              Annuler
             </button>
           </div>
         </div>
@@ -548,7 +548,7 @@ export default function VideoSubtitlesPanel() {
 
       {visible.length === 0 ? (
         <div className="text-slate-500 text-sm border border-dashed border-slate-300 rounded p-8 text-center">
-          {videoOnly ? 'No scenario with an intro video matches.' : 'No scenario matches.'}
+          {videoOnly ? "Aucun scénario avec vidéo d'intro ne correspond." : 'Aucun scénario ne correspond.'}
         </div>
       ) : (
         <div className="overflow-x-auto border border-slate-200 rounded">
@@ -556,7 +556,7 @@ export default function VideoSubtitlesPanel() {
             <thead className="bg-slate-50">
               <tr>
                 <th className="px-3 py-2 text-left font-medium text-slate-700 sticky left-0 bg-slate-50 min-w-[18rem]">
-                  scenario
+                  scénario
                 </th>
                 {langs.map((l) => (
                   <th key={l} className="px-2 py-2 text-center font-medium text-slate-700 uppercase" title={LANGUAGES[l].nativeName}>
@@ -577,9 +577,9 @@ export default function VideoSubtitlesPanel() {
                         <span className="font-mono">{s.uniqid}</span>
                         <span className="uppercase">source {s.default_language}</span>
                         {!s.video ? (
-                          <span className="text-amber-700">no video</span>
+                          <span className="text-amber-700">sans vidéo</span>
                         ) : !s.video_exists ? (
-                          <span className="text-red-600">video file missing</span>
+                          <span className="text-red-600">fichier vidéo manquant</span>
                         ) : null}
                       </div>
                     </td>
@@ -594,7 +594,7 @@ export default function VideoSubtitlesPanel() {
                               className={`inline-flex items-center gap-0.5 rounded border px-1 py-0.5 ${
                                 track.exists ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
                               }`}
-                              title={`${track.file}${track.exists ? ` · ${Math.max(1, Math.round(track.size / 1024))} KB` : ' · FILE MISSING'}`}
+                              title={`${track.file}${track.exists ? ` · ${Math.max(1, Math.round(track.size / 1024))} Ko` : ' · FICHIER MANQUANT'}`}
                             >
                               {cellBusy ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
@@ -606,7 +606,7 @@ export default function VideoSubtitlesPanel() {
                                   target="_blank"
                                   rel="noreferrer"
                                   className="p-0.5 text-green-700 hover:text-green-900"
-                                  title="Open the .vtt"
+                                  title="Ouvrir le .vtt"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </a>
@@ -616,7 +616,7 @@ export default function VideoSubtitlesPanel() {
                                 onClick={() => pickFor(s.uniqid, l)}
                                 disabled={busy !== null}
                                 className="p-0.5 text-slate-500 hover:text-blue-700 disabled:opacity-40"
-                                title="Replace"
+                                title="Remplacer"
                               >
                                 <Upload className="w-3.5 h-3.5" />
                               </button>
@@ -625,7 +625,7 @@ export default function VideoSubtitlesPanel() {
                                 onClick={() => void removeCell(s, l)}
                                 disabled={busy !== null}
                                 className="p-0.5 text-slate-500 hover:text-red-600 disabled:opacity-40"
-                                title="Remove"
+                                title="Retirer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -646,8 +646,8 @@ export default function VideoSubtitlesPanel() {
                             }`}
                             title={
                               wanted
-                                ? `Missing: the scenario exists in ${l.toUpperCase()}. Upload subtitles`
-                                : 'Upload subtitles'
+                                ? `Manquant : le scénario existe en ${l.toUpperCase()}. Téléverser des sous-titres`
+                                : 'Téléverser des sous-titres'
                             }
                           >
                             {cellBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
@@ -664,10 +664,11 @@ export default function VideoSubtitlesPanel() {
       )}
 
       <p className="text-xs text-slate-400 mt-3">
-        Each change is saved immediately into the scenario (the same slot as the subtitles card in the scenario
-        editor), bumps its version and re-hashes it, so devices pick the track up on their next sync. Reload any
-        scenario editor left open on a scenario you changed here before saving it, or its save will drop the track.
-        Export file names follow <span className="font-mono">{slugify('Scenario title')}__&lt;id&gt;.&lt;lang&gt;.vtt</span>.
+        Chaque modification est enregistrée immédiatement dans le scénario (au même emplacement que la carte Sous-titres de
+        l&apos;éditeur de scénario), incrémente sa version et recalcule son hash : les appareils récupèrent la piste à leur prochaine
+        synchronisation. Rechargez tout éditeur de scénario resté ouvert sur un scénario modifié ici avant de l&apos;enregistrer, sinon
+        son enregistrement supprimera la piste. Les noms des fichiers exportés suivent le format{' '}
+        <span className="font-mono">{slugify('Titre du scénario')}__&lt;id&gt;.&lt;lang&gt;.vtt</span>.
       </p>
     </div>
   );

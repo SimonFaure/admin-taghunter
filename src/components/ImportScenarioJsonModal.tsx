@@ -65,7 +65,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
         setClients((body?.data as Client[]) || []);
         setClientsLoaded(true);
       } catch {
-        if (!cancelled) setFailure({ error: 'Failed to load licensees' });
+        if (!cancelled) setFailure({ error: 'Impossible de charger les licenciés' });
       } finally {
         if (!cancelled) setClientsLoading(false);
       }
@@ -79,11 +79,11 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
     setFailure(null);
     const ext = f.name.split('.').pop()?.toLowerCase();
     if (ext !== 'json' && ext !== 'zip') {
-      setFailure({ error: 'Only .json or .zip files are accepted' });
+      setFailure({ error: 'Seuls les fichiers .json ou .zip sont acceptés' });
       return;
     }
     if (f.size > MAX_BYTES) {
-      setFailure({ error: 'File exceeds 200 MB' });
+      setFailure({ error: 'Le fichier dépasse 200 Mo' });
       return;
     }
     setFile(f);
@@ -136,8 +136,8 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
               <FileJson className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Import scenario (JSON)</h2>
-              <p className="text-xs text-slate-500">Admin-only. One Clash scenario, created as a draft.</p>
+              <h2 className="text-lg font-semibold text-slate-900">Importer un scénario (JSON)</h2>
+              <p className="text-xs text-slate-500">Réservé aux administrateurs. Un scénario Clash, créé en brouillon.</p>
             </div>
           </div>
           <button
@@ -153,7 +153,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
           {submitting && (
             <div className="flex flex-col items-center justify-center py-16">
               <Loader2 className="w-12 h-12 text-slate-700 animate-spin mb-4" />
-              <p className="font-semibold text-slate-900">Importing…</p>
+              <p className="font-semibold text-slate-900">Import en cours…</p>
             </div>
           )}
 
@@ -195,19 +195,19 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                   <div>
                     <p className="font-semibold text-slate-900 break-all mb-1">{file.name}</p>
                     <p className="text-sm text-slate-500">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB · Click to change
+                      {(file.size / 1024 / 1024).toFixed(2)} Mo · Cliquez pour changer
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <p className="font-semibold text-slate-700 mb-1">Drop scenario.json or a ZIP here</p>
-                    <p className="text-sm text-slate-400">or click to browse · max 200 MB</p>
+                    <p className="font-semibold text-slate-700 mb-1">Déposez scenario.json ou un ZIP ici</p>
+                    <p className="text-sm text-slate-400">ou cliquez pour parcourir · 200 Mo max</p>
                   </div>
                 )}
               </div>
 
               <div className="mt-5">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Ownership</p>
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Propriétaire</p>
                 <div className="space-y-2">
                   <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
                     <input
@@ -219,8 +219,8 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                       className="mt-0.5"
                     />
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Import as product library</p>
-                      <p className="text-xs text-slate-500">Taghunter product scenario with no licensee owner.</p>
+                      <p className="text-sm font-medium text-slate-900">Importer dans la bibliothèque produit</p>
+                      <p className="text-xs text-slate-500">Scénario produit Taghunter, sans licencié propriétaire.</p>
                     </div>
                   </label>
                   <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
@@ -233,8 +233,8 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                       className="mt-0.5"
                     />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-900">Assign to licensee</p>
-                      <p className="text-xs text-slate-500 mb-2">Stored as that licensee's custom scenario.</p>
+                      <p className="text-sm font-medium text-slate-900">Attribuer à un licencié</p>
+                      <p className="text-xs text-slate-500 mb-2">Enregistré comme scénario personnalisé de ce licencié.</p>
                       {ownership === 'client' && (
                         <select
                           value={clientId ?? ''}
@@ -242,7 +242,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                           disabled={clientsLoading}
                           className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
                         >
-                          <option value="">{clientsLoading ? 'Loading licensees…' : 'Select a licensee…'}</option>
+                          <option value="">{clientsLoading ? 'Chargement des licenciés…' : 'Choisir un licencié…'}</option>
                           {clients.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.name || c.email} ({c.email})
@@ -257,10 +257,10 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
 
               <div className="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                 <p>
-                  <strong>Format:</strong> <code>scenario.json</code> alone, or a ZIP with <code>scenario.json</code> + <code>media/*</code> (images, sounds, fonts).
+                  <strong>Format :</strong> <code>scenario.json</code> seul, ou un ZIP avec <code>scenario.json</code> + <code>media/*</code> (images, sons, polices).
                 </p>
-                <p><strong>Game types:</strong> Clash.</p>
-                <p><strong>Media:</strong> files referenced but not in the upload are left empty - upload them in the editor.</p>
+                <p><strong>Types de jeu :</strong> Clash.</p>
+                <p><strong>Médias :</strong> les fichiers référencés mais absents de l'envoi restent vides - téléversez-les dans l'éditeur.</p>
               </div>
             </>
           )}
@@ -272,7 +272,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-slate-900 truncate">{result.scenario.title}</p>
                   <p className="text-xs text-slate-500">
-                    Created as draft · {result.scenario.game_type} · {result.media_count} media
+                    Créé en brouillon · {result.scenario.game_type} · {result.media_count} {result.media_count > 1 ? 'médias' : 'média'}
                   </p>
                 </div>
               </div>
@@ -280,7 +280,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                 <div className="border border-amber-200 bg-amber-50 rounded-xl">
                   <div className="flex items-center gap-2 px-4 py-2 border-b border-amber-200">
                     <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <p className="text-sm font-semibold text-slate-800">{result.warnings.length} warning(s)</p>
+                    <p className="text-sm font-semibold text-slate-800">{result.warnings.length} {result.warnings.length > 1 ? 'avertissements' : 'avertissement'}</p>
                   </div>
                   <ul className="px-4 py-2 text-xs text-slate-700 space-y-1 list-disc ml-4 break-words">
                     {result.warnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -299,7 +299,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                   onClick={onClose}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-white"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleImport}
@@ -307,7 +307,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                   className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Upload className="w-4 h-4" />
-                  Import
+                  Importer
                 </button>
               </>
             ) : (
@@ -316,7 +316,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                   onClick={onSuccess}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-white"
                 >
-                  Done
+                  Terminé
                 </button>
                 <button
                   onClick={() => {
@@ -326,7 +326,7 @@ export function ImportScenarioJsonModal({ open, onClose, onSuccess }: ImportScen
                   className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700"
                 >
                   <Pencil className="w-4 h-4" />
-                  Open in editor
+                  Ouvrir dans l'éditeur
                 </button>
               </>
             )}

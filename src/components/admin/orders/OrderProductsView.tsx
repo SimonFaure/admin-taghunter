@@ -21,7 +21,7 @@ const emptyI18n = (): I18nText => ({ fr: null, en: null, es: null });
 /** "12,00 €", or "4,00 € – 7,00 €" across variants; "-" when nothing is priced. */
 function priceRange(p: OrderProduct, f: 'sale_price_cents' | 'rent_price_cents_per_day') {
   const prices = (p.variants.length ? p.variants.map((v) => v[f]) : [p[f]]).filter((x): x is number => x != null);
-  if (!prices.length) return <span className="text-rose-500">no price</span>;
+  if (!prices.length) return <span className="text-rose-500">pas de prix</span>;
   const lo = Math.min(...prices);
   const hi = Math.max(...prices);
   return lo === hi ? formatMoney(lo, 'fr') : `${formatMoney(lo, 'fr')} – ${formatMoney(hi, 'fr')}`;
@@ -53,8 +53,8 @@ export function OrderProductsView() {
       setError(null);
     } catch (e) {
       setError(e instanceof OrdersApiError && e.message === 'orders_unavailable'
-        ? 'Orders tables are missing: run backend/database/add_orders_equipment.sql.'
-        : 'Could not load products.');
+        ? 'Tables des commandes absentes : exécutez backend/database/add_orders_equipment.sql.'
+        : 'Impossible de charger les produits.');
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export function OrderProductsView() {
   };
 
   const remove = async (p: OrderProduct) => {
-    if (!window.confirm(`Delete "${pickText(p.name_i18n, 'fr')}"? Past requests keep their copy of the name and price.`)) return;
+    if (!window.confirm(`Supprimer « ${pickText(p.name_i18n, 'fr')} » ? Les demandes passées conservent leur copie du nom et du prix.`)) return;
     await ordersApi.productDelete(p.id);
     setProducts((list) => list.filter((x) => x.id !== p.id));
   };
@@ -94,42 +94,42 @@ export function OrderProductsView() {
       <div className="bg-white rounded-xl border border-slate-200">
         <div className="flex items-center justify-between p-4 border-b border-slate-200">
           <div>
-            <h3 className="font-semibold text-slate-900">Products</h3>
-            <p className="text-xs text-slate-500">Prices are in EUR excl. VAT. A licensee sees a product if one of its ticked apps is enabled for them (none ticked = everyone).</p>
+            <h3 className="font-semibold text-slate-900">Produits</h3>
+            <p className="text-xs text-slate-500">Prix en EUR HT. Un licencié voit un produit si l&apos;une de ses applis cochées est activée pour lui (aucune cochée = tout le monde).</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setAccessOpen(true)}
-              title="Choose which licensees can order"
+              title="Choisir les licenciés autorisés à commander"
               className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50"
             >
-              <Users className="w-4 h-4" />Licensee access
+              <Users className="w-4 h-4" />Accès licenciés
               {access && (
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${access.all ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                  {access.all ? 'All' : `${access.client_ids.length} only`}
+                  {access.all ? 'Tous' : `${access.client_ids.length} seulement`}
                 </span>
               )}
             </button>
             <button type="button" onClick={() => setEditing('new')} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-900 text-white text-sm">
-              <Plus className="w-4 h-4" />New product
+              <Plus className="w-4 h-4" />Nouveau produit
             </button>
           </div>
         </div>
         {sorted.length === 0 ? (
-          <p className="p-8 text-center text-slate-500 text-sm">No products yet.</p>
+          <p className="p-8 text-center text-slate-500 text-sm">Aucun produit pour le moment.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-slate-500 text-left">
                 <tr>
                   <th className="px-4 py-2 font-medium" />
-                  <th className="px-4 py-2 font-medium">Name</th>
-                  <th className="px-4 py-2 font-medium">Category</th>
-                  <th className="px-4 py-2 font-medium text-right">Sale</th>
-                  <th className="px-4 py-2 font-medium text-right">Rent / day</th>
-                  <th className="px-4 py-2 font-medium">Apps</th>
-                  <th className="px-4 py-2 font-medium text-right">Order</th>
+                  <th className="px-4 py-2 font-medium">Nom</th>
+                  <th className="px-4 py-2 font-medium">Catégorie</th>
+                  <th className="px-4 py-2 font-medium text-right">Vente</th>
+                  <th className="px-4 py-2 font-medium text-right">Location / jour</th>
+                  <th className="px-4 py-2 font-medium">Applis</th>
+                  <th className="px-4 py-2 font-medium text-right">Ordre</th>
                   <th className="px-4 py-2 font-medium" />
                 </tr>
               </thead>
@@ -146,15 +146,15 @@ export function OrderProductsView() {
                       {p.sku && <span className="block text-xs text-slate-400">{p.sku}</span>}
                       <span className="block text-xs text-slate-400">
                         {LANGS.filter((l) => p.name_i18n[l]).map((l) => l.toUpperCase()).join(' · ')}
-                        {p.variants.length > 0 && ` · ${p.variants.length} variants`}
-                        {p.scenario_choice && ` · asks for the scenario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} only)` : ''}`}
+                        {p.variants.length > 0 && ` · ${p.variants.length} ${p.variants.length > 1 ? 'variantes' : 'variante'}`}
+                        {p.scenario_choice && ` · demande le scénario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} uniquement)` : ''}`}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
                     <td className="px-4 py-2 text-right">{p.sale_enabled ? priceRange(p, 'sale_price_cents') : <span className="text-slate-300">-</span>}</td>
                     <td className="px-4 py-2 text-right">{p.rent_enabled ? priceRange(p, 'rent_price_cents_per_day') : <span className="text-slate-300">-</span>}</td>
                     <td className="px-4 py-2">
-                      {p.apps.length === 0 ? <span className="text-xs text-slate-500">All</span> : (
+                      {p.apps.length === 0 ? <span className="text-xs text-slate-500">Toutes</span> : (
                         <div className="flex flex-wrap gap-1">
                           {p.apps.map((a) => <span key={a} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">{APPS.find((x) => x.id === a)?.label}</span>)}
                         </div>
@@ -163,11 +163,11 @@ export function OrderProductsView() {
                     <td className="px-4 py-2 text-right text-slate-600">{p.sort_order}</td>
                     <td className="px-4 py-2">
                       <div className="flex items-center justify-end gap-2 text-slate-500">
-                        <button type="button" title={p.visible ? 'Visible - click to hide' : 'Hidden - click to show'} onClick={() => void toggleVisible(p)} className="hover:text-slate-900">
+                        <button type="button" title={p.visible ? 'Visible - cliquez pour masquer' : 'Masqué - cliquez pour afficher'} onClick={() => void toggleVisible(p)} className="hover:text-slate-900">
                           {p.visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                         </button>
-                        <button type="button" title="Edit" onClick={() => setEditing(p)} className="hover:text-slate-900"><Pencil className="w-4 h-4" /></button>
-                        <button type="button" title="Delete" onClick={() => void remove(p)} className="hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
+                        <button type="button" title="Modifier" onClick={() => setEditing(p)} className="hover:text-slate-900"><Pencil className="w-4 h-4" /></button>
+                        <button type="button" title="Supprimer" onClick={() => void remove(p)} className="hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>
@@ -260,7 +260,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
     try {
       editVariant(key, { image: await ordersApi.productUpload(files[0]) });
     } catch (e) {
-      setErr(e instanceof OrdersApiError ? `Upload failed: ${e.message}` : 'Upload failed.');
+      setErr(e instanceof OrdersApiError ? `Échec du téléversement : ${e.message}` : 'Échec du téléversement.');
     } finally {
       setUploading(false);
     }
@@ -282,7 +282,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         setImages((list) => [...list, r]);
       }
     } catch (e) {
-      setErr(e instanceof OrdersApiError ? `Upload failed: ${e.message}` : 'Upload failed.');
+      setErr(e instanceof OrdersApiError ? `Échec du téléversement : ${e.message}` : 'Échec du téléversement.');
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -301,19 +301,19 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
     setErr(null);
     const sp = parseEuros(salePrice);
     const rp = parseEuros(rentPrice);
-    if (!name.fr?.trim()) return setErr('The French name is required.');
-    if (!saleEnabled && !rentEnabled) return setErr('Enable "For sale" and/or "For rent".');
+    if (!name.fr?.trim()) return setErr('Le nom en français est obligatoire.');
+    if (!saleEnabled && !rentEnabled) return setErr('Activez « En vente » et/ou « En location ».');
     const vars = variants.map((v, i) => ({
       id: v.id, label_i18n: v.label, sku: v.sku.trim() || null, image: v.image, sort_order: i,
       sale_price_cents: parseEuros(v.sale), rent_price_cents_per_day: parseEuros(v.rent),
     }));
     if (vars.length) {
-      if (vars.some((v) => !v.label_i18n.fr?.trim())) return setErr('Each variant needs a French label.');
-      if (saleEnabled && !vars.some((v) => v.sale_price_cents != null)) return setErr('Give at least one variant a sale price.');
-      if (rentEnabled && !vars.some((v) => v.rent_price_cents_per_day != null)) return setErr('Give at least one variant a rental price.');
+      if (vars.some((v) => !v.label_i18n.fr?.trim())) return setErr('Chaque variante doit avoir un libellé en français.');
+      if (saleEnabled && !vars.some((v) => v.sale_price_cents != null)) return setErr('Indiquez un prix de vente pour au moins une variante.');
+      if (rentEnabled && !vars.some((v) => v.rent_price_cents_per_day != null)) return setErr('Indiquez un prix de location pour au moins une variante.');
     } else {
-      if (saleEnabled && sp == null) return setErr('Enter a sale price.');
-      if (rentEnabled && rp == null) return setErr('Enter a rental price per day.');
+      if (saleEnabled && sp == null) return setErr('Saisissez un prix de vente.');
+      if (rentEnabled && rp == null) return setErr('Saisissez un prix de location par jour.');
     }
     setSaving(true);
     try {
@@ -327,7 +327,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
       });
       onSaved(saved);
     } catch (e) {
-      setErr(e instanceof OrdersApiError ? `Save failed: ${e.message} ${Object.entries(e.errors).map(([k, v]) => `${k}: ${v}`).join(', ')}` : 'Save failed.');
+      setErr(e instanceof OrdersApiError ? `Échec de l'enregistrement : ${e.message} ${Object.entries(e.errors).map(([k, v]) => `${k}: ${v}`).join(', ')}` : "Échec de l'enregistrement.");
     } finally {
       setSaving(false);
     }
@@ -342,7 +342,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         </div>
       ) : (
         <textarea value={value[lang] ?? ''} onChange={(e) => setI18n(setter)(e.target.value)} rows={5} maxLength={8000}
-          placeholder={lang !== 'fr' && value.fr ? 'Empty = French text is shown' : 'Markdown: **bold**, - list, [link](https://…)'} className={`mt-1 ${inputCls} font-mono`} />
+          placeholder={lang !== 'fr' && value.fr ? 'Vide = le texte français est affiché' : 'Markdown : **gras**, - liste, [lien](https://…)'} className={`mt-1 ${inputCls} font-mono`} />
       )}
     </label>
   );
@@ -351,30 +351,30 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-xl max-w-4xl w-full max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-slate-200">
-          <h3 className="text-lg font-semibold text-slate-900">{product ? 'Edit product' : 'New product'}</h3>
+          <h3 className="text-lg font-semibold text-slate-900">{product ? 'Modifier le produit' : 'Nouveau produit'}</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-6 overflow-y-auto">
           <div className="grid md:grid-cols-4 gap-3">
-            <label className="text-sm text-slate-700">SKU / reference
+            <label className="text-sm text-slate-700">SKU / référence
               <input value={sku} onChange={(e) => setSku(e.target.value)} maxLength={60} className={`mt-1 ${inputCls}`} />
             </label>
-            <label className="text-sm text-slate-700">Category
+            <label className="text-sm text-slate-700">Catégorie
               <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`mt-1 ${inputCls}`}>
-                <option value="">- None -</option>
+                <option value="">- Aucune -</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{pickText(c.name_i18n, 'fr')}</option>)}
               </select>
             </label>
-            <label className="text-sm text-slate-700">Order (lower first)
+            <label className="text-sm text-slate-700">Ordre (plus petit en premier)
               <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={`mt-1 ${inputCls}`} />
             </label>
             <label className="text-sm text-slate-700 flex items-center gap-2 md:mt-6">
-              <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />Visible to licensees
+              <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />Visible par les licenciés
             </label>
           </div>
 
           <div>
-            <p className="text-sm font-medium text-slate-700 mb-2">Restrict to apps <span className="font-normal text-slate-500">(none ticked = every licensee)</span></p>
+            <p className="text-sm font-medium text-slate-700 mb-2">Restreindre aux applis <span className="font-normal text-slate-500">(aucune cochée = tous les licenciés)</span></p>
             <div className="flex gap-4">
               {APPS.map((a) => (
                 <label key={a.id} className="text-sm text-slate-700 flex items-center gap-2">
@@ -389,16 +389,16 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
             <label className="flex items-start gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={scenarioChoice} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
               <span>
-                <span className="font-medium">Ask for the scenario</span> <span className="text-slate-500">(sale and rental)</span>
+                <span className="font-medium">Demander le scénario</span> <span className="text-slate-500">(vente et location)</span>
                 <span className="block text-xs text-slate-500">
-                  The licensee must say which scenario(s) the item is for: from their own list, or typed in. For PVC cards, booklets, socks, game plates…
+                  Le licencié doit indiquer pour quel(s) scénario(s) est l&apos;article : depuis sa propre liste, ou en saisie libre. Pour les cartes PVC, livrets, chaussettes, plaques de jeu…
                 </span>
               </span>
             </label>
             {scenarioChoice && (
               <div className="mt-3 ml-6">
                 <p className="text-sm font-medium text-slate-700 mb-2">
-                  Only scenarios of these game types <span className="font-normal text-slate-500">(none ticked = every type)</span>
+                  Uniquement les scénarios de ces types de jeu <span className="font-normal text-slate-500">(aucun coché = tous les types)</span>
                 </p>
                 <div className="flex flex-wrap gap-4">
                   {gameTypes.map((g) => (
@@ -417,10 +417,10 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <LangTabs value={lang} onChange={setLang} filled={(l) => !!name[l]} />
               <label className="text-xs text-slate-600 flex items-center gap-1">
-                <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />Preview descriptions
+                <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />Aperçu des descriptions
               </label>
             </div>
-            <label className="block text-sm text-slate-700">Name ({lang.toUpperCase()}){lang === 'fr' ? ' *' : ''}
+            <label className="block text-sm text-slate-700">Nom ({lang.toUpperCase()}){lang === 'fr' ? ' *' : ''}
               <input value={name[lang] ?? ''} onChange={(e) => setI18n(setName)(e.target.value)} maxLength={190}
                 placeholder={lang !== 'fr' && name.fr ? name.fr : ''} className={`mt-1 ${inputCls}`} />
             </label>
@@ -430,52 +430,52 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
             <div className={`rounded-lg border p-4 space-y-3 ${saleEnabled ? 'border-slate-300' : 'border-slate-200 bg-slate-50'}`}>
               <label className="flex items-center gap-2 font-medium text-slate-900">
                 <input type="checkbox" checked={saleEnabled} onChange={(e) => setSaleEnabled(e.target.checked)} />
-                For sale <span className="text-xs font-normal text-slate-500">(Matériel supplémentaire & back up)</span>
+                En vente <span className="text-xs font-normal text-slate-500">(Matériel supplémentaire & back up)</span>
               </label>
               {variants.length ? (
-                <p className="text-xs text-slate-500">Sale prices are set per variant below.</p>
+                <p className="text-xs text-slate-500">Les prix de vente sont définis par variante ci-dessous.</p>
               ) : (
-                <label className="block text-sm text-slate-700">Price excl. VAT (€)
+                <label className="block text-sm text-slate-700">Prix HT (€)
                   <input value={salePrice} onChange={(e) => setSalePrice(e.target.value)} inputMode="decimal" disabled={!saleEnabled} className={`mt-1 ${inputCls}`} />
                 </label>
               )}
-              {descBox('Sale description', saleDesc, setSaleDesc)}
+              {descBox('Description vente', saleDesc, setSaleDesc)}
             </div>
             <div className={`rounded-lg border p-4 space-y-3 ${rentEnabled ? 'border-slate-300' : 'border-slate-200 bg-slate-50'}`}>
               <label className="flex items-center gap-2 font-medium text-slate-900">
                 <input type="checkbox" checked={rentEnabled} onChange={(e) => setRentEnabled(e.target.checked)} />
-                For rent <span className="text-xs font-normal text-slate-500">(Location de matériel)</span>
+                En location <span className="text-xs font-normal text-slate-500">(Location de matériel)</span>
               </label>
               {variants.length ? (
-                <p className="text-xs text-slate-500">Rental prices are set per variant below.</p>
+                <p className="text-xs text-slate-500">Les prix de location sont définis par variante ci-dessous.</p>
               ) : (
-                <label className="block text-sm text-slate-700">Price per day excl. VAT (€)
+                <label className="block text-sm text-slate-700">Prix par jour HT (€)
                   <input value={rentPrice} onChange={(e) => setRentPrice(e.target.value)} inputMode="decimal" disabled={!rentEnabled} className={`mt-1 ${inputCls}`} />
                 </label>
               )}
-              {descBox('Rental description', rentDesc, setRentDesc)}
+              {descBox('Description location', rentDesc, setRentDesc)}
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">
               <div>
-                <p className="text-sm font-medium text-slate-700">Variants <span className="font-normal text-slate-500">(optional, e.g. 100 / 250 livrets, sans / avec balise)</span></p>
-                <p className="text-xs text-slate-500">Blank price = that variant isn't offered for sale / for rent. Labels follow the language tab above ({lang.toUpperCase()}).</p>
+                <p className="text-sm font-medium text-slate-700">Variantes <span className="font-normal text-slate-500">(facultatif, ex. 100 / 250 livrets, sans / avec balise)</span></p>
+                <p className="text-xs text-slate-500">Prix vide = cette variante n&apos;est pas proposée à la vente / à la location. Les libellés suivent l&apos;onglet de langue ci-dessus ({lang.toUpperCase()}).</p>
               </div>
               <button type="button" onClick={() => setVariants((list) => [...list, { key: `n${Date.now()}`, label: emptyI18n(), sku: '', sale: list.length ? '' : salePrice, rent: list.length ? '' : rentPrice, image: null }])}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm shrink-0">
-                <Plus className="w-4 h-4" />Add variant
+                <Plus className="w-4 h-4" />Ajouter une variante
               </button>
             </div>
             {variants.length > 0 && (
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-slate-500">
                   <tr>
-                    <th className="py-1 pr-2 font-medium">Label ({lang.toUpperCase()}){lang === 'fr' ? ' *' : ''}</th>
+                    <th className="py-1 pr-2 font-medium">Libellé ({lang.toUpperCase()}){lang === 'fr' ? ' *' : ''}</th>
                     <th className="py-1 pr-2 font-medium w-28">SKU</th>
-                    <th className="py-1 pr-2 font-medium w-24">Sale €</th>
-                    <th className="py-1 pr-2 font-medium w-24">Rent €/day</th>
+                    <th className="py-1 pr-2 font-medium w-24">Vente €</th>
+                    <th className="py-1 pr-2 font-medium w-24">Loc. €/jour</th>
                     <th className="py-1 pr-2 font-medium w-28">Photo</th>
                     <th className="py-1 w-20" />
                   </tr>
@@ -495,11 +495,11 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                           {v.image ? (
                             <>
                               <img src={mediaUrl(v.image.url)} alt="" className="w-9 h-9 rounded object-cover border border-slate-200" />
-                              <button type="button" title="Remove photo" onClick={() => editVariant(v.key, { image: null })} className="text-slate-400 hover:text-rose-600"><X className="w-4 h-4" /></button>
+                              <button type="button" title="Retirer la photo" onClick={() => editVariant(v.key, { image: null })} className="text-slate-400 hover:text-rose-600"><X className="w-4 h-4" /></button>
                             </>
                           ) : (
                             <label className="inline-flex items-center gap-1 text-xs text-slate-600 cursor-pointer hover:text-slate-900">
-                              <ImagePlus className="w-4 h-4" />Add
+                              <ImagePlus className="w-4 h-4" />Ajouter
                               <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => void uploadVariantImage(v.key, e.target.files)} />
                             </label>
                           )}
@@ -521,14 +521,14 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-slate-700">Photos <span className="font-normal text-slate-500">(first = cover; PNG/JPEG/WebP, max 8 MB)</span></p>
+              <p className="text-sm font-medium text-slate-700">Photos <span className="font-normal text-slate-500">(première = couverture ; PNG/JPEG/WebP, 8 Mo max.)</span></p>
               <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm disabled:opacity-50">
-                <ImagePlus className="w-4 h-4" />{uploading ? 'Uploading…' : 'Add photos'}
+                <ImagePlus className="w-4 h-4" />{uploading ? 'Téléversement…' : 'Ajouter des photos'}
               </button>
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => void upload(e.target.files)} />
             </div>
             {images.length === 0 ? (
-              <p className="text-sm text-slate-500">No photo.</p>
+              <p className="text-sm text-slate-500">Aucune photo.</p>
             ) : (
               <div className="flex flex-wrap gap-3">
                 {images.map((im, i) => (
@@ -539,7 +539,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                       <button type="button" onClick={() => setImages((l) => l.filter((_, k) => k !== i))} className="hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
                       <button type="button" disabled={i === images.length - 1} onClick={() => move(i, 1)} className="disabled:opacity-30"><ArrowRight className="w-4 h-4" /></button>
                     </div>
-                    {i === 0 && <span className="absolute top-1 left-1 rounded bg-slate-900 text-white text-[10px] px-1">Cover</span>}
+                    {i === 0 && <span className="absolute top-1 left-1 rounded bg-slate-900 text-white text-[10px] px-1">Couverture</span>}
                   </div>
                 ))}
               </div>
@@ -548,9 +548,9 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
           {err && <p className="text-sm text-rose-600">{err}</p>}
         </div>
         <div className="flex justify-end gap-2 p-5 border-t border-slate-200">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">Cancel</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">Annuler</button>
           <button type="button" disabled={saving || uploading} onClick={() => void save()} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-50">
-            <Save className="w-4 h-4" />{saving ? 'Saving…' : 'Save'}
+            <Save className="w-4 h-4" />{saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
       </div>
@@ -564,19 +564,19 @@ function CategoriesCard({ categories, onChange }: { categories: OrderCategory[];
 
   const save = async () => {
     if (!editing) return;
-    if (!editing.name.fr?.trim()) return setErr('The French name is required.');
+    if (!editing.name.fr?.trim()) return setErr('Le nom en français est obligatoire.');
     try {
       const saved = await ordersApi.categorySave({ id: editing.id, name_i18n: editing.name, sort_order: Number(editing.sort_order) || 0 });
       onChange(categories.some((c) => c.id === saved.id) ? categories.map((c) => (c.id === saved.id ? saved : c)) : [...categories, saved]);
       setEditing(null);
       setErr(null);
     } catch {
-      setErr('Save failed.');
+      setErr("Échec de l'enregistrement.");
     }
   };
 
   const remove = async (c: OrderCategory) => {
-    if (!window.confirm(`Delete category "${pickText(c.name_i18n, 'fr')}"? Its products move to "no category".`)) return;
+    if (!window.confirm(`Supprimer la catégorie « ${pickText(c.name_i18n, 'fr')} » ? Ses produits passent en « sans catégorie ».`)) return;
     await ordersApi.categoryDelete(c.id);
     onChange(categories.filter((x) => x.id !== c.id));
   };
@@ -587,15 +587,15 @@ function CategoriesCard({ categories, onChange }: { categories: OrderCategory[];
     <div className="bg-white rounded-xl border border-slate-200">
       <div className="flex items-center justify-between p-4 border-b border-slate-200">
         <div>
-          <h3 className="font-semibold text-slate-900">Categories</h3>
-          <p className="text-xs text-slate-500">Sections on both licensee pages. Empty sections are hidden.</p>
+          <h3 className="font-semibold text-slate-900">Catégories</h3>
+          <p className="text-xs text-slate-500">Sections des deux pages licencié. Les sections vides sont masquées.</p>
         </div>
         <button type="button" onClick={() => setEditing({ name: emptyI18n(), sort_order: '0' })} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm">
-          <Plus className="w-4 h-4" />Add
+          <Plus className="w-4 h-4" />Ajouter
         </button>
       </div>
       <ul className="divide-y divide-slate-100">
-        {sorted.length === 0 && !editing && <li className="p-4 text-sm text-slate-500">No categories.</li>}
+        {sorted.length === 0 && !editing && <li className="p-4 text-sm text-slate-500">Aucune catégorie.</li>}
         {sorted.map((c) => (
           <li key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
             <span>
@@ -614,15 +614,15 @@ function CategoriesCard({ categories, onChange }: { categories: OrderCategory[];
         <div className="border-t border-slate-200 p-4 space-y-2">
           <div className="grid grid-cols-4 gap-2">
             {LANGS.map((l) => (
-              <input key={l} value={editing.name[l] ?? ''} placeholder={`Name ${l.toUpperCase()}${l === 'fr' ? ' *' : ''}`}
+              <input key={l} value={editing.name[l] ?? ''} placeholder={`Nom ${l.toUpperCase()}${l === 'fr' ? ' *' : ''}`}
                 onChange={(e) => setEditing({ ...editing, name: { ...editing.name, [l]: e.target.value || null } })} className={inputCls} />
             ))}
-            <input type="number" value={editing.sort_order} title="Order" onChange={(e) => setEditing({ ...editing, sort_order: e.target.value })} className={inputCls} />
+            <input type="number" value={editing.sort_order} title="Ordre" onChange={(e) => setEditing({ ...editing, sort_order: e.target.value })} className={inputCls} />
           </div>
           {err && <p className="text-sm text-rose-600">{err}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setEditing(null); setErr(null); }} className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">Cancel</button>
-            <button type="button" onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm">Save</button>
+            <button type="button" onClick={() => { setEditing(null); setErr(null); }} className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">Annuler</button>
+            <button type="button" onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm">Enregistrer</button>
           </div>
         </div>
       )}
@@ -636,7 +636,7 @@ function NotifyEmailsCard() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    ordersApi.settings().then((list) => setText(list.join('\n'))).catch(() => setErr('Could not load.'));
+    ordersApi.settings().then((list) => setText(list.join('\n'))).catch(() => setErr('Chargement impossible.'));
   }, []);
 
   const save = async () => {
@@ -648,22 +648,22 @@ function NotifyEmailsCard() {
       setState('saved');
     } catch (e) {
       setState('error');
-      setErr(e instanceof OrdersApiError && e.errors.notify_emails === 'required' ? 'At least one address is required.' : 'Invalid address in the list.');
+      setErr(e instanceof OrdersApiError && e.errors.notify_emails === 'required' ? 'Au moins une adresse est obligatoire.' : 'Adresse invalide dans la liste.');
     }
   };
 
   return (
     <div className="bg-white rounded-xl border border-slate-200">
       <div className="p-4 border-b border-slate-200">
-        <h3 className="font-semibold text-slate-900 flex items-center gap-2"><Mail className="w-4 h-4" />Notification emails</h3>
-        <p className="text-xs text-slate-500">Who receives an email for each new or cancelled request. One address per line.</p>
+        <h3 className="font-semibold text-slate-900 flex items-center gap-2"><Mail className="w-4 h-4" />E-mails de notification</h3>
+        <p className="text-xs text-slate-500">Qui reçoit un e-mail pour chaque demande nouvelle ou annulée. Une adresse par ligne.</p>
       </div>
       <div className="p-4 space-y-2">
         <textarea value={text} onChange={(e) => { setText(e.target.value); setState('idle'); }} rows={4} className={`${inputCls} font-mono`} />
         {err && <p className="text-sm text-rose-600">{err}</p>}
         <div className="flex items-center justify-end gap-3">
-          {state === 'saved' && <span className="text-sm text-emerald-700">Saved</span>}
-          <button type="button" disabled={state === 'saving'} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-50">Save</button>
+          {state === 'saved' && <span className="text-sm text-emerald-700">Enregistré</span>}
+          <button type="button" disabled={state === 'saving'} onClick={() => void save()} className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-50">Enregistrer</button>
         </div>
       </div>
     </div>

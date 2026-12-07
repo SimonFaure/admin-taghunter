@@ -31,7 +31,7 @@ type HashesMap = Partial<Record<IngameNamespace, NsHashes>>;
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 const NS_LABEL: Record<IngameNamespace, string> = {
-  ingame_common: 'Common (all games)',
+  ingame_common: 'Commun (tous les jeux)',
   ingame_tagquest: 'Quest',
   ingame_mystery: 'Mystery',
   ingame_tracks: 'Track',
@@ -76,7 +76,7 @@ export default function IngameTextPanel() {
       headers: authHeaders,
     });
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Load ${meta} failed (${res.status})`);
+    if (!res.ok) throw new Error(`Échec du chargement de ${meta} (${res.status})`);
     const json = await res.json();
     return { value: json?.config?.value, version: Number(json?.config?.version) || 1 };
   }
@@ -109,7 +109,7 @@ export default function IngameTextPanel() {
         setVersions(nextVersions);
         savedRef.current = clone(nextValues);
       } catch (err) {
-        if (active) setMessage({ type: 'error', text: (err as Error).message || 'Load failed.' });
+        if (active) setMessage({ type: 'error', text: (err as Error).message || 'Échec du chargement.' });
       } finally {
         if (active) setLoading(false);
       }
@@ -134,7 +134,7 @@ export default function IngameTextPanel() {
       body: JSON.stringify({ user_email: user?.email, meta, version: versions[meta] ?? 1, value }),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || `Save ${meta} failed (${res.status}).`);
+    if (!res.ok) throw new Error(json?.error || `Échec de l'enregistrement de ${meta} (${res.status}).`);
     return Number(json.version) || (versions[meta] ?? 1) + 1;
   }
 
@@ -164,7 +164,7 @@ export default function IngameTextPanel() {
 
   const handleSave = async () => {
     if (!user?.email) {
-      setMessage({ type: 'error', text: 'You must be logged in as an admin to save.' });
+      setMessage({ type: 'error', text: 'Vous devez être connecté en tant qu\'admin pour enregistrer.' });
       return;
     }
     setSaving(true);
@@ -179,9 +179,9 @@ export default function IngameTextPanel() {
       setHashes((h) => ({ ...h, [ns]: nsHashes }));
       savedRef.current = { ...savedRef.current, [ns]: clone(values[ns] ?? {}) };
       invalidateAdminTranslations();
-      setMessage({ type: 'success', text: `Saved ${NS_LABEL[ns]} (v${valVersion}).` });
+      setMessage({ type: 'success', text: `${NS_LABEL[ns]} enregistré (v${valVersion}).` });
     } catch (err) {
-      setMessage({ type: 'error', text: (err as Error).message || 'Save failed.' });
+      setMessage({ type: 'error', text: (err as Error).message || "Échec de l'enregistrement." });
     } finally {
       setSaving(false);
     }
@@ -202,7 +202,7 @@ export default function IngameTextPanel() {
 
   const handleImportFile = async (file: File) => {
     if (!user?.email) {
-      setMessage({ type: 'error', text: 'You must be logged in as an admin to import.' });
+      setMessage({ type: 'error', text: 'Vous devez être connecté en tant qu\'admin pour importer.' });
       return;
     }
     setSaving(true);
@@ -232,18 +232,18 @@ export default function IngameTextPanel() {
       invalidateAdminTranslations();
       setMessage(
         savedNs.length
-          ? { type: 'success', text: `Imported & saved: ${savedNs.join(', ')}.` }
-          : { type: 'error', text: 'No matching namespace sheets found in the file.' },
+          ? { type: 'success', text: `Importé et enregistré : ${savedNs.join(', ')}.` }
+          : { type: 'error', text: 'Aucune feuille correspondant à un espace de noms dans le fichier.' },
       );
     } catch (err) {
-      setMessage({ type: 'error', text: (err as Error).message || 'Import failed.' });
+      setMessage({ type: 'error', text: (err as Error).message || "Échec de l'import." });
     } finally {
       setSaving(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  if (loading) return <div className="p-6 text-slate-600">Loading translations…</div>;
+  if (loading) return <div className="p-6 text-slate-600">Chargement des traductions…</div>;
 
   const defs = INGAME_CATALOG[activeNs];
   const nsVals = values[activeNs] ?? {};
@@ -253,12 +253,12 @@ export default function IngameTextPanel() {
     <div className="p-6 max-w-full">
       <div className="flex items-start justify-between mb-4 gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">In-game text</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Textes en jeu</h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-            Player-facing strings shown during games, shared across scenarios. English is the
-            source; missing cells fall back to the bundled defaults, then English. Use Export /
-            Import for the translator round-trip - <span className="font-medium">NEW</span> = never
-            translated, <span className="font-medium">STALE</span> = English changed since.
+            Textes affichés aux joueurs pendant les parties, partagés entre les scénarios. L&apos;anglais est la
+            source ; les cellules vides reprennent les valeurs par défaut intégrées, puis l&apos;anglais. Utilisez Exporter /
+            Importer pour l&apos;aller-retour avec le traducteur - <span className="font-medium">NOUVEAU</span> = jamais
+            traduit, <span className="font-medium">OBSOLÈTE</span> = l&apos;anglais a changé depuis.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -267,7 +267,7 @@ export default function IngameTextPanel() {
             onClick={() => void handleExport()}
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm"
           >
-            Export XLSX
+            Exporter XLSX
           </button>
           <button
             type="button"
@@ -275,7 +275,7 @@ export default function IngameTextPanel() {
             disabled={saving}
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm disabled:opacity-50"
           >
-            Import XLSX
+            Importer XLSX
           </button>
           <input
             ref={fileInputRef}
@@ -293,7 +293,7 @@ export default function IngameTextPanel() {
             disabled={saving}
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 text-sm"
           >
-            {saving ? 'Saving…' : 'Save tab'}
+            {saving ? 'Enregistrement…' : "Enregistrer l'onglet"}
           </button>
         </div>
       </div>
@@ -332,7 +332,7 @@ export default function IngameTextPanel() {
           <thead className="bg-slate-50">
             <tr>
               <th className="px-3 py-2 text-left font-medium text-slate-700 sticky left-0 bg-slate-50 min-w-[12rem]">
-                Key / context
+                Clé / contexte
               </th>
               {(['en', ...TARGET_LANGS] as string[]).map((lang) => (
                 <th key={lang} className="px-2 py-2 text-left font-medium text-slate-700 uppercase">
@@ -351,7 +351,7 @@ export default function IngameTextPanel() {
                     <div className="font-medium text-slate-800">{def.key}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">{def.context}</div>
                     {def.charLimit && (
-                      <div className="text-[11px] text-slate-400 mt-0.5">≤ {def.charLimit} chars</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">≤ {def.charLimit} caractères</div>
                     )}
                   </td>
                   {(['en', ...TARGET_LANGS] as string[]).map((lang) => {
@@ -380,7 +380,7 @@ export default function IngameTextPanel() {
                               status === 'new' ? 'text-amber-600' : 'text-orange-600'
                             }`}
                           >
-                            {status.toUpperCase()}
+                            {status === 'new' ? 'NOUVEAU' : 'OBSOLÈTE'}
                           </div>
                         )}
                       </td>
@@ -393,8 +393,8 @@ export default function IngameTextPanel() {
         </table>
       </div>
       <p className="text-xs text-slate-400 mt-3">
-        Languages: {SUPPORTED_LANGS.length} total. Saving updates the synced store; field devices
-        pick up changes on their next sync. (Mystery / Track namespaces have no shared keys yet.)
+        Langues : {SUPPORTED_LANGS.length} au total. L&apos;enregistrement met à jour le stock synchronisé ; les appareils
+        sur le terrain récupèrent les changements à leur prochaine synchronisation. (Les espaces Mystery / Track n&apos;ont pas encore de clés partagées.)
       </p>
     </div>
   );

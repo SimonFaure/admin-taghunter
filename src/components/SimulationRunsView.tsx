@@ -74,7 +74,8 @@ const TRIAGE_STYLE: Record<Triage, string> = {
   analysed: 'bg-sky-100 text-sky-800',
   resolved: 'bg-emerald-100 text-emerald-800',
 };
-const TRIAGE_LABEL: Record<Triage, string> = { new: 'New', analysed: 'Analysed', resolved: 'Resolved' };
+const TRIAGE_LABEL: Record<Triage, string> = { new: 'Nouveau', analysed: 'Analysé', resolved: 'Résolu' };
+const VERDICT_LABEL: Record<Verdict, string> = { pass: 'Réussi', partial: 'Partiel', fail: 'Échec' };
 
 const triageOf = (r: SimulationRun): Triage => r.triage_status ?? 'new';
 const testerOf = (r: SimulationRun) => r.tester_name || r.client_name || r.client_email || '—';
@@ -99,7 +100,7 @@ function configLabel(config: Record<string, string>): string {
     .join(' · ');
 }
 
-const fmt = (ts: string | null) => (ts ? new Date(ts.replace(' ', 'T')).toLocaleString() : '');
+const fmt = (ts: string | null) => (ts ? new Date(ts.replace(' ', 'T')).toLocaleString('fr-FR') : '');
 
 // ── export ──
 
@@ -248,7 +249,7 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
     setFileName(file.name);
     try {
       const parsed = parseImportFile(file.name, await file.text());
-      if (parsed.length === 0) throw new Error('No row with a run id was found in this file.');
+      if (parsed.length === 0) throw new Error("Aucune ligne avec un id de simulation n'a été trouvée dans ce fichier.");
       setRows(parsed);
       setBusy(true);
       setPreview((await callWith(parsed, true)).rows);
@@ -295,23 +296,23 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Import run updates</h2>
-          <button onClick={onClose} className="p-1 text-slate-500 hover:text-slate-800" aria-label="Close">
+          <h2 className="text-lg font-semibold">Importer des mises à jour de simulations</h2>
+          <button onClick={onClose} className="p-1 text-slate-500 hover:text-slate-800" aria-label="Fermer">
             <X className="w-5 h-5" />
           </button>
         </div>
         <p className="text-sm text-slate-600">
-          Import a CSV or JSON exported from this page (edited in Excel, for instance). Runs are matched by{' '}
-          <code>id</code>; only these columns are applied: <code>status</code>, <code>triage_note</code>,{' '}
+          Importez un CSV ou un JSON exporté depuis cette page (modifié dans Excel, par exemple). Les simulations sont associées par{' '}
+          <code>id</code> ; seules ces colonnes sont appliquées : <code>status</code>, <code>triage_note</code>,{' '}
           <code>verdict</code>, <code>note</code>, <code>analysed_at</code>, <code>resolved_at</code>,{' '}
-          <code>parent_run_id</code> (retry of). A column missing from the file is left untouched; an empty cell
-          clears the value. You see every change before anything is saved.
+          <code>parent_run_id</code> (relance de). Une colonne absente du fichier reste inchangée ; une cellule vide
+          efface la valeur. Vous voyez chaque modification avant tout enregistrement.
         </p>
         <label className="flex items-center gap-3 text-sm">
           <span className="px-3 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
-            Choose a file…
+            Choisir un fichier…
           </span>
-          <span className="text-slate-500">{fileName || 'CSV (; or ,) or JSON'}</span>
+          <span className="text-slate-500">{fileName || 'CSV (; ou ,) ou JSON'}</span>
           <input
             type="file"
             accept=".csv,.json,text/csv,application/json"
@@ -325,20 +326,20 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
         </label>
 
         {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
-        {busy && !preview && <div className="text-sm text-slate-500">Checking the file…</div>}
+        {busy && !preview && <div className="text-sm text-slate-500">Vérification du fichier…</div>}
 
         {preview && (
           <>
             <div className="text-sm text-slate-700">
-              {changed.length} run{changed.length === 1 ? '' : 's'} will change · {unchanged} unchanged
-              {failed.length > 0 && <span className="text-red-600"> · {failed.length} with errors (skipped)</span>}
+              {changed.length} simulation{changed.length > 1 ? 's' : ''} {changed.length > 1 ? 'seront modifiées' : 'sera modifiée'} · {unchanged} inchangée{unchanged > 1 ? 's' : ''}
+              {failed.length > 0 && <span className="text-red-600"> · {failed.length} en erreur (ignorée{failed.length > 1 ? 's' : ''})</span>}
             </div>
             <div className="border border-slate-200 rounded-lg max-h-[45vh] overflow-auto">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 text-left text-slate-500 sticky top-0">
                   <tr>
-                    <th className="p-2">Run</th>
-                    <th className="p-2">Changes</th>
+                    <th className="p-2">Simulation</th>
+                    <th className="p-2">Modifications</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -351,7 +352,7 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
                         ) : (
                           Object.entries(r.changes).map(([k, [a, b]]) => (
                             <div key={k}>
-                              <span className="text-slate-500">{k}:</span>{' '}
+                              <span className="text-slate-500">{k} :</span>{' '}
                               <span className="line-through text-slate-400">{a ?? '∅'}</span> →{' '}
                               <span className="text-slate-800">{b ?? '∅'}</span>
                             </div>
@@ -363,7 +364,7 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
                   {changed.length + failed.length === 0 && (
                     <tr>
                       <td colSpan={2} className="p-3 text-slate-500">
-                        Nothing to change: the file matches the current runs.
+                        Rien à modifier : le fichier correspond aux simulations actuelles.
                       </td>
                     </tr>
                   )}
@@ -377,7 +378,7 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
                 className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-40"
               >
                 <Upload className="w-4 h-4" />
-                {busy ? 'Applying…' : `Apply ${changed.length} change${changed.length === 1 ? '' : 's'}`}
+                {busy ? 'Application…' : `Appliquer ${changed.length} modification${changed.length > 1 ? 's' : ''}`}
               </button>
             </div>
           </>
@@ -445,10 +446,10 @@ function ChipSet<T extends string>({
       <div className="flex items-center gap-2 mb-1.5">
         <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</span>
         <button className="text-xs text-slate-500 underline" onClick={() => onChange(new Set(all))}>
-          all
+          tous
         </button>
         <button className="text-xs text-slate-500 underline" onClick={() => onChange(new Set())}>
-          none
+          aucun
         </button>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -517,49 +518,49 @@ function ExportDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Export simulation runs</h2>
-          <button onClick={onClose} className="p-1 text-slate-500 hover:text-slate-800" aria-label="Close">
+          <h2 className="text-lg font-semibold">Exporter les simulations</h2>
+          <button onClick={onClose} className="p-1 text-slate-500 hover:text-slate-800" aria-label="Fermer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div>
-          <div className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Date range</div>
+          <div className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Période</div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <select className={input} value={f.dateField} onChange={(e) => set('dateField', e.target.value as DateField)}>
-              <option value="created">Run date</option>
-              <option value="analysed">Analysed date</option>
-              <option value="resolved">Resolved date</option>
+              <option value="created">Date de simulation</option>
+              <option value="analysed">Date d'analyse</option>
+              <option value="resolved">Date de résolution</option>
             </select>
-            <span className="text-slate-500">from</span>
+            <span className="text-slate-500">du</span>
             <input type="date" className={input} value={f.from} onChange={(e) => set('from', e.target.value)} />
-            <span className="text-slate-500">to</span>
+            <span className="text-slate-500">au</span>
             <input type="date" className={input} value={f.to} onChange={(e) => set('to', e.target.value)} />
             {(f.from || f.to) && (
               <button
                 className="text-xs text-slate-500 underline"
                 onClick={() => setF((p) => ({ ...p, from: '', to: '' }))}
               >
-                clear
+                effacer
               </button>
             )}
           </div>
           {(f.from || f.to) && f.dateField !== 'created' && (
-            <p className="text-xs text-slate-400 mt-1">Only runs that were {f.dateField} in this range are kept.</p>
+            <p className="text-xs text-slate-400 mt-1">Seules les simulations {f.dateField === 'analysed' ? 'analysées' : 'résolues'} dans cette période sont conservées.</p>
           )}
         </div>
 
-        <ChipSet label="Status" all={TRIAGES} value={f.statuses} onChange={(v) => set('statuses', v)} render={(v) => TRIAGE_LABEL[v]} />
-        <ChipSet label="Verdict" all={VERDICTS} value={f.verdicts} onChange={(v) => set('verdicts', v)} />
-        <ChipSet label="Game type" all={gameTypes} value={f.gameTypes} onChange={(v) => set('gameTypes', v)} />
-        <ChipSet label="Tester" all={testers} value={f.testers} onChange={(v) => set('testers', v)} />
-        <ChipSet label="App version" all={versions} value={f.versions} onChange={(v) => set('versions', v)} />
+        <ChipSet label="Statut" all={TRIAGES} value={f.statuses} onChange={(v) => set('statuses', v)} render={(v) => TRIAGE_LABEL[v]} />
+        <ChipSet label="Verdict" all={VERDICTS} value={f.verdicts} onChange={(v) => set('verdicts', v)} render={(v) => VERDICT_LABEL[v]} />
+        <ChipSet label="Type de jeu" all={gameTypes} value={f.gameTypes} onChange={(v) => set('gameTypes', v)} />
+        <ChipSet label="Testeur" all={testers} value={f.testers} onChange={(v) => set('testers', v)} />
+        <ChipSet label="Version de l'app" all={versions} value={f.versions} onChange={(v) => set('versions', v)} />
 
         <div className="flex flex-wrap items-center gap-4 text-sm">
           {selected.size > 0 && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={f.onlySelected} onChange={(e) => set('onlySelected', e.target.checked)} />
-              Only the {selected.size} selected run{selected.size > 1 ? 's' : ''}
+              Uniquement {selected.size > 1 ? `les ${selected.size} simulations sélectionnées` : 'la simulation sélectionnée'}
             </label>
           )}
           <label className="flex items-center gap-2">
@@ -574,7 +575,7 @@ function ExportDialog({
 
         <div className="flex items-center justify-between border-t border-slate-100 pt-4">
           <span className="text-sm text-slate-600">
-            {rows.length} run{rows.length === 1 ? '' : 's'} match{rows.length === 1 ? 'es' : ''}
+            {rows.length} simulation{rows.length > 1 ? 's' : ''} correspondante{rows.length > 1 ? 's' : ''}
           </span>
           <button
             onClick={doExport}
@@ -582,7 +583,7 @@ function ExportDialog({
             className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-40"
           >
             <Download className="w-4 h-4" />
-            Export {rows.length}
+            Exporter {rows.length}
           </button>
         </div>
       </div>
@@ -809,7 +810,7 @@ export function SimulationRunsView() {
       await post('admin_set_triage', { ids, status, ...(note !== undefined ? { note } : {}) });
       await load();
     } catch (e) {
-      setError(`Update failed: ${String(e instanceof Error ? e.message : e)}`);
+      setError(`Échec de la mise à jour : ${String(e instanceof Error ? e.message : e)}`);
     } finally {
       setBusy(false);
     }
@@ -826,7 +827,7 @@ export function SimulationRunsView() {
   };
 
   const editNote = async (r: SimulationRun) => {
-    const next = window.prompt(`Triage note for run #${r.id}`, r.triage_note ?? '');
+    const next = window.prompt(`Note de triage pour la simulation #${r.id}`, r.triage_note ?? '');
     if (next === null) return;
     await setTriage([r.id], triageOf(r), next);
   };
@@ -842,7 +843,7 @@ export function SimulationRunsView() {
       setLinkParent('');
       await load();
     } catch (e) {
-      setError(`Link failed: ${String(e instanceof Error ? e.message : e)}`);
+      setError(`Échec de la liaison : ${String(e instanceof Error ? e.message : e)}`);
     } finally {
       setBusy(false);
     }
@@ -851,7 +852,7 @@ export function SimulationRunsView() {
   const deleteSelected = async () => {
     const ids = visibleSelected.map((r) => r.id);
     if (ids.length === 0) return;
-    if (!window.confirm(`Delete ${ids.length} simulation run${ids.length > 1 ? 's' : ''}? This cannot be undone.`)) return;
+    if (!window.confirm(`Supprimer ${ids.length} simulation${ids.length > 1 ? 's' : ''} ? Cette action est irréversible.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -859,7 +860,7 @@ export function SimulationRunsView() {
       setSelected(new Set());
       await load();
     } catch (e) {
-      setError(`Delete failed: ${String(e instanceof Error ? e.message : e)}`);
+      setError(`Échec de la suppression : ${String(e instanceof Error ? e.message : e)}`);
     } finally {
       setBusy(false);
     }
@@ -882,14 +883,14 @@ export function SimulationRunsView() {
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
         <p className="text-sm text-slate-600">
-          Runs recorded by the Playground game simulator. "Tested" = a Pass on the latest app version (
-          {latestVersion === '0' ? 'none yet' : latestVersion}). Triage: {triageCounts.new} new ·{' '}
-          {triageCounts.analysed} analysed · {triageCounts.resolved} resolved.
+          Simulations enregistrées par le simulateur de jeu du Playground. « Testé » = un verdict Réussi sur la dernière version de l'app (
+          {latestVersion === '0' ? 'aucune pour le moment' : latestVersion}). Triage : {triageCounts.new} nouveau{triageCounts.new > 1 ? 'x' : ''} ·{' '}
+          {triageCounts.analysed} analysé{triageCounts.analysed > 1 ? 's' : ''} · {triageCounts.resolved} résolu{triageCounts.resolved > 1 ? 's' : ''}.
         </p>
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
-            {tab('runs', 'All runs')}
-            {tab('configs', 'By config')}
+            {tab('runs', 'Toutes les simulations')}
+            {tab('configs', 'Par config')}
           </div>
           <button
             onClick={() => setExportOpen(true)}
@@ -897,21 +898,21 @@ export function SimulationRunsView() {
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40"
           >
             <Download className="w-4 h-4" />
-            <span className="text-sm font-medium">Export…</span>
+            <span className="text-sm font-medium">Exporter…</span>
           </button>
           <button
             onClick={() => setImportOpen(true)}
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
           >
             <Upload className="w-4 h-4" />
-            <span className="text-sm font-medium">Import…</span>
+            <span className="text-sm font-medium">Importer…</span>
           </button>
           <button
             onClick={() => void load()}
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
-            <span className="text-sm font-medium">Refresh</span>
+            <span className="text-sm font-medium">Actualiser</span>
           </button>
         </div>
       </div>
@@ -922,12 +923,12 @@ export function SimulationRunsView() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by option, note, tester or scenario…"
+            placeholder="Filtrer par option, note, testeur ou scénario…"
             className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-300"
           />
         </div>
         <select value={gameType} onChange={(e) => setGameType(e.target.value)} className={select}>
-          <option value="all">All game types</option>
+          <option value="all">Tous les types de jeu</option>
           {gameTypes.map((g) => (
             <option key={g} value={g}>
               {g}
@@ -935,7 +936,7 @@ export function SimulationRunsView() {
           ))}
         </select>
         <select value={triageFilter} onChange={(e) => setTriageFilter(e.target.value as Triage | 'all')} className={select}>
-          <option value="all">Any status</option>
+          <option value="all">Tous les statuts</option>
           {TRIAGES.map((t) => (
             <option key={t} value={t}>
               {TRIAGE_LABEL[t]} ({triageCounts[t]})
@@ -943,10 +944,10 @@ export function SimulationRunsView() {
           ))}
         </select>
         <select value={verdictFilter} onChange={(e) => setVerdictFilter(e.target.value as Verdict | 'all')} className={select}>
-          <option value="all">Any verdict</option>
+          <option value="all">Tous les verdicts</option>
           {VERDICTS.map((v) => (
             <option key={v} value={v}>
-              {v}
+              {VERDICT_LABEL[v]}
             </option>
           ))}
         </select>
@@ -955,14 +956,14 @@ export function SimulationRunsView() {
           onChange={(e) => setRetryFilter(e.target.value as typeof retryFilter)}
           className={select}
         >
-          <option value="all">Retried or not</option>
-          <option value="retried">Retried (has retries)</option>
-          <option value="retries">Retries (of another run)</option>
-          <option value="not_retried">Not retried yet</option>
+          <option value="all">Relancées ou non</option>
+          <option value="retried">Relancées (ont des relances)</option>
+          <option value="retries">Relances (d'une autre simulation)</option>
+          <option value="not_retried">Pas encore relancées</option>
         </select>
         <label
           className={`flex items-center gap-2 text-sm ${triageFilter === 'resolved' ? 'text-slate-400' : 'text-slate-700'}`}
-          title={triageFilter === 'resolved' ? 'The status filter shows resolved runs' : undefined}
+          title={triageFilter === 'resolved' ? 'Le filtre de statut affiche les simulations résolues' : undefined}
         >
           <input
             type="checkbox"
@@ -970,7 +971,7 @@ export function SimulationRunsView() {
             disabled={triageFilter === 'resolved'}
             onChange={(e) => toggleHideResolved(e.target.checked)}
           />
-          Hide resolved ({triageCounts.resolved})
+          Masquer les résolues ({triageCounts.resolved})
         </label>
       </div>
 
@@ -978,18 +979,18 @@ export function SimulationRunsView() {
         <div className="flex items-center gap-3 mb-4 flex-wrap text-sm">
           <span className="text-slate-500">
             {visibleSelected.length > 0
-              ? `${visibleSelected.length} selected`
-              : `${filtered.length} runs${groups.length !== filtered.length ? ` · ${groups.length} families` : ''}`}
+              ? `${visibleSelected.length} sélectionnée${visibleSelected.length > 1 ? 's' : ''}`
+              : `${filtered.length} simulation${filtered.length > 1 ? 's' : ''}${groups.length !== filtered.length ? ` · ${groups.length} famille${groups.length > 1 ? 's' : ''}` : ''}`}
           </span>
           {visibleSelected.length > 0 && (
             <>
               <button onClick={() => setSelected(new Set())} className="text-slate-500 hover:text-slate-800 underline">
-                Clear
+                Effacer
               </button>
               <input
                 value={triageNote}
                 onChange={(e) => setTriageNote(e.target.value)}
-                placeholder="Triage note (optional)"
+                placeholder="Note de triage (facultatif)"
                 className="px-3 py-1.5 border border-slate-200 rounded-lg min-w-[220px]"
               />
               <button
@@ -998,7 +999,7 @@ export function SimulationRunsView() {
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 text-white rounded-lg hover:bg-sky-700 disabled:opacity-50"
               >
                 <Eye className="w-4 h-4" />
-                Mark analysed
+                Marquer analysées
               </button>
               <button
                 onClick={() => void bulkTriage('resolved')}
@@ -1006,7 +1007,7 @@ export function SimulationRunsView() {
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Mark resolved
+                Marquer résolues
               </button>
               <button
                 onClick={() => void bulkTriage('new')}
@@ -1014,33 +1015,33 @@ export function SimulationRunsView() {
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50"
               >
                 <RotateCcw className="w-4 h-4" />
-                Back to new
+                Remettre en nouveau
               </button>
               <span className="flex items-center gap-1.5">
-                <span className="text-slate-500">Retries of #</span>
+                <span className="text-slate-500">Relances de #</span>
                 <input
                   value={linkParent}
                   onChange={(e) => setLinkParent(e.target.value.replace(/[^0-9]/g, ''))}
-                  placeholder="run id"
+                  placeholder="id"
                   className="w-20 px-2 py-1.5 border border-slate-200 rounded-lg"
                 />
                 <button
                   onClick={() => void setParent(Number(linkParent))}
                   disabled={busy || !linkParent}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50"
-                  title="Link the selected runs as retries of this run"
+                  title="Lier les simulations sélectionnées comme relances de cette simulation"
                 >
                   <GitBranch className="w-4 h-4" />
-                  Link
+                  Lier
                 </button>
                 <button
                   onClick={() => void setParent(null)}
                   disabled={busy}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50"
-                  title="The selected runs are no longer retries"
+                  title="Les simulations sélectionnées ne sont plus des relances"
                 >
                   <Unlink className="w-4 h-4" />
-                  Unlink
+                  Délier
                 </button>
               </span>
               <button
@@ -1049,7 +1050,7 @@ export function SimulationRunsView() {
                 className="ml-auto flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
-                Delete
+                Supprimer
               </button>
             </>
           )}
@@ -1065,7 +1066,7 @@ export function SimulationRunsView() {
       ) : filtered.length === 0 ? (
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
           <FlaskConical className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-          <p className="text-slate-500">{runs.length === 0 ? 'No simulation run recorded yet.' : 'No run matches these filters.'}</p>
+          <p className="text-slate-500">{runs.length === 0 ? 'Aucune simulation enregistrée pour le moment.' : 'Aucune simulation ne correspond à ces filtres.'}</p>
         </div>
       ) : view === 'configs' ? (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -1075,18 +1076,18 @@ export function SimulationRunsView() {
                 <th className="p-3 w-8">
                   <input
                     type="checkbox"
-                    aria-label="Select all"
+                    aria-label="Tout sélectionner"
                     checked={allVisibleSelected}
                     onChange={(e) => toggleIds(filtered.map((r) => r.id), e.target.checked)}
                   />
                 </th>
-                <th className="p-3">Run numbers</th>
-                <th className="p-3">Game</th>
+                <th className="p-3">Numéros</th>
+                <th className="p-3">Jeu</th>
                 <th className="p-3">Config</th>
-                <th className="p-3">Coverage</th>
-                <th className="p-3">Latest run</th>
+                <th className="p-3">Couverture</th>
+                <th className="p-3">Dernière simulation</th>
                 <th className="p-3">Triage</th>
-                <th className="p-3">Count</th>
+                <th className="p-3">Nombre</th>
               </tr>
             </thead>
             <tbody>
@@ -1098,7 +1099,7 @@ export function SimulationRunsView() {
                     <td className="p-3">
                       <input
                         type="checkbox"
-                        aria-label={`Select the ${count} runs of this config`}
+                        aria-label={`Sélectionner les ${count} simulations de cette config`}
                         checked={allOn}
                         onChange={(e) => toggleIds(ids, e.target.checked)}
                       />
@@ -1110,17 +1111,17 @@ export function SimulationRunsView() {
                     <td className="p-3 text-slate-700">{configLabel(latest.config)}</td>
                     <td className="p-3 whitespace-nowrap">
                       {current ? (
-                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Tested {lastPass.app_version}</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Testé {lastPass.app_version}</span>
                       ) : lastPass ? (
-                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800">Tested on {lastPass.app_version}</span>
+                        <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800">Testé sur {lastPass.app_version}</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded bg-red-100 text-red-800">No pass</span>
+                        <span className="px-2 py-0.5 rounded bg-red-100 text-red-800">Aucun réussi</span>
                       )}
                     </td>
                     <td className="p-3 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded ${VERDICT_STYLE[latest.verdict]}`}>{latest.verdict}</span>{' '}
+                      <span className={`px-2 py-0.5 rounded ${VERDICT_STYLE[latest.verdict]}`}>{VERDICT_LABEL[latest.verdict]}</span>{' '}
                       <span className="text-slate-500">
-                        {latest.app_version} · {new Date(latest.created_at.replace(' ', 'T')).toLocaleDateString()}
+                        {latest.app_version} · {new Date(latest.created_at.replace(' ', 'T')).toLocaleDateString('fr-FR')}
                       </span>
                     </td>
                     <td className="p-3 whitespace-nowrap text-slate-600">
@@ -1143,17 +1144,17 @@ export function SimulationRunsView() {
                 <th className="p-3 w-8">
                   <input
                     type="checkbox"
-                    aria-label="Select all"
+                    aria-label="Tout sélectionner"
                     checked={allVisibleSelected}
                     onChange={(e) => toggleIds(filtered.map((r) => r.id), e.target.checked)}
                   />
                 </th>
-                <th className="p-3">Run</th>
-                <th className="p-3">When</th>
+                <th className="p-3">Simulation</th>
+                <th className="p-3">Date</th>
                 <th className="p-3">Verdict</th>
-                <th className="p-3">Game / config</th>
-                <th className="p-3">Details</th>
-                <th className="p-3">Tester</th>
+                <th className="p-3">Jeu / config</th>
+                <th className="p-3">Détails</th>
+                <th className="p-3">Testeur</th>
                 <th className="p-3">Note</th>
                 <th className="p-3">Triage</th>
               </tr>
@@ -1176,7 +1177,7 @@ export function SimulationRunsView() {
                     <td className="p-3">
                       <input
                         type="checkbox"
-                        aria-label={`Select run ${r.id}`}
+                        aria-label={`Sélectionner la simulation ${r.id}`}
                         checked={selected.has(r.id)}
                         onChange={(e) => toggleIds([r.id], e.target.checked)}
                       />
@@ -1187,12 +1188,12 @@ export function SimulationRunsView() {
                       </span>
                       {isRetry ? (
                         <div className="mt-1">
-                          <span className="px-1.5 py-0.5 rounded text-xs bg-violet-100 text-violet-800">Retry</span>{' '}
-                          <span className="text-xs text-slate-500">of #{r.parent_run_id}</span>
+                          <span className="px-1.5 py-0.5 rounded text-xs bg-violet-100 text-violet-800">Relance</span>{' '}
+                          <span className="text-xs text-slate-500">de #{r.parent_run_id}</span>
                         </div>
                       ) : famSize > 1 ? (
                         <div className="mt-1">
-                          <span className="px-1.5 py-0.5 rounded text-xs bg-slate-200 text-slate-700">Original</span>
+                          <span className="px-1.5 py-0.5 rounded text-xs bg-slate-200 text-slate-700">Originale</span>
                         </div>
                       ) : null}
                       {!nested && earlier.length > 0 && (
@@ -1201,13 +1202,13 @@ export function SimulationRunsView() {
                           className="block text-xs text-sky-700 hover:text-sky-900 mt-1.5"
                           aria-expanded={open}
                         >
-                          {open ? '▾' : '▸'} {earlier.length} earlier tr{earlier.length > 1 ? 'ies' : 'y'}
+                          {open ? '▾' : '▸'} {earlier.length} essai{earlier.length > 1 ? 's' : ''} précédent{earlier.length > 1 ? 's' : ''}
                         </button>
                       )}
                     </td>
                     <td className="p-3 whitespace-nowrap text-slate-500">{fmt(r.created_at)}</td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded ${VERDICT_STYLE[r.verdict]}`}>{r.verdict}</span>
+                      <span className={`px-2 py-0.5 rounded ${VERDICT_STYLE[r.verdict]}`}>{VERDICT_LABEL[r.verdict]}</span>
                     </td>
                     <td className="p-3">
                       <div className="capitalize font-medium">{displayGameType(r.game_type)}</div>
@@ -1217,10 +1218,10 @@ export function SimulationRunsView() {
                     <td className="p-3 whitespace-nowrap text-slate-600">
                       v{r.app_version} · seed {r.seed} · ×{r.speed}
                       <br />
-                      {r.teams_count} teams · {r.devices_count} device{r.devices_count > 1 ? 's' : ''}
+                      {r.teams_count} équipe{r.teams_count > 1 ? 's' : ''} · {r.devices_count} appareil{r.devices_count > 1 ? 's' : ''}
                       <br />
-                      reads {r.reads_done}/{r.reads_total}
-                      {r.read_errors > 0 && <span className="text-red-600"> · {r.read_errors} errors</span>}
+                      lectures {r.reads_done}/{r.reads_total}
+                      {r.read_errors > 0 && <span className="text-red-600"> · {r.read_errors} erreur{r.read_errors > 1 ? 's' : ''}</span>}
                     </td>
                     <td className="p-3 text-slate-600">
                       {testerOf(r)}
@@ -1235,7 +1236,7 @@ export function SimulationRunsView() {
                           disabled={busy}
                           onChange={(e) => void setTriage([r.id], e.target.value as Triage)}
                           className="text-xs border border-slate-200 rounded px-1 py-0.5 bg-white"
-                          aria-label={`Status of run ${r.id}`}
+                          aria-label={`Statut de la simulation ${r.id}`}
                         >
                           {TRIAGES.map((x) => (
                             <option key={x} value={x}>
@@ -1246,19 +1247,19 @@ export function SimulationRunsView() {
                       </div>
                       {r.analysed_at && (
                         <div className="text-xs text-slate-500 mt-1">
-                          Analysed {fmt(r.analysed_at)}
+                          Analysée le {fmt(r.analysed_at)}
                           {r.analysed_by_name && ` · ${r.analysed_by_name}`}
                         </div>
                       )}
                       {r.resolved_at && (
                         <div className="text-xs text-slate-500">
-                          Resolved {fmt(r.resolved_at)}
+                          Résolue le {fmt(r.resolved_at)}
                           {r.resolved_by_name && ` · ${r.resolved_by_name}`}
                         </div>
                       )}
                       {r.triage_note && <div className="text-xs text-slate-700 mt-1 whitespace-pre-wrap">{r.triage_note}</div>}
                       <button onClick={() => void editNote(r)} className="text-xs text-slate-500 underline mt-1">
-                        {r.triage_note ? 'Edit note' : 'Add note'}
+                        {r.triage_note ? 'Modifier la note' : 'Ajouter une note'}
                       </button>
                     </td>
                   </tr>

@@ -48,7 +48,7 @@ export function ClientGameTypesPanel({ clientId }: Props) {
       }
       setOverrides(overs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load game types');
+      setError(e instanceof Error ? e.message : 'Impossible de charger les types de jeu');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export function ClientGameTypesPanel({ clientId }: Props) {
         [code]: { game_type_code: code, enabled },
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update');
+      setError(e instanceof Error ? e.message : 'Échec de la mise à jour');
     } finally {
       setBusyCode(null);
     }
@@ -97,9 +97,10 @@ export function ClientGameTypesPanel({ clientId }: Props) {
   return (
     <div>
       <p className="mb-4 text-sm text-slate-500">
-        Control which game types this licensee can see, create, and sync. A per-licensee
-        setting overrides the global default - you can grant a type that's disabled
-        platform-wide, or hide one that's globally enabled. Untouched types follow global.
+        Choisissez les types de jeu que ce licencié peut voir, créer et synchroniser. Le
+        réglage propre au licencié prime sur le réglage global - vous pouvez accorder un type
+        désactivé sur toute la plateforme, ou masquer un type activé globalement. Les types
+        non modifiés suivent le réglage global.
       </p>
 
       {error && (
@@ -127,24 +128,24 @@ export function ClientGameTypesPanel({ clientId }: Props) {
                         effective ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {effective ? 'Visible to licensee' : 'Hidden from licensee'}
+                      {effective ? 'Visible pour le licencié' : 'Masqué pour le licencié'}
                     </span>
                     <span className="text-slate-400">
-                      global {globallyOn ? 'ON' : 'OFF'}
+                      global {globallyOn ? 'activé' : 'désactivé'}
                       {override === null
-                        ? ' · inheriting'
+                        ? ' · hérité'
                         : isOverriding
-                          ? ` · overridden ${override ? 'ON' : 'OFF'}`
-                          : ` · licensee ${override ? 'ON' : 'OFF'}`}
+                          ? ` · forcé ${override ? 'activé' : 'désactivé'}`
+                          : ` · licencié ${override ? 'activé' : 'désactivé'}`}
                     </span>
                     {override !== null && (
                       <button
                         onClick={() => setClientEnabled(t.code, null)}
                         disabled={busyCode === t.code}
                         className="text-blue-600 hover:text-blue-800 hover:underline"
-                        title="Clear the per-licensee override and follow the global default"
+                        title="Supprimer le réglage propre au licencié et suivre le réglage global"
                       >
-                        reset to global
+                        revenir au global
                       </button>
                     )}
                   </div>
@@ -158,7 +159,7 @@ export function ClientGameTypesPanel({ clientId }: Props) {
                 className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                   effective ? 'bg-emerald-500' : 'bg-slate-300'
                 } ${busyCode === t.code ? 'opacity-50' : ''}`}
-                title={effective ? 'Hide from this licensee' : 'Show to this licensee'}
+                title={effective ? 'Masquer pour ce licencié' : 'Afficher pour ce licencié'}
               >
                 <span
                   className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${

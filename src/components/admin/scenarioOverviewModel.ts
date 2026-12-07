@@ -107,11 +107,11 @@ export interface OverviewDocument {
 export type ChecklistGroup = 'settings' | 'media' | 'texts' | 'documents' | 'translations' | 'go' | 'spot';
 
 export const GROUP_LABELS: Record<ChecklistGroup, string> = {
-  settings: 'Game settings',
-  media: 'Media',
-  texts: 'Texts',
+  settings: 'Paramètres du jeu',
+  media: 'Médias',
+  texts: 'Textes',
   documents: 'Documents',
-  translations: 'Translations',
+  translations: 'Traductions',
   go: 'GO',
   spot: 'Spot',
 };
@@ -270,21 +270,21 @@ function finishedTierItems(
     const levels = isRecord(raw.levels) ? raw.levels : {};
     for (const [key, level] of Object.entries(levels)) {
       if (!isRecord(level)) continue;
-      add('texts', ownText(level.name, lang) !== '', `Level ${key}: name is required`);
+      add('texts', ownText(level.name, lang) !== '', `Niveau ${key} : nom requis`);
     }
   }
 
   if (gameType === 'tagquest') {
     const malusInUse = meta.malus_station != null && Math.abs(num(meta.malus_points)) > 0;
-    if (malusInUse) add('media', filled(meta.malus_image), 'Malus icon is required (a malus station is set)');
+    if (malusInUse) add('media', filled(meta.malus_image), 'Icône de malus requise (une balise malus est définie)');
     if (num(meta.late_malus_points) !== 0) {
-      add('media', filled(meta.late_malus_image), 'Late malus icon is required (late malus points are set)');
+      add('media', filled(meta.late_malus_image), 'Icône de malus de retard requise (des points de malus de retard sont définis)');
     }
   }
 
   if (gameType === 'mystery') {
     const enigmas = list(meta, 'enigmas');
-    add('settings', enigmas.length >= 12, `At least 12 enigmas are required (${enigmas.length} today)`);
+    add('settings', enigmas.length >= 12, `Au moins 12 énigmes requises (${enigmas.length} actuellement)`);
 
     // A bonus tier exists once it has a threshold or a score; the editor's
     // empty placeholder row is not one.
@@ -293,20 +293,20 @@ function finishedTierItems(
       .map((o, i) => ({ o, i }))
       .filter(({ o }) => filled(o.overscore_step) || filled(o.overscore_score));
     if (bonuses.length > 0) {
-      add('media', filled(meta.steps_container_image), 'Empty bonus image is required (the scenario has bonuses)');
+      add('media', filled(meta.steps_container_image), 'Image de bonus vide requise (le scénario a des bonus)');
       for (const { o, i } of bonuses) {
-        add('media', filled(flatBonuses[i]?.image_overscore_step), `Bonus ${i + 1}: image is required`);
-        add('texts', ownText(o.name_overscore_step, lang) !== '', `Bonus ${i + 1}: name is required`);
+        add('media', filled(flatBonuses[i]?.image_overscore_step), `Bonus ${i + 1} : image requise`);
+        add('texts', ownText(o.name_overscore_step, lang) !== '', `Bonus ${i + 1} : nom requis`);
       }
     }
 
     if (meta.adaptable_go === true) {
-      add('go', filled(meta.scenario_default_go_pattern), 'GO pattern is required');
+      add('go', filled(meta.scenario_default_go_pattern), 'Modèle GO requis');
       enigmas.forEach((e, i) => {
-        add('go', filled(e.short_code), `Enigma ${i + 1}: short code is required`);
+        add('go', filled(e.short_code), `Énigme ${i + 1} : code court requis`);
         if (num(meta.go_answer_count) === 4) {
-          add('go', filled(e.wrong_answer_image_2), `Enigma ${i + 1}: 2nd wrong-answer image is required`);
-          add('go', filled(e.wrong_answer_image_3), `Enigma ${i + 1}: 3rd wrong-answer image is required`);
+          add('go', filled(e.wrong_answer_image_2), `Énigme ${i + 1} : 2e image de mauvaise réponse requise`);
+          add('go', filled(e.wrong_answer_image_3), `Énigme ${i + 1} : 3e image de mauvaise réponse requise`);
         }
       });
     }
@@ -314,26 +314,26 @@ function finishedTierItems(
     if (meta.adaptable_spot === true) {
       const rawEnigmas = list(raw, 'enigmas');
       enigmas.forEach((e, i) => {
-        add('spot', ownText(rawEnigmas[i]?.spot_question, lang) !== '', `Enigma ${i + 1}: Spot question is required`);
-        add('spot', num(e.difficulty) > 0, `Enigma ${i + 1}: difficulty is required`);
-        add('spot', filled(e.wrong_answer_image), `Enigma ${i + 1}: wrong-answer image is required`);
+        add('spot', ownText(rawEnigmas[i]?.spot_question, lang) !== '', `Énigme ${i + 1} : question Spot requise`);
+        add('spot', num(e.difficulty) > 0, `Énigme ${i + 1} : difficulté requise`);
+        add('spot', filled(e.wrong_answer_image), `Énigme ${i + 1} : image de mauvaise réponse requise`);
       });
     }
   }
 
   if (gameType === 'tracks') {
     const checkpoints = list(meta, 'checkpoints');
-    add('settings', checkpoints.length >= 12, `At least 12 checkpoints are required (${checkpoints.length} today)`);
-    add('media', filled(meta.wrong_order_image), 'Wrong order image is required');
-    add('media', filled(meta.missing_checkpoint_image), 'Missing checkpoint image is required');
-    checkpoints.forEach((c, i) => add('texts', filled(c.title), `Checkpoint ${i + 1}: title is required`));
+    add('settings', checkpoints.length >= 12, `Au moins 12 points de contrôle requis (${checkpoints.length} actuellement)`);
+    add('media', filled(meta.wrong_order_image), "Image d'ordre incorrect requise");
+    add('media', filled(meta.missing_checkpoint_image), 'Image de point de contrôle manquant requise');
+    checkpoints.forEach((c, i) => add('texts', filled(c.title), `Point de contrôle ${i + 1} : titre requis`));
   }
 
   if (gameType === 'clash') {
     list(meta, 'clans').forEach((clan, i) =>
-      add('media', filled(clan.score_card), `Clan ${i + 1}: score card is required`),
+      add('media', filled(clan.score_card), `Clan ${i + 1} : carte de score requise`),
     );
-    list(meta, 'territories').forEach((t, i) => add('texts', filled(t.name), `Territory ${i + 1}: name is required`));
+    list(meta, 'territories').forEach((t, i) => add('texts', filled(t.name), `Territoire ${i + 1} : nom requis`));
   }
 
   return items;
@@ -440,7 +440,7 @@ export function buildOverview(scenario: OverviewScenario): ScenarioOverview {
       row.tradType === 'field'
         ? (pathLabels.get(row.path ?? '') ?? row.target)
         : row.tradType === 'file title'
-          ? `${row.target} - title`
+          ? `${row.target} - titre`
           : `${row.target} - "${(row.values[sourceLang] ?? '').slice(0, 60)}"`;
     return { ...row, hashes, label };
   });
@@ -472,7 +472,7 @@ export function buildOverview(scenario: OverviewScenario): ScenarioOverview {
       const present = documents.some((d) => d.type === doc.id);
       requiredCount.total++;
       if (present) requiredCount.done++;
-      items.push({ group: 'documents', label: `${doc.label} is required`, ok: present, critical: false });
+      items.push({ group: 'documents', label: `Document requis : ${doc.label}`, ok: present, critical: false });
     }
 
     for (const lang of targets) {
@@ -481,28 +481,28 @@ export function buildOverview(scenario: OverviewScenario): ScenarioOverview {
 
       const t = texts.find((c) => c.lang === lang)!;
       if (t.total > 0) {
-        tr(t.done >= t.total, `In-game texts: ${t.done} of ${t.total} translated`, t.missing);
-        if (t.outdated > 0) tr(false, `In-game texts: ${t.outdated} outdated (the source text changed since)`);
+        tr(t.done >= t.total, `Textes du jeu : ${t.done} sur ${t.total} traduits`, t.missing);
+        if (t.outdated > 0) tr(false, `Textes du jeu : ${t.outdated} obsolète(s) (le texte source a changé depuis)`);
       }
 
-      if (scenario.video) tr(scenario.subtitle_langs.includes(lang), 'Video subtitles');
+      if (scenario.video) tr(scenario.subtitle_langs.includes(lang), 'Sous-titres de la vidéo');
       if (scenario.cover_has_text) {
-        tr(scenario.cover_langs.includes(lang), 'Cover visual version (the cover contains text)');
+        tr(scenario.cover_langs.includes(lang), 'Version du visuel de couverture (la couverture contient du texte)');
       }
 
-      for (const d of toTranslate) tr(d.langs.has(lang), `${d.name}: ${up(lang)} edition`);
+      for (const d of toTranslate) tr(d.langs.has(lang), `${d.name} : édition ${up(lang)}`);
 
       const f = files.find((c) => c.lang === lang)!;
       if (f.strings.total > 0) {
         tr(
           f.strings.done >= f.strings.total,
-          `File titles and texts: ${f.strings.done} of ${f.strings.total} translated`,
+          `Titres et textes des fichiers : ${f.strings.done} sur ${f.strings.total} traduits`,
           f.strings.missing,
         );
-        if (f.strings.outdated > 0) tr(false, `File titles and texts: ${f.strings.outdated} outdated`);
+        if (f.strings.outdated > 0) tr(false, `Titres et textes des fichiers : ${f.strings.outdated} obsolète(s)`);
       }
 
-      if (scenario.gated) tr(scenario.validated_languages.includes(lang), 'Released to licensees');
+      if (scenario.gated) tr(scenario.validated_languages.includes(lang), 'Ouvert aux licenciés');
     }
   }
 
@@ -526,7 +526,7 @@ export function buildOverview(scenario: OverviewScenario): ScenarioOverview {
     documentList: documents.map((d) => ({
       name: d.name,
       type: d.type,
-      typeLabel: d.type === OTHER_DOC_TYPE ? 'Other' : documentTypeLabel(gameType, d.type),
+      typeLabel: d.type === OTHER_DOC_TYPE ? 'Autre' : documentTypeLabel(gameType, d.type),
       langs: [...d.langs].sort((a, b) => Number(b === sourceLang) - Number(a === sourceLang) || a.localeCompare(b)),
       noTranslation: d.skip,
     })),

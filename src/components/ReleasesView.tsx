@@ -118,7 +118,7 @@ async function downloadArtifact(action: string, id: number, filename: string): P
   const res = await authFetch(`${ENDPOINT}?action=${action}&id=${id}`);
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json.error || 'Download failed');
+    throw new Error(json.error || 'Échec du téléchargement');
   }
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a');
@@ -133,7 +133,7 @@ async function downloadArtifact(action: string, id: number, filename: string): P
 function formatDate(iso: string | null): string {
   if (!iso) return '-';
   const d = new Date(iso.replace(' ', 'T'));
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR');
 }
 
 export function ReleasesView() {
@@ -170,13 +170,13 @@ export function ReleasesView() {
       setLoading(true);
       setError('');
       const res = await authFetch(`${ENDPOINT}?action=list`);
-      if (!res.ok) throw new Error('Failed to fetch releases');
+      if (!res.ok) throw new Error('Impossible de charger les versions');
       const json = await res.json();
       setReleases(json.releases || []);
       setAndroidVisible(!!json.android_visible_to_clients);
       setSelectedIds([]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load releases');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les versions');
     } finally {
       setLoading(false);
     }
@@ -197,10 +197,10 @@ export function ReleasesView() {
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `${action} failed`);
+      if (!res.ok) throw new Error(json.error || `Échec de ${action}`);
       await fetchReleases();
     } catch (err) {
-      setError(err instanceof Error ? err.message : `${action} failed`);
+      setError(err instanceof Error ? err.message : `Échec de ${action}`);
     } finally {
       setBusy(false);
     }
@@ -212,13 +212,13 @@ export function ReleasesView() {
 
   const setFloor = (rel: Release) => {
     const next = window.prompt(
-      `Minimum supported version for release ${rel.version} (${rel.target}/${rel.arch}).\n` +
-        'Clients below this floor are hard-blocked until they update.',
+      `Version minimale prise en charge pour la version ${rel.version} (${rel.target}/${rel.arch}).\n` +
+        'Les clients en dessous de ce plancher sont bloqués tant qu\'ils ne sont pas mis à jour.',
       rel.min_supported_version
     );
     if (next === null) return;
     if (!SEMVER.test(next.trim())) {
-      setError('Floor must be semver (x.y.z)');
+      setError('Le plancher doit être au format semver (x.y.z)');
       return;
     }
     void postAction('set_floor', { id: rel.id, min_supported_version: next.trim() });
@@ -228,13 +228,13 @@ export function ReleasesView() {
     const from = rel.channel || 'stable';
     const to = from === 'test' ? 'stable' : 'test';
     const latestNote = rel.is_latest
-      ? `\n\nIt is the current latest ${from} build: the next-newest ${from} build for ` +
-        `${rel.target}/${rel.arch} will be promoted to latest.`
+      ? `\n\nC'est la dernière build ${from} actuelle : la build ${from} suivante la plus récente pour ` +
+        `${rel.target}/${rel.arch} deviendra la dernière.`
       : '';
     if (
       !window.confirm(
-        `Move release ${rel.version} (${rel.target}/${rel.arch}) from ${from} to ${to}?\n\n` +
-          `It becomes the latest ${to} build if it is newer than the current one.${latestNote}`,
+        `Déplacer la version ${rel.version} (${rel.target}/${rel.arch}) de ${from} vers ${to} ?\n\n` +
+          `Elle devient la dernière build ${to} si elle est plus récente que l'actuelle.${latestNote}`,
       )
     )
       return;
@@ -249,7 +249,7 @@ export function ReleasesView() {
     try {
       await downloadArtifact('download', rel.id, rel.artifact_filename);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Download failed');
+      setError(err instanceof Error ? err.message : 'Échec du téléchargement');
     } finally {
       setDownloadingId(null);
     }
@@ -257,33 +257,33 @@ export function ReleasesView() {
 
   const editBranch = (rel: Release) => {
     const next = window.prompt(
-      `Git branch of release ${rel.version} (${rel.target}/${rel.arch}). Leave empty to clear.`,
+      `Branche git de la version ${rel.version} (${rel.target}/${rel.arch}). Laisser vide pour l'effacer.`,
       rel.git_branch || '',
     );
     if (next === null) return;
     if (next.trim() && !GIT_BRANCH.test(next.trim())) {
-      setError(`"${next.trim()}" is not a valid git branch name`);
+      setError(`« ${next.trim()} » n'est pas un nom de branche git valide`);
       return;
     }
     void postAction('update_branch', { id: rel.id, git_branch: next.trim() });
   };
 
   const editNotes = (rel: Release) => {
-    const next = window.prompt(`Release notes for ${rel.version}`, rel.notes || '');
+    const next = window.prompt(`Notes de version pour ${rel.version}`, rel.notes || '');
     if (next === null) return;
     void postAction('update_notes', { id: rel.id, notes: next });
   };
 
   const remove = (rel: Release) => {
     const latestWarning = rel.is_latest
-      ? '\n\nThis is the current latest release: the next-newest build for ' +
-        `${rel.target}/${rel.arch} will be promoted to latest, or no release ` +
-        'will be latest if this is the only one.'
+      ? '\n\nC\'est la dernière version actuelle : la build suivante la plus récente pour ' +
+        `${rel.target}/${rel.arch} deviendra la dernière, ou aucune version ` +
+        'ne sera la dernière si c\'est la seule.'
       : '';
     if (
       !window.confirm(
-        `Are you sure you want to delete release ${rel.version} (${rel.target}/${rel.arch})? ` +
-          `This action cannot be undone.${latestWarning}`,
+        `Voulez-vous vraiment supprimer la version ${rel.version} (${rel.target}/${rel.arch}) ? ` +
+          `Cette action est irréversible.${latestWarning}`,
       )
     )
       return;
@@ -298,16 +298,16 @@ export function ReleasesView() {
       .map((r) => `  • ${r.version} (${r.channel || 'stable'} — ${r.target}/${r.arch})`)
       .join('\n');
     const more =
-      selectedReleases.length > 10 ? `\n  … and ${selectedReleases.length - 10} more` : '';
+      selectedReleases.length > 10 ? `\n  … et ${selectedReleases.length - 10} de plus` : '';
     const latestWarning = latestCount
-      ? `\n\n${latestCount} of them ${latestCount === 1 ? 'is' : 'are'} the current latest ` +
-        'release for their platform: the next-newest remaining build will be promoted ' +
-        'to latest, or no release will be latest if none remains.'
+      ? `\n\n${latestCount === 1 ? 'L\'une d\'elles est' : `${latestCount} d'entre elles sont`} la dernière ` +
+        'version de leur plateforme : la build restante la plus récente deviendra ' +
+        'la dernière, ou aucune version ne sera la dernière s\'il n\'en reste aucune.'
       : '';
     if (
       !window.confirm(
-        `Delete ${selected.length} release${selected.length === 1 ? '' : 's'}?\n\n` +
-          `${preview}${more}\n\nThis action cannot be undone.${latestWarning}`,
+        `Supprimer ${selected.length} version${selected.length > 1 ? 's' : ''} ?\n\n` +
+          `${preview}${more}\n\nCette action est irréversible.${latestWarning}`,
       )
     )
       return;
@@ -318,8 +318,8 @@ export function ReleasesView() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm text-slate-600">
-          {releases.length} release{releases.length === 1 ? '' : 's'}. The “latest” row per
-          channel + platform drives self-update; its minimum version is the hard floor.
+          {releases.length} version{releases.length > 1 ? 's' : ''}. La ligne « dernière » de chaque
+          canal + plateforme pilote la mise à jour automatique ; sa version minimale est le plancher bloquant.
         </p>
         <div className="flex items-center gap-3">
           <div className="flex items-center rounded-lg border border-slate-200 overflow-hidden text-sm">
@@ -333,7 +333,7 @@ export function ReleasesView() {
                     : 'bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                {c}
+                {c === 'all' ? 'tous' : c}
               </button>
             ))}
           </div>
@@ -342,7 +342,7 @@ export function ReleasesView() {
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
-            <span className="text-sm font-medium">Refresh</span>
+            <span className="text-sm font-medium">Actualiser</span>
           </button>
         </div>
       </div>
@@ -374,8 +374,8 @@ export function ReleasesView() {
           <Rocket className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p className="text-slate-500">
             {releases.length === 0
-              ? 'No releases published yet.'
-              : `No ${channelFilter} releases.`}
+              ? 'Aucune version publiée pour le moment.'
+              : `Aucune version ${channelFilter}.`}
           </p>
         </div>
       ) : (
@@ -383,10 +383,10 @@ export function ReleasesView() {
           {selected.length > 0 && (
             <div className="flex items-center justify-between gap-3 px-4 py-2 bg-slate-900 text-white text-sm">
               <span>
-                {selected.length} release{selected.length === 1 ? '' : 's'} selected
+                {selected.length} version{selected.length > 1 ? 's' : ''} sélectionnée{selected.length > 1 ? 's' : ''}
                 {selectedReleases.some((r) => r.is_latest) && (
                   <span className="ml-2 text-amber-300">
-                    (includes {selectedReleases.filter((r) => r.is_latest).length} latest)
+                    (dont {selectedReleases.filter((r) => r.is_latest).length} dernière{selectedReleases.filter((r) => r.is_latest).length > 1 ? 's' : ''})
                   </span>
                 )}
               </span>
@@ -395,7 +395,7 @@ export function ReleasesView() {
                   onClick={() => setSelectedIds([])}
                   className="px-3 py-1 rounded border border-white/30 hover:bg-white/10 transition-colors"
                 >
-                  Clear
+                  Effacer
                 </button>
                 <button
                   disabled={busy}
@@ -403,7 +403,7 @@ export function ReleasesView() {
                   className="flex items-center gap-1.5 px-3 py-1 rounded bg-red-600 hover:bg-red-500 disabled:opacity-50 transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
-                  {busy ? 'Deleting…' : `Delete ${selected.length}`}
+                  {busy ? 'Suppression…' : `Supprimer ${selected.length}`}
                 </button>
               </div>
             </div>
@@ -414,7 +414,7 @@ export function ReleasesView() {
                 <th className="w-10 px-4 py-3">
                   <input
                     type="checkbox"
-                    aria-label="Select all releases"
+                    aria-label="Sélectionner toutes les versions"
                     checked={allVisibleSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = selected.length > 0 && !allVisibleSelected;
@@ -424,12 +424,12 @@ export function ReleasesView() {
                   />
                 </th>
                 <th className="text-left px-4 py-3 font-medium">Version</th>
-                <th className="text-left px-4 py-3 font-medium">Channel</th>
-                <th className="text-left px-4 py-3 font-medium">Branch</th>
-                <th className="text-left px-4 py-3 font-medium">Platform</th>
-                <th className="text-left px-4 py-3 font-medium">Artifact</th>
-                <th className="text-left px-4 py-3 font-medium">Floor</th>
-                <th className="text-left px-4 py-3 font-medium">Published</th>
+                <th className="text-left px-4 py-3 font-medium">Canal</th>
+                <th className="text-left px-4 py-3 font-medium">Branche</th>
+                <th className="text-left px-4 py-3 font-medium">Plateforme</th>
+                <th className="text-left px-4 py-3 font-medium">Fichier</th>
+                <th className="text-left px-4 py-3 font-medium">Plancher</th>
+                <th className="text-left px-4 py-3 font-medium">Publiée le</th>
                 <th className="text-left px-4 py-3 font-medium">Actions</th>
               </tr>
             </thead>
@@ -444,7 +444,7 @@ export function ReleasesView() {
                   <td className="px-4 py-3">
                     <input
                       type="checkbox"
-                      aria-label={`Select release ${r.version} (${r.target}/${r.arch})`}
+                      aria-label={`Sélectionner la version ${r.version} (${r.target}/${r.arch})`}
                       checked={selected.includes(r.id)}
                       onChange={() => toggleOne(r.id)}
                       className="w-4 h-4 accent-slate-900 cursor-pointer align-middle"
@@ -456,7 +456,7 @@ export function ReleasesView() {
                       {r.is_latest && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded">
                           <Star className="w-3 h-3" />
-                          latest
+                          dernière
                         </span>
                       )}
                     </div>
@@ -468,7 +468,7 @@ export function ReleasesView() {
                     <button
                       disabled={busy}
                       onClick={() => editBranch(r)}
-                      title="Change the git branch of this release"
+                      title="Changer la branche git de cette version"
                       className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded border hover:bg-slate-100 disabled:opacity-50 max-w-[12rem] ${
                         r.git_branch
                           ? 'font-mono text-slate-700 border-slate-200'
@@ -476,7 +476,7 @@ export function ReleasesView() {
                       }`}
                     >
                       <GitBranch className="w-3 h-3 flex-shrink-0" />
-                      <span className="truncate">{r.git_branch || 'set'}</span>
+                      <span className="truncate">{r.git_branch || 'définir'}</span>
                     </button>
                   </td>
                   <td className="px-4 py-3 text-sm">
@@ -490,24 +490,24 @@ export function ReleasesView() {
                         rel="noreferrer"
                         className="text-blue-600 hover:underline"
                       >
-                        store link
+                        lien store
                       </a>
                     ) : r.artifact_filename && r.file_exists === false ? (
                       <span
-                        title={`${r.artifact_filename} is no longer on the server, so downloads and self-update fail. Upload the same version/channel/platform again to repair this row.`}
+                        title={`${r.artifact_filename} n'est plus sur le serveur : les téléchargements et la mise à jour automatique échouent. Téléversez à nouveau la même version/canal/plateforme pour réparer cette ligne.`}
                         className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded bg-red-50 text-red-700 border border-red-200 whitespace-nowrap"
                       >
-                        file missing — re-upload
+                        fichier manquant - à retéléverser
                       </span>
                     ) : r.artifact_filename ? (
                       <button
                         disabled={downloadingId === r.id}
                         onClick={() => void download(r)}
-                        title={`Download ${r.artifact_filename}`}
+                        title={`Télécharger ${r.artifact_filename}`}
                         className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        {downloadingId === r.id ? 'Downloading…' : formatSize(r.artifact_size)}
+                        {downloadingId === r.id ? 'Téléchargement…' : formatSize(r.artifact_size)}
                       </button>
                     ) : (
                       <span>-</span>
@@ -523,7 +523,7 @@ export function ReleasesView() {
                           onClick={() => setLatest(r.id)}
                           className="px-2 py-1 text-xs rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-50"
                         >
-                          Set latest
+                          Définir dernière
                         </button>
                       )}
                       <button
@@ -531,12 +531,12 @@ export function ReleasesView() {
                         onClick={() => setFloor(r)}
                         className="px-2 py-1 text-xs rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-50"
                       >
-                        Floor
+                        Plancher
                       </button>
                       <button
                         disabled={busy}
                         onClick={() => moveChannel(r)}
-                        title="Change this release's update channel"
+                        title="Changer le canal de mise à jour de cette version"
                         className="px-2 py-1 text-xs rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap"
                       >
                         → {(r.channel || 'stable') === 'test' ? 'stable' : 'test'}
@@ -551,7 +551,7 @@ export function ReleasesView() {
                       <button
                         disabled={busy}
                         onClick={() => remove(r)}
-                        title={r.is_latest ? 'Delete (will promote next-newest to latest)' : 'Delete'}
+                        title={r.is_latest ? 'Supprimer (la suivante la plus récente deviendra la dernière)' : 'Supprimer'}
                         className="p-1 text-red-600 rounded hover:bg-red-50 disabled:opacity-30"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -578,8 +578,8 @@ interface FormProps {
 
 // Required git branch for an upload: pick a known one from the list or type a new one.
 function checkBranch(branch: string): string | null {
-  if (!branch.trim()) return 'Choose the git branch this build was made from';
-  if (!GIT_BRANCH.test(branch.trim())) return `"${branch.trim()}" is not a valid git branch name`;
+  if (!branch.trim()) return 'Choisissez la branche git dont provient cette build';
+  if (!GIT_BRANCH.test(branch.trim())) return `« ${branch.trim()} » n'est pas un nom de branche git valide`;
   return null;
 }
 
@@ -595,7 +595,7 @@ function BranchField({
   branches: string[];
 }) {
   return (
-    <Field label="Git branch">
+    <Field label="Branche git">
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -633,15 +633,15 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
   const fileArch = artifact ? archFromFilename(artifact.name) : null;
   const problems: string[] = [];
   if (fileVersion && version.trim() && fileVersion !== version.trim()) {
-    problems.push(`The file is version ${fileVersion} but the form says ${version.trim()}.`);
+    problems.push(`Le fichier est en version ${fileVersion} mais le formulaire indique ${version.trim()}.`);
   }
   if (fileArch && fileArch !== arch) {
-    problems.push(`The file is a ${fileArch} build but the form says ${arch}.`);
+    problems.push(`Le fichier est une build ${fileArch} mais le formulaire indique ${arch}.`);
   }
   if (artifact && signature && signedFor === null) {
-    problems.push('The signature file is not a Tauri .sig.');
+    problems.push("Le fichier de signature n'est pas un .sig Tauri.");
   } else if (artifact && signedFor && signedFor !== artifact.name) {
-    problems.push(`The .sig was made for "${signedFor}", not for this artifact.`);
+    problems.push(`Le .sig a été fait pour « ${signedFor} », pas pour ce fichier.`);
   }
 
   const pickSignature = (f: File | null) => {
@@ -652,12 +652,12 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!SEMVER.test(version.trim())) return onError('Version must be semver (x.y.z)');
-    if (!SEMVER.test(floor.trim())) return onError('Floor must be semver (x.y.z)');
+    if (!SEMVER.test(version.trim())) return onError('La version doit être au format semver (x.y.z)');
+    if (!SEMVER.test(floor.trim())) return onError('Le plancher doit être au format semver (x.y.z)');
     const branchError = checkBranch(gitBranch);
     if (branchError) return onError(branchError);
-    if (!artifact) return onError('Select the build artifact');
-    if (!signature) return onError('Select the .sig signature file');
+    if (!artifact) return onError('Sélectionnez le fichier de la build');
+    if (!signature) return onError('Sélectionnez le fichier de signature .sig');
     if (problems.length) return onError(problems.join(' '));
 
     const fd = new FormData();
@@ -679,8 +679,8 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
       if (!res.ok) {
         throw new Error(
           res.status === 413
-            ? json.error || 'Artifact too large for the server upload limit.'
-            : json.error || 'Upload failed'
+            ? json.error || 'Fichier trop volumineux pour la limite de téléversement du serveur.'
+            : json.error || 'Échec du téléversement'
         );
       }
       setVersion('');
@@ -689,7 +689,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
       pickSignature(null);
       onDone();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Upload failed');
+      onError(err instanceof Error ? err.message : 'Échec du téléversement');
     } finally {
       setSubmitting(false);
     }
@@ -699,7 +699,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
     <form onSubmit={submit} className="bg-white p-5 rounded-xl border border-slate-200">
       <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-4">
         <Upload className="w-4 h-4" />
-        New desktop release
+        Nouvelle version desktop
       </h3>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Version (x.y.z)">
@@ -710,7 +710,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
             className="input"
           />
         </Field>
-        <Field label="Min supported (floor)">
+        <Field label="Minimum pris en charge (plancher)">
           <input
             value={floor}
             onChange={(e) => setFloor(e.target.value)}
@@ -718,7 +718,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
             className="input"
           />
         </Field>
-        <Field label="Channel">
+        <Field label="Canal">
           <select value={channel} onChange={(e) => setChannel(e.target.value)} className="input">
             {CHANNELS.map((c) => (
               <option key={c} value={c}>
@@ -733,7 +733,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
           onChange={setGitBranch}
           branches={branches}
         />
-        <Field label="Target">
+        <Field label="Cible">
           <select value={target} onChange={(e) => setTarget(e.target.value)} className="input">
             {DESKTOP_TARGETS.map((t) => (
               <option key={t} value={t}>
@@ -752,7 +752,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
           </select>
         </Field>
       </div>
-      <Field label="Release notes">
+      <Field label="Notes de version">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -761,7 +761,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
         />
       </Field>
       <FileDrop
-        label="Artifact (updater bundle)"
+        label="Fichier (bundle de mise à jour)"
         file={artifact}
         accept={DESKTOP_ACCEPT[target]}
         onFile={(f) => {
@@ -779,7 +779,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
       <FileDrop label="Signature (.sig)" file={signature} accept=".sig" onFile={pickSignature} />
       {signature && signedFor && (
         <p className={`mt-1 text-xs ${artifact && signedFor !== artifact.name ? 'text-red-600' : 'text-slate-500'}`}>
-          Signed for: {signedFor}
+          Signé pour : {signedFor}
         </p>
       )}
       {problems.length > 0 && (
@@ -794,7 +794,7 @@ function NewDesktopRelease({ onDone, onError, branches }: FormProps) {
         disabled={submitting}
         className="mt-2 w-full px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
       >
-        {submitting ? 'Uploading…' : 'Publish release'}
+        {submitting ? 'Téléversement…' : 'Publier la version'}
       </button>
       <style>{`.input{width:100%;border:1px solid #e2e8f0;border-radius:.5rem;padding:.4rem .6rem;font-size:.875rem;margin-top:.15rem}`}</style>
     </form>
@@ -826,11 +826,11 @@ function NewAndroidRelease({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!SEMVER.test(version.trim())) return onError('Version must be semver (x.y.z)');
-    if (!SEMVER.test(floor.trim())) return onError('Floor must be semver (x.y.z)');
+    if (!SEMVER.test(version.trim())) return onError('La version doit être au format semver (x.y.z)');
+    if (!SEMVER.test(floor.trim())) return onError('Le plancher doit être au format semver (x.y.z)');
     const branchError = checkBranch(gitBranch);
     if (branchError) return onError(branchError);
-    if (!apk) return onError('Select the .apk file');
+    if (!apk) return onError('Sélectionnez le fichier .apk');
 
     const fd = new FormData();
     fd.append('version', version.trim());
@@ -850,8 +850,8 @@ function NewAndroidRelease({
       if (!res.ok) {
         throw new Error(
           res.status === 413
-            ? json.error || 'APK too large for the server upload limit.'
-            : json.error || 'Upload failed'
+            ? json.error || 'APK trop volumineux pour la limite de téléversement du serveur.'
+            : json.error || 'Échec du téléversement'
         );
       }
       setVersion('');
@@ -859,7 +859,7 @@ function NewAndroidRelease({
       setApk(null);
       onDone();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Upload failed');
+      onError(err instanceof Error ? err.message : 'Échec du téléversement');
     } finally {
       setSubmitting(false);
     }
@@ -869,7 +869,7 @@ function NewAndroidRelease({
     <form onSubmit={submit} className="bg-white p-5 rounded-xl border border-slate-200">
       <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-4">
         <Smartphone className="w-4 h-4" />
-        New Android release (APK)
+        Nouvelle version Android (APK)
       </h3>
       {/* Licensees only see the Android release on their Releases page when this
           is on. The tablet self-update path is not affected. */}
@@ -888,11 +888,11 @@ function NewAndroidRelease({
           className="w-4 h-4 mt-0.5 accent-slate-900 cursor-pointer"
         />
         <span>
-          <span className="font-medium">Show Android releases to licensees</span>
+          <span className="font-medium">Afficher les versions Android aux licenciés</span>
           <span className="block text-xs opacity-80">
             {visibleToClients
-              ? 'The latest stable APK appears on the licensee Releases page.'
-              : 'Hidden from the licensee Releases page.'}
+              ? 'Le dernier APK stable apparaît sur la page Versions des licenciés.'
+              : 'Masqué sur la page Versions des licenciés.'}
           </span>
         </span>
       </label>
@@ -905,7 +905,7 @@ function NewAndroidRelease({
             className="input"
           />
         </Field>
-        <Field label="Min supported (floor)">
+        <Field label="Minimum pris en charge (plancher)">
           <input
             value={floor}
             onChange={(e) => setFloor(e.target.value)}
@@ -913,7 +913,7 @@ function NewAndroidRelease({
             className="input"
           />
         </Field>
-        <Field label="Channel">
+        <Field label="Canal">
           <select value={channel} onChange={(e) => setChannel(e.target.value)} className="input">
             {CHANNELS.map((c) => (
               <option key={c} value={c}>
@@ -929,7 +929,7 @@ function NewAndroidRelease({
           branches={branches}
         />
       </div>
-      <Field label="Release notes">
+      <Field label="Notes de version">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -938,7 +938,7 @@ function NewAndroidRelease({
         />
       </Field>
       <FileDrop
-        label="Signed APK (release-android/…apk)"
+        label="APK signé (release-android/…apk)"
         file={apk}
         accept=".apk"
         onFile={(f) => {
@@ -950,7 +950,7 @@ function NewAndroidRelease({
         }}
       />
       <p className="text-xs text-slate-500 mt-1">
-        Tablets install it after checking its SHA-256. First-install link:{' '}
+        Les tablettes l'installent après vérification de son SHA-256. Lien de première installation :{' '}
         <span className="font-mono">{API_BASE_URL}/playground_update.php?action=android</span>
       </p>
       <button
@@ -958,7 +958,7 @@ function NewAndroidRelease({
         disabled={submitting}
         className="mt-2 w-full px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
       >
-        {submitting ? 'Uploading…' : 'Publish Android release'}
+        {submitting ? 'Téléversement…' : 'Publier la version Android'}
       </button>
     </form>
   );
@@ -1017,7 +1017,7 @@ function FileDrop({
             <p className="text-sm font-medium text-slate-900 truncate">{file.name}</p>
           ) : (
             <p className="text-sm text-slate-500">
-              Drop file here or <span className="text-blue-600">browse</span>
+              Déposez le fichier ici ou <span className="text-blue-600">parcourez</span>
             </p>
           )}
         </div>
@@ -1029,7 +1029,7 @@ function FileDrop({
               onFile(null);
               if (inputRef.current) inputRef.current.value = '';
             }}
-            title="Remove file"
+            title="Retirer le fichier"
             className="ml-auto p-1 text-slate-400 hover:text-red-600 rounded"
           >
             <X className="w-4 h-4" />
@@ -1078,10 +1078,10 @@ function ExtensionReleases() {
       setError('');
       const res = await authFetch(`${ENDPOINT}?action=extension_list`);
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Failed to load the extensions');
+      if (!res.ok) throw new Error(json.error || 'Impossible de charger les extensions');
       setItems(json.extensions || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load the extensions');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les extensions');
     } finally {
       setLoading(false);
     }
@@ -1093,8 +1093,8 @@ function ExtensionReleases() {
 
   const upload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) return setError('Select the .mcpb file');
-    if (version.trim() && !SEMVER.test(version.trim())) return setError('Version must be semver (x.y.z)');
+    if (!file) return setError('Sélectionnez le fichier .mcpb');
+    if (version.trim() && !SEMVER.test(version.trim())) return setError('La version doit être au format semver (x.y.z)');
     const fd = new FormData();
     fd.append('artifact', file);
     if (version.trim()) fd.append('version', version.trim());
@@ -1104,13 +1104,13 @@ function ExtensionReleases() {
     try {
       const res = await authFetch(`${ENDPOINT}?action=extension_upload`, { method: 'POST', body: fd });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Upload failed');
+      if (!res.ok) throw new Error(json.error || 'Échec du téléversement');
       setFile(null);
       setVersion('');
       setNotes('');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : 'Échec du téléversement');
     } finally {
       setSubmitting(false);
     }
@@ -1122,14 +1122,14 @@ function ExtensionReleases() {
     try {
       await downloadArtifact('extension_download', ext.id, ext.artifact_filename);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Download failed');
+      setError(err instanceof Error ? err.message : 'Échec du téléchargement');
     } finally {
       setBusyId(null);
     }
   };
 
   const remove = async (ext: ExtensionRelease) => {
-    if (!window.confirm(`Delete ${ext.name} ${ext.version}? This action cannot be undone.`)) return;
+    if (!window.confirm(`Supprimer ${ext.name} ${ext.version} ? Cette action est irréversible.`)) return;
     setBusyId(ext.id);
     setError('');
     try {
@@ -1139,10 +1139,10 @@ function ExtensionReleases() {
         body: JSON.stringify({ id: ext.id }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Delete failed');
+      if (!res.ok) throw new Error(json.error || 'Échec de la suppression');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed');
+      setError(err instanceof Error ? err.message : 'Échec de la suppression');
     } finally {
       setBusyId(null);
     }
@@ -1152,13 +1152,13 @@ function ExtensionReleases() {
     <section className="mt-10">
       <div className="flex items-center gap-2 mb-1">
         <Puzzle className="w-5 h-5 text-slate-700" />
-        <h2 className="text-base font-bold text-slate-900">Claude Desktop extensions</h2>
-        <span className="px-2 py-0.5 text-xs font-medium rounded bg-slate-900 text-white">admin only</span>
+        <h2 className="text-base font-bold text-slate-900">Extensions Claude Desktop</h2>
+        <span className="px-2 py-0.5 text-xs font-medium rounded bg-slate-900 text-white">admin uniquement</span>
       </div>
       <p className="text-sm text-slate-600 mb-4">
-        <span className="font-mono">.mcpb</span> bundles for testers, e.g.{' '}
-        <span className="font-mono">taghunter-playground.mcpb</span> (“Launch the Playground simulations”). Never shown
-        to licensees. Install: Claude Desktop → Settings → Extensions, then drop the file there.
+        <span className="font-mono">.mcpb</span> bundles pour les testeurs, par ex.{' '}
+        <span className="font-mono">taghunter-playground.mcpb</span> (« Lancer les simulations Playground »). Jamais affichés
+        aux licenciés. Installation : Claude Desktop → Settings → Extensions, puis déposez-y le fichier.
       </p>
 
       {error && (
@@ -1169,15 +1169,15 @@ function ExtensionReleases() {
         <form onSubmit={upload} className="bg-white p-5 rounded-xl border border-slate-200">
           <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-1">
             <Upload className="w-4 h-4" />
-            Upload an extension
+            Téléverser une extension
           </h3>
           <p className="text-xs text-slate-500">
-            Built with <span className="font-mono">npm run pack</span> in{' '}
-            <span className="font-mono">taghunter_playground/tools/playground-mcp</span>. Name and version are read
-            from the bundle; uploading the same version again replaces it.
+            Construit avec <span className="font-mono">npm run pack</span> in{' '}
+            <span className="font-mono">taghunter_playground/tools/playground-mcp</span>. Le nom et la version sont lus
+            dans le bundle ; téléverser à nouveau la même version la remplace.
           </p>
           <FileDrop label="Extension (.mcpb)" file={file} accept=".mcpb" onFile={setFile} />
-          <Field label="Version (optional, overrides the manifest)">
+          <Field label="Version (facultatif, remplace le manifeste)">
             <input value={version} onChange={(e) => setVersion(e.target.value)} placeholder="1.0.0" className="input" />
           </Field>
           <Field label="Notes">
@@ -1188,7 +1188,7 @@ function ExtensionReleases() {
             disabled={submitting}
             className="mt-3 w-full px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
           >
-            {submitting ? 'Uploading…' : 'Upload extension'}
+            {submitting ? 'Téléversement…' : "Téléverser l'extension"}
           </button>
           <style>{`.input{width:100%;border:1px solid #e2e8f0;border-radius:.5rem;padding:.4rem .6rem;font-size:.875rem;margin-top:.15rem}`}</style>
         </form>
@@ -1199,7 +1199,7 @@ function ExtensionReleases() {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900" />
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">No extension uploaded yet.</div>
+            <div className="p-8 text-center text-sm text-slate-500">Aucune extension téléversée pour le moment.</div>
           ) : (
             <ul className="divide-y divide-slate-100">
               {items.map((ext, i) => (
@@ -1211,7 +1211,7 @@ function ExtensionReleases() {
                       {items.findIndex((x) => x.name === ext.name) === i && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded">
                           <Star className="w-3 h-3" />
-                          latest
+                          dernière
                         </span>
                       )}
                     </div>
@@ -1229,12 +1229,12 @@ function ExtensionReleases() {
                     className="flex items-center gap-1 px-2 py-1 text-xs rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Download
+                    Télécharger
                   </button>
                   <button
                     disabled={busyId === ext.id}
                     onClick={() => void remove(ext)}
-                    title="Delete"
+                    title="Supprimer"
                     className="p-1 text-red-600 rounded hover:bg-red-50 disabled:opacity-30"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -60,7 +60,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
       if (assignRes.data) setAssignments(assignRes.data.data);
       if (poolRes.error) setError(poolRes.error);
     } catch {
-      setError('Failed to load data');
+      setError('Impossible de charger les données');
     } finally {
       setLoading(false);
     }
@@ -136,14 +136,14 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
       if (res.error) {
         setError(res.error);
       } else if (res.data) {
-        setSuccessMsg(`${res.data.assigned} card(s) assigned successfully`);
+        setSuccessMsg(`${res.data.assigned} ${res.data.assigned > 1 ? 'puces attribuées' : 'puce attribuée'}`);
         setSelectedIds(new Set());
         setEndDate('');
         const assignRes = await onDemandCardsApi.getClientAssignments(clientId);
         if (assignRes.data) setAssignments(assignRes.data.data);
       }
     } catch {
-      setError('Assignment failed');
+      setError("Échec de l'attribution");
     } finally {
       setAssigning(false);
     }
@@ -160,14 +160,14 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
         setAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
       }
     } catch {
-      setError('Failed to remove assignment');
+      setError("Impossible de retirer l'attribution");
     } finally {
       setRemoving(null);
     }
   };
 
   const handleRemoveAll = async () => {
-    if (!window.confirm(`Remove all on-demand card assignments for ${clientName}?`)) return;
+    if (!window.confirm(`Retirer toutes les puces à la demande attribuées à ${clientName} ?`)) return;
     setRemovingAll(true);
     setError(null);
     try {
@@ -176,18 +176,18 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
         setError(res.error);
       } else {
         setAssignments([]);
-        setSuccessMsg('All assignments removed');
+        setSuccessMsg('Toutes les attributions ont été retirées');
       }
     } catch {
-      setError('Failed to remove assignments');
+      setError('Impossible de retirer les attributions');
     } finally {
       setRemovingAll(false);
     }
   };
 
   const formatDate = (d: string | null) => {
-    if (!d) return 'No expiry';
-    return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    if (!d) return 'Sans expiration';
+    return new Date(d).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
   const handleDownloadAssigned = () => {
@@ -229,7 +229,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
               <Layers className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">On Demand Cards</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Puces à la demande</h2>
               <p className="text-xs text-slate-500">{clientName}</p>
             </div>
           </div>
@@ -245,7 +245,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
               viewMode === 'pool' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            Assign Cards
+            Attribuer des puces
             {poolCards.length > 0 && (
               <span className="ml-2 text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">
                 {poolCards.length}
@@ -258,7 +258,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
               viewMode === 'assigned' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            Assigned Cards
+            Puces attribuées
             {assignments.length > 0 && (
               <span className="ml-2 text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full">
                 {assignments.length}
@@ -294,8 +294,8 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
               {poolCards.length === 0 ? (
                 <div className="text-center py-12">
                   <CreditCard className="w-14 h-14 text-slate-200 mx-auto mb-3" />
-                  <h3 className="text-base font-semibold text-slate-700 mb-1">No pool available</h3>
-                  <p className="text-sm text-slate-500">Upload a cards pool first from the main cards page</p>
+                  <h3 className="text-base font-semibold text-slate-700 mb-1">Aucune réserve disponible</h3>
+                  <p className="text-sm text-slate-500">Téléversez d'abord une réserve de puces depuis la page principale des puces</p>
                 </div>
               ) : (
                 <>
@@ -304,7 +304,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Search pool cards..."
+                        placeholder="Rechercher dans la réserve…"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
@@ -317,49 +317,49 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                       }`}
                     >
                       <Filter className="w-3.5 h-3.5" />
-                      Range
+                      Plage
                       {showRangeFilter ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
                     <button onClick={selectAll} className="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
-                      Select All
+                      Tout sélectionner
                     </button>
                     {selectedCount > 0 && (
                       <button onClick={clearSelection} className="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
-                        Clear ({selectedCount})
+                        Effacer ({selectedCount})
                       </button>
                     )}
                   </div>
 
                   {showRangeFilter && (
                     <div className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                      <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">Select by Range</p>
+                      <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">Sélectionner par plage</p>
                       <div className="flex flex-wrap gap-3 items-end">
                         <div className="flex flex-col gap-1">
-                          <label className="text-xs text-slate-500">Field</label>
+                          <label className="text-xs text-slate-500">Champ</label>
                           <select
                             value={rangeField}
                             onChange={(e) => setRangeField(e.target.value as 'key_number' | 'card_id')}
                             className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 bg-white"
                           >
-                            <option value="key_number">key_number</option>
-                            <option value="card_id">id</option>
+                            <option value="key_number">N° de clé</option>
+                            <option value="card_id">ID de puce</option>
                           </select>
                         </div>
                         <div className="flex flex-col gap-1">
-                          <label className="text-xs text-slate-500">From</label>
+                          <label className="text-xs text-slate-500">De</label>
                           <input
                             type="text"
-                            placeholder="e.g. 1"
+                            placeholder="ex. 1"
                             value={rangeFrom}
                             onChange={(e) => setRangeFrom(e.target.value)}
                             className="w-28 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
                           />
                         </div>
                         <div className="flex flex-col gap-1">
-                          <label className="text-xs text-slate-500">To</label>
+                          <label className="text-xs text-slate-500">À</label>
                           <input
                             type="text"
-                            placeholder="e.g. 50"
+                            placeholder="ex. 50"
                             value={rangeTo}
                             onChange={(e) => setRangeTo(e.target.value)}
                             className="w-28 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
@@ -369,7 +369,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                           onClick={applyRangeSelection}
                           className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors"
                         >
-                          Apply Range
+                          Appliquer la plage
                         </button>
                       </div>
                     </div>
@@ -381,11 +381,11 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                         <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
                           <tr>
                             <th className="w-10 px-4 py-2.5"></th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Key Name</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Color</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Key Number</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">ID</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nom</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Couleur</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">N° de clé</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">ID de puce</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -426,10 +426,10 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                                   {isAssigned ? (
                                     <span className="inline-flex items-center gap-1 text-xs text-green-600 font-medium bg-green-100 px-2 py-0.5 rounded-full">
                                       <CheckCircle className="w-3 h-3" />
-                                      Assigned
+                                      Attribuée
                                     </span>
                                   ) : (
-                                    <span className="text-xs text-slate-400">Available</span>
+                                    <span className="text-xs text-slate-400">Disponible</span>
                                   )}
                                 </td>
                               </tr>
@@ -441,14 +441,14 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                   </div>
 
                   {unassignedInFilter.length === 0 && filteredPool.length > 0 && (
-                    <p className="text-sm text-slate-500 text-center mb-4">All visible cards are already assigned</p>
+                    <p className="text-sm text-slate-500 text-center mb-4">Toutes les puces affichées sont déjà attribuées</p>
                   )}
 
                   <div className="flex flex-wrap items-end gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
                     <div className="flex flex-col gap-1">
                       <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" />
-                        End Date (optional)
+                        Date de fin (facultative)
                       </label>
                       <input
                         type="date"
@@ -467,12 +467,12 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                         {assigning ? (
                           <>
                             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            Assigning...
+                            Attribution…
                           </>
                         ) : (
                           <>
                             <Layers className="w-4 h-4" />
-                            Assign {selectedCount > 0 ? `${selectedCount} Card${selectedCount > 1 ? 's' : ''}` : 'Cards'}
+                            Attribuer {selectedCount > 0 ? `${selectedCount} puce${selectedCount > 1 ? 's' : ''}` : 'des puces'}
                           </>
                         )}
                       </button>
@@ -486,20 +486,20 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
               {assignments.length === 0 ? (
                 <div className="text-center py-12">
                   <Layers className="w-14 h-14 text-slate-200 mx-auto mb-3" />
-                  <h3 className="text-base font-semibold text-slate-700 mb-1">No cards assigned</h3>
-                  <p className="text-sm text-slate-500 mb-4">Use the Assign Cards tab to add cards for this licensee</p>
+                  <h3 className="text-base font-semibold text-slate-700 mb-1">Aucune puce attribuée</h3>
+                  <p className="text-sm text-slate-500 mb-4">Utilisez l'onglet Attribuer des puces pour ajouter des puces à ce licencié</p>
                   <button
                     onClick={() => setViewMode('pool')}
                     className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors"
                   >
-                    Assign Cards
+                    Attribuer des puces
                   </button>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center justify-between mb-4">
                     <p className="text-sm text-slate-600">
-                      <span className="font-semibold text-slate-900">{assignments.length}</span> card{assignments.length !== 1 ? 's' : ''} assigned
+                      <span className="font-semibold text-slate-900">{assignments.length}</span> {assignments.length > 1 ? 'puces attribuées' : 'puce attribuée'}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
@@ -507,7 +507,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        Download CSV
+                        Télécharger le CSV
                       </button>
                       <button
                         onClick={handleRemoveAll}
@@ -515,7 +515,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        Remove All
+                        Tout retirer
                       </button>
                     </div>
                   </div>
@@ -524,12 +524,12 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                       <table className="w-full text-sm">
                         <thead className="bg-slate-50 border-b border-slate-200">
                           <tr>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Key Name</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Color</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Key Number</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">ID</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">End Date</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Assigned</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nom</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Couleur</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">N° de clé</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">ID de puce</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Date de fin</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Attribuée le</th>
                             <th className="px-4 py-2.5"></th>
                           </tr>
                         </thead>
@@ -551,7 +551,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                                     {formatDate(a.end_date)}
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-slate-400">No expiry</span>
+                                  <span className="text-xs text-slate-400">Sans expiration</span>
                                 )}
                               </td>
                               <td className="px-4 py-2.5 text-xs text-slate-400">{formatDate(a.assigned_at)}</td>
@@ -560,7 +560,7 @@ export function AssignOnDemandCardsModal({ clientId, clientName, onClose }: Assi
                                   onClick={() => handleRemove(a.id)}
                                   disabled={removing === a.id}
                                   className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
-                                  title="Remove"
+                                  title="Retirer"
                                 >
                                   {removing === a.id ? (
                                     <div className="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />

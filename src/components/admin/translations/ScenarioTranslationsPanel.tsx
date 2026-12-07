@@ -192,24 +192,24 @@ export default function ScenarioTranslationsPanel({
     const validated = model.scenario.validated_languages.includes(lang);
     if (!validated) {
       if (isDirty) {
-        setMessage({ type: 'info', text: 'Save your edits before validating a language.' });
+        setMessage({ type: 'info', text: 'Enregistrez vos modifications avant de valider une langue.' });
         return;
       }
       const p = langProgress[lang];
       const gaps =
         p && (p.empty > 0 || p.stale > 0)
-          ? `\n\nStill ${p.empty} empty and ${p.stale} stale of ${p.total} texts - licensees will see the ${sourceLang.toUpperCase()} text (or nothing) there.`
+          ? `\n\nEncore ${p.empty} vide(s) et ${p.stale} obsolète(s) sur ${p.total} textes - les licenciés y verront le texte ${sourceLang.toUpperCase()} (ou rien).`
           : '';
       if (
         !window.confirm(
-          `Release ${lang.toUpperCase()} of "${model.scenario.title}" to licensees and playgrounds?${gaps}`,
+          `Publier ${lang.toUpperCase()} de « ${model.scenario.title} » pour les licenciés et les Playgrounds ?${gaps}`,
         )
       ) {
         return;
       }
     } else if (
       !window.confirm(
-        `Withdraw ${lang.toUpperCase()} of "${model.scenario.title}"? Licensees lose it on their next sync, and ${lang.toUpperCase()}-language licensees lose the scenario from their catalogue.`,
+        `Retirer ${lang.toUpperCase()} de « ${model.scenario.title} » ? Les licenciés la perdent à leur prochaine synchronisation, et les licenciés de langue ${lang.toUpperCase()} perdent le scénario de leur catalogue.`,
       )
     ) {
       return;
@@ -225,8 +225,8 @@ export default function ScenarioTranslationsPanel({
       setMessage({
         type: 'success',
         text: validated
-          ? `${lang.toUpperCase()} withdrawn - back to draft, admins and tester licensees only.`
-          : `${lang.toUpperCase()} validated - released to licensees on their next sync.`,
+          ? `${lang.toUpperCase()} retirée - repassée en brouillon, admins et licenciés testeurs uniquement.`
+          : `${lang.toUpperCase()} validée - publiée pour les licenciés à leur prochaine synchronisation.`,
       });
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message });
@@ -271,7 +271,7 @@ export default function ScenarioTranslationsPanel({
 
       setMessage({
         type: 'success',
-        text: `Saved ${patches.length} field value(s) and ${touchedFiles.size} file(s). Version ${version}.`,
+        text: `Enregistré : ${patches.length} valeur(s) de champ et ${touchedFiles.size} fichier(s). Version ${version}.`,
       });
       await loadScenario(model.scenario.uniqid);
     } catch (e) {
@@ -280,8 +280,8 @@ export default function ScenarioTranslationsPanel({
         type: 'error',
         text:
           err.status === 409
-            ? `${err.message} (Nothing was written.)`
-            : err.message || 'Save failed.',
+            ? `${err.message} (Rien n'a été écrit.)`
+            : err.message || "Échec de l'enregistrement.",
       });
     } finally {
       setBusy(false);
@@ -344,7 +344,7 @@ export default function ScenarioTranslationsPanel({
             failed.push(targets[i].title);
           }
           done++;
-          setMessage({ type: 'info', text: `Loading scenarios… ${done}/${targets.length}` });
+          setMessage({ type: 'info', text: `Chargement des scénarios… ${done}/${targets.length}` });
         }
       };
       await Promise.all(Array.from({ length: Math.min(4, targets.length) }, worker));
@@ -389,14 +389,14 @@ export default function ScenarioTranslationsPanel({
         failed.length
           ? {
               type: 'error',
-              text: `Exported ${exported} scenario(s), ${all.length} row(s). ${failed.length} could not be loaded: ${failed
+              text: `${exported} scénario(s) exporté(s), ${all.length} ligne(s). ${failed.length} impossible(s) à charger : ${failed
                 .slice(0, 5)
                 .join(', ')}${failed.length > 5 ? '…' : ''}`,
             }
-          : { type: 'success', text: `Exported ${exported} scenario(s), ${all.length} row(s) in one file.` },
+          : { type: 'success', text: `${exported} scénario(s) exporté(s), ${all.length} ligne(s) dans un seul fichier.` },
       );
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || 'Export failed.' });
+      setMessage({ type: 'error', text: (e as Error).message || "Échec de l'export." });
     } finally {
       setBusy(false);
     }
@@ -419,7 +419,7 @@ export default function ScenarioTranslationsPanel({
     for (const r of imported) {
       let uniqid = r.scenarioUniqid;
       if (uniqid && !known.has(uniqid)) {
-        orphans.push({ target: `${r.scenarioName || uniqid} · ${r.target}`, reason: `Unknown scenario_uniqid "${uniqid}"` });
+        orphans.push({ target: `${r.scenarioName || uniqid} · ${r.target}`, reason: `scenario_uniqid inconnu « ${uniqid} »` });
         continue;
       }
       if (!uniqid && model) uniqid = model.scenario.uniqid;
@@ -429,8 +429,8 @@ export default function ScenarioTranslationsPanel({
       }
       if (!uniqid) {
         orphans.push({
-          target: `${r.scenarioName || '(no scenario)'} · ${r.target}`,
-          reason: 'No scenario_uniqid, and the scenario name matches no single scenario',
+          target: `${r.scenarioName || '(aucun scénario)'} · ${r.target}`,
+          reason: 'Pas de scenario_uniqid, et le nom du scénario ne correspond à aucun scénario unique',
         });
         continue;
       }
@@ -451,13 +451,13 @@ export default function ScenarioTranslationsPanel({
         : fromCsv(await file.text(), SUPPORTED_LANGS);
 
       if (imported.length === 0) {
-        setMessage({ type: 'error', text: 'No usable rows found in that file.' });
+        setMessage({ type: 'error', text: 'Aucune ligne exploitable dans ce fichier.' });
         return;
       }
 
       const { groups, orphans } = groupImported(imported);
       if (groups.size === 0) {
-        setMessage({ type: 'error', text: `None of the ${imported.length} row(s) could be tied to a scenario.` });
+        setMessage({ type: 'error', text: `Aucune des ${imported.length} ligne(s) n'a pu être rattachée à un scénario.` });
         return;
       }
 
@@ -467,7 +467,7 @@ export default function ScenarioTranslationsPanel({
         await prepareMultiImport(groups, orphans);
       }
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || 'Import failed.' });
+      setMessage({ type: 'error', text: (e as Error).message || "Échec de l'import." });
     } finally {
       setBusy(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -480,10 +480,10 @@ export default function ScenarioTranslationsPanel({
     const result = applyScenarioRows(mine, rows, { sourceLang, langs });
     setDryRun({
       summary:
-        `${result.counts.updated} updated · ${result.counts.created} new text row(s) · ` +
-        `${result.counts.unmatched} unmatched · ${result.counts.ignored} ignored`,
+        `${result.counts.updated} mise(s) à jour · ${result.counts.created} nouvelle(s) ligne(s) de texte · ` +
+        `${result.counts.unmatched} sans correspondance · ${result.counts.ignored} ignorée(s)`,
       unmatched: result.unmatched.map((u) => ({ target: u.row.target, reason: u.reason })),
-      applyLabel: 'Apply to grid',
+      applyLabel: 'Appliquer à la grille',
       apply: async () => {
         // Fold into the in-memory grid, then the normal Save persists it, so
         // import and hand-editing cannot diverge.
@@ -498,7 +498,7 @@ export default function ScenarioTranslationsPanel({
         setDryRun(null);
         setMessage({
           type: 'info',
-          text: 'Imported into the grid. Review the highlighted cells, then Save to persist.',
+          text: 'Importé dans la grille. Vérifiez les cellules en surbrillance, puis cliquez sur Enregistrer pour conserver.',
         });
       },
     });
@@ -516,7 +516,7 @@ export default function ScenarioTranslationsPanel({
     if (
       isDirty &&
       !window.confirm(
-        'The grid has unsaved edits. This file spans several scenarios and is saved straight to them, which reloads the grid. Continue and lose the grid edits?',
+        'La grille contient des modifications non enregistrées. Ce fichier couvre plusieurs scénarios et est enregistré directement dans ceux-ci, ce qui recharge la grille. Continuer et perdre les modifications de la grille ?',
       )
     ) {
       return;
@@ -528,7 +528,7 @@ export default function ScenarioTranslationsPanel({
 
     for (const [uniqid, group] of groups) {
       read++;
-      setMessage({ type: 'info', text: `Reading scenarios… ${read}/${groups.size}` });
+      setMessage({ type: 'info', text: `Lecture des scénarios… ${read}/${groups.size}` });
       const m = await api.loadScenario(uniqid);
       const src = (m.scenario.default_language || 'fr') as Lang;
       const current = rowsForModel(m);
@@ -540,13 +540,13 @@ export default function ScenarioTranslationsPanel({
         unmatched.push({ target: `${m.scenario.title} · ${u.row.target}`, reason: u.reason });
       }
       details.push(
-        `${m.scenario.title}: ` +
+        `${m.scenario.title} : ` +
           (changed
-            ? `${input.patches.length} field value(s)` +
-              (input.touchedFiles.size ? `, ${input.touchedFiles.size} file(s)` : '') +
-              (result.counts.created ? ` (${result.counts.created} new text row(s))` : '')
-            : 'nothing new') +
-          (result.counts.unmatched ? ` · ${result.counts.unmatched} unmatched` : ''),
+            ? `${input.patches.length} valeur(s) de champ` +
+              (input.touchedFiles.size ? `, ${input.touchedFiles.size} fichier(s)` : '') +
+              (result.counts.created ? ` (${result.counts.created} nouvelle(s) ligne(s) de texte)` : '')
+            : 'rien de nouveau') +
+          (result.counts.unmatched ? ` · ${result.counts.unmatched} sans correspondance` : ''),
       );
       if (changed) plans.push({ model: m, input });
     }
@@ -554,17 +554,17 @@ export default function ScenarioTranslationsPanel({
 
     setDryRun({
       summary:
-        `${groups.size} scenario(s) in the file · ${plans.length} with changes · ` +
-        `${unmatched.length} unmatched row(s). Applying saves straight to each scenario.`,
+        `${groups.size} scénario(s) dans le fichier · ${plans.length} avec des changements · ` +
+        `${unmatched.length} ligne(s) sans correspondance. Appliquer enregistre directement dans chaque scénario.`,
       details,
       unmatched,
-      applyLabel: `Save ${plans.length} scenario(s)`,
+      applyLabel: `Enregistrer ${plans.length} scénario(s)`,
       apply: async () => {
         setBusy(true);
         const failed: string[] = [];
         let saved = 0;
         for (const plan of plans) {
-          setMessage({ type: 'info', text: `Saving… ${saved + failed.length + 1}/${plans.length}` });
+          setMessage({ type: 'info', text: `Enregistrement… ${saved + failed.length + 1}/${plans.length}` });
           try {
             await api.save({
               uniqid: plan.model.scenario.uniqid,
@@ -577,15 +577,15 @@ export default function ScenarioTranslationsPanel({
             });
             saved++;
           } catch (e) {
-            failed.push(`${plan.model.scenario.title}: ${(e as Error).message}`);
+            failed.push(`${plan.model.scenario.title} : ${(e as Error).message}`);
           }
         }
         setDryRun(null);
         setBusy(false);
         setMessage(
           failed.length
-            ? { type: 'error', text: `Saved ${saved} scenario(s); ${failed.length} failed - ${failed.join(' | ')}` }
-            : { type: 'success', text: `Saved ${saved} scenario(s) from the file.` },
+            ? { type: 'error', text: `${saved} scénario(s) enregistré(s) ; ${failed.length} en échec - ${failed.join(' | ')}` }
+            : { type: 'success', text: `${saved} scénario(s) enregistré(s) depuis le fichier.` },
         );
         api.listScenarios().then(setScenarios).catch(() => undefined);
         if (model) await loadScenario(model.scenario.uniqid);
@@ -633,22 +633,22 @@ export default function ScenarioTranslationsPanel({
 
   /* -------------------------------- render -------------------------------- */
 
-  if (loading) return <div className="p-6 text-slate-600">Loading scenarios…</div>;
+  if (loading) return <div className="p-6 text-slate-600">Chargement des scénarios…</div>;
 
   return (
     <div className="p-6 max-w-full">
       <div className="flex items-start justify-between mb-4 gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Scenario translations</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Traductions des scénarios</h1>
           <p className="text-sm text-slate-600 mt-1 max-w-3xl">
-            Every translatable field of a scenario, plus its files&apos; titles and the strings
-            printed inside each document. The source column is the scenario&apos;s own default
-            language; scenario fields are authored in the editor and read-only here.{' '}
-            <span className="font-medium">NEW</span> = never translated,{' '}
-            <span className="font-medium">STALE</span> = the source changed since.{' '}
-            On catalogue scenarios a new language is a <span className="font-medium">✎ Draft</span>{' '}
-            (admins and tester licensees only) until you mark it{' '}
-            <span className="font-medium">✓ Validated</span> in its column header.
+            Tous les champs traduisibles d&apos;un scénario, plus les titres de ses fichiers et les textes
+            imprimés dans chaque document. La colonne source est la langue par défaut du
+            scénario ; les champs du scénario se rédigent dans l&apos;éditeur et sont en lecture seule ici.{' '}
+            <span className="font-medium">NOUVEAU</span> = jamais traduit,{' '}
+            <span className="font-medium">OBSOLÈTE</span> = la source a changé depuis.{' '}
+            Sur les scénarios du catalogue, une nouvelle langue est en <span className="font-medium">✎ Brouillon</span>{' '}
+            (admins et licenciés testeurs uniquement) jusqu&apos;à ce que vous la marquiez{' '}
+            <span className="font-medium">✓ Validée</span> dans l&apos;en-tête de sa colonne.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -656,13 +656,13 @@ export default function ScenarioTranslationsPanel({
             className="inline-flex rounded-md border border-slate-300 overflow-hidden"
             title={
               query.trim()
-                ? 'Every scenario matching the search, in one file'
-                : 'Every scenario, in one file'
+                ? 'Tous les scénarios correspondant à la recherche, dans un seul fichier'
+                : 'Tous les scénarios, dans un seul fichier'
             }
           >
             <span className="px-2.5 py-2 text-sm text-slate-600 bg-slate-50 border-r border-slate-300 inline-flex items-center gap-1.5">
               <Download className="w-4 h-4" />
-              {query.trim() ? 'Export matching' : 'Export all'} ({filteredScenarios.length})
+              {query.trim() ? 'Exporter la sélection' : 'Tout exporter'} ({filteredScenarios.length})
             </span>
             <button
               type="button"
@@ -687,7 +687,7 @@ export default function ScenarioTranslationsPanel({
             disabled={!model || busy}
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm disabled:opacity-50 inline-flex items-center gap-1.5"
           >
-            <Download className="w-4 h-4" /> Export CSV
+            <Download className="w-4 h-4" /> Exporter CSV
           </button>
           <button
             type="button"
@@ -695,16 +695,16 @@ export default function ScenarioTranslationsPanel({
             disabled={!model || busy}
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm disabled:opacity-50"
           >
-            Export XLSX
+            Exporter XLSX
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={busy}
-            title="A sheet for the open scenario, or one spanning several scenarios (e.g. an Export all)"
+            title="Une feuille pour le scénario ouvert, ou couvrant plusieurs scénarios (ex. un Tout exporter)"
             className="px-3 py-2 border border-slate-300 rounded-md hover:bg-slate-50 text-sm disabled:opacity-50 inline-flex items-center gap-1.5"
           >
-            <Upload className="w-4 h-4" /> Import
+            <Upload className="w-4 h-4" /> Importer
           </button>
           <input
             ref={fileInputRef}
@@ -723,7 +723,7 @@ export default function ScenarioTranslationsPanel({
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 text-sm inline-flex items-center gap-1.5"
           >
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-            {busy ? 'Working…' : 'Save'}
+            {busy ? 'En cours…' : 'Enregistrer'}
           </button>
         </div>
       </div>
@@ -736,7 +736,7 @@ export default function ScenarioTranslationsPanel({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search scenarios…"
+            placeholder="Rechercher des scénarios…"
             className="pl-8 pr-3 py-2 border border-slate-300 rounded-md text-sm w-64"
           />
         </div>
@@ -745,11 +745,11 @@ export default function ScenarioTranslationsPanel({
           onChange={(e) => setSelected(e.target.value)}
           className="px-3 py-2 border border-slate-300 rounded-md text-sm min-w-[22rem]"
         >
-          <option value="">Select a scenario…</option>
+          <option value="">Choisir un scénario…</option>
           {filteredScenarios.map((s) => (
             <option key={s.uniqid} value={s.uniqid}>
               {displayGameType(s.game_type)} · {s.title} ({pickerLangs(s)})
-              {s.files_count ? ` · ${s.files_count} file(s)` : ''}
+              {s.files_count ? ` · ${s.files_count} ${s.files_count > 1 ? 'fichiers' : 'fichier'}` : ''}
             </option>
           ))}
         </select>
@@ -766,7 +766,7 @@ export default function ScenarioTranslationsPanel({
                 checked={showAllLangs}
                 onChange={(e) => setShowAllLangs(e.target.checked)}
               />
-              show all {SUPPORTED_LANGS.length} languages
+              afficher les {SUPPORTED_LANGS.length} langues
             </label>
           </>
         )}
@@ -785,7 +785,7 @@ export default function ScenarioTranslationsPanel({
                   : 'border-slate-300 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              {f === 'all' ? 'All' : f === 'fields' ? 'Scenario fields' : 'Files'}
+              {f === 'all' ? 'Tout' : f === 'fields' ? 'Champs du scénario' : 'Fichiers'}
             </button>
           ))}
         </div>
@@ -807,7 +807,7 @@ export default function ScenarioTranslationsPanel({
 
       {dryRun && (
         <div className="mb-4 p-4 rounded-md border border-amber-300 bg-amber-50">
-          <div className="font-medium text-amber-900 mb-1">Import preview</div>
+          <div className="font-medium text-amber-900 mb-1">Aperçu de l&apos;import</div>
           <div className="text-sm text-amber-900">{dryRun.summary}</div>
           {dryRun.details && dryRun.details.length > 0 && (
             <ul className="mt-2 text-xs text-amber-900 list-disc pl-5 max-h-48 overflow-y-auto">
@@ -839,7 +839,7 @@ export default function ScenarioTranslationsPanel({
               onClick={() => setDryRun(null)}
               className="px-3 py-1.5 border border-amber-300 rounded-md text-sm hover:bg-amber-100"
             >
-              Cancel
+              Annuler
             </button>
           </div>
         </div>
@@ -847,7 +847,7 @@ export default function ScenarioTranslationsPanel({
 
       {!model ? (
         <div className="text-slate-500 text-sm border border-dashed border-slate-300 rounded p-8 text-center">
-          Pick a scenario to see its translatable fields and files.
+          Choisissez un scénario pour voir ses champs et fichiers traduisibles.
         </div>
       ) : (
         <div className="overflow-x-auto border border-slate-200 rounded">
@@ -855,10 +855,10 @@ export default function ScenarioTranslationsPanel({
             <thead className="bg-slate-50">
               <tr>
                 <th className="px-3 py-2 text-left font-medium text-slate-700 sticky left-0 bg-slate-50 min-w-[16rem]">
-                  target
+                  cible
                 </th>
                 <th className="px-2 py-2 text-left font-medium text-slate-700 whitespace-nowrap">
-                  trad type
+                  type de trad.
                 </th>
                 {langs.map((lang) => {
                   const p = langProgress[lang];
@@ -876,15 +876,15 @@ export default function ScenarioTranslationsPanel({
                       {p && p.total > 0 && (
                         <div className="text-[10px] font-normal text-slate-500 normal-case whitespace-nowrap">
                           {p.done}/{p.total}
-                          {p.stale > 0 && <span className="text-orange-600"> · {p.stale} stale</span>}
+                          {p.stale > 0 && <span className="text-orange-600"> · {p.stale} {p.stale > 1 ? 'obsolètes' : 'obsolète'}</span>}
                         </div>
                       )}
                       {model.scenario.gated && lang !== sourceLang && authored && !isTarget && (
                         <div
                           className="mt-1 text-[10px] font-normal text-slate-400 normal-case"
-                          title="Not one of this scenario's target languages: it cannot be released. Add it under 'Available in' in the scenario editor."
+                          title="Ne fait pas partie des langues cibles de ce scénario : elle ne peut pas être publiée. Ajoutez-la dans « Disponible en » dans l'éditeur de scénario."
                         >
-                          not a target
+                          non cible
                         </div>
                       )}
                       {model.scenario.gated && lang !== sourceLang && authored && isTarget && (
@@ -894,8 +894,8 @@ export default function ScenarioTranslationsPanel({
                           disabled={busy}
                           title={
                             released
-                              ? 'Released to licensees. Click to withdraw (back to draft).'
-                              : 'Draft: admins and tester licensees only. Click to release to licensees.'
+                              ? 'Publiée pour les licenciés. Cliquez pour la retirer (retour en brouillon).'
+                              : 'Brouillon : admins et licenciés testeurs uniquement. Cliquez pour publier pour les licenciés.'
                           }
                           className={`mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium normal-case border disabled:opacity-50 ${
                             released
@@ -903,11 +903,11 @@ export default function ScenarioTranslationsPanel({
                               : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
                           }`}
                         >
-                          {released ? '✓ Validated' : '✎ Draft'}
+                          {released ? '✓ Validée' : '✎ Brouillon'}
                         </button>
                       )}
                       {model.scenario.gated && lang === sourceLang && (
-                        <div className="mt-1 text-[10px] font-normal text-green-700 normal-case">always released</div>
+                        <div className="mt-1 text-[10px] font-normal text-green-700 normal-case">toujours publiée</div>
                       )}
                     </th>
                   );
@@ -971,12 +971,12 @@ export default function ScenarioTranslationsPanel({
                                 status === 'new' ? 'text-amber-600' : 'text-orange-600'
                               }`}
                             >
-                              {status.toUpperCase()}
+                              {status === 'new' ? 'NOUVEAU' : 'OBSOLÈTE'}
                             </div>
                           )}
                           {tokenMismatch && (
                             <div className="text-[10px] mt-0.5 text-red-600">
-                              tokens differ from source
+                              jetons différents de la source
                             </div>
                           )}
                         </td>
@@ -987,7 +987,7 @@ export default function ScenarioTranslationsPanel({
                         <button
                           type="button"
                           onClick={() => removeRow(index)}
-                          title="Remove this line"
+                          title="Retirer cette ligne"
                           className="p-1 text-slate-400 hover:text-red-600"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1015,7 +1015,7 @@ export default function ScenarioTranslationsPanel({
                     <span className="text-slate-500">
                       {' '}
                       · {rows.filter((r) => r.fileId === file.id && r.tradType === 'text').length}{' '}
-                      in-document string(s)
+                      texte(s) dans le document
                     </span>
                   </div>
                   <button
@@ -1026,7 +1026,7 @@ export default function ScenarioTranslationsPanel({
                     }}
                     className="px-2.5 py-1.5 border border-slate-300 rounded-md text-sm hover:bg-slate-50 inline-flex items-center gap-1.5"
                   >
-                    <Plus className="w-4 h-4" /> Add strings
+                    <Plus className="w-4 h-4" /> Ajouter des textes
                   </button>
                 </div>
                 {pasteFor === file.id && (
@@ -1035,7 +1035,7 @@ export default function ScenarioTranslationsPanel({
                       rows={5}
                       value={pasteText}
                       onChange={(e) => setPasteText(e.target.value)}
-                      placeholder={`Paste the ${sourceLang.toUpperCase()} strings printed in this document, one per line.`}
+                      placeholder={`Collez les textes ${sourceLang.toUpperCase()} imprimés dans ce document, un par ligne.`}
                       className="w-full px-2 py-1.5 border border-slate-300 rounded text-sm"
                     />
                     <div className="flex gap-2 mt-2">
@@ -1044,14 +1044,14 @@ export default function ScenarioTranslationsPanel({
                         onClick={addPastedTexts}
                         className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700"
                       >
-                        Add to grid
+                        Ajouter à la grille
                       </button>
                       <button
                         type="button"
                         onClick={() => setPasteFor(null)}
                         className="px-3 py-1.5 border border-slate-300 rounded-md text-sm hover:bg-slate-50"
                       >
-                        Cancel
+                        Annuler
                       </button>
                     </div>
                   </div>
@@ -1062,9 +1062,9 @@ export default function ScenarioTranslationsPanel({
       )}
 
       <p className="text-xs text-slate-400 mt-3">
-        Saving writes scenario fields back into the same localized maps the scenario editor uses,
-        bumps the scenario version and re-hashes it, so field devices pick the change up on their
-        next sync. File titles and in-document strings are stored alongside the file.
+        L&apos;enregistrement réécrit les champs du scénario dans les mêmes tables localisées que l&apos;éditeur de scénario,
+        incrémente la version du scénario et recalcule son hash : les appareils sur le terrain récupèrent le changement à
+        leur prochaine synchronisation. Les titres des fichiers et les textes des documents sont stockés avec le fichier.
       </p>
     </div>
   );

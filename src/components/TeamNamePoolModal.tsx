@@ -46,7 +46,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const title = scope === 'global' ? 'Team Name Catalog' : `Team Names - ${clientName ?? `Licensee ${scope}`}`;
+  const title = scope === 'global' ? "Catalogue de noms d'équipe" : `Noms d'équipe - ${clientName ?? `Licencié ${scope}`}`;
 
   const fetchPool = async () => {
     setLoading(true);
@@ -60,7 +60,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
       if (poolRes.data) setPools(poolRes.data.pools ?? {});
       if (poolRes.error) setError(poolRes.error);
     } catch {
-      setError('Failed to load name pool');
+      setError('Impossible de charger la liste de noms');
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
         await fetchPool();
       }
     } catch {
-      setError('Failed to add names');
+      setError('Impossible d\'ajouter les noms');
     } finally {
       setSaving(false);
     }
@@ -104,7 +104,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
       if (res.error) setError(res.error);
       else await fetchPool();
     } catch {
-      setError('Failed to delete name');
+      setError('Impossible de supprimer le nom');
     }
   };
 
@@ -119,7 +119,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
     setUploadError(null);
     setUploadSuccess(null);
     if (file.name.split('.').pop()?.toLowerCase() !== 'csv') {
-      setUploadError('Only CSV files are allowed');
+      setUploadError('Seuls les fichiers CSV sont acceptés');
       return;
     }
     setSelectedFile(file);
@@ -150,7 +150,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
         setActiveTab('names');
       }
     } catch {
-      setUploadError('Upload failed. Please try again.');
+      setUploadError('Échec de l\'import. Veuillez réessayer.');
     } finally {
       setUploading(false);
     }
@@ -194,7 +194,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              {tab === 'names' ? 'Manage Names' : 'Import CSV'}
+              {tab === 'names' ? 'Gérer les noms' : 'Importer un CSV'}
             </button>
           ))}
         </div>
@@ -221,7 +221,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {a.label}
+                    {getAudienceLabel(a.value)}
                     <span className="ml-2 text-xs opacity-70">{totalForAudience(a.value)}</span>
                   </button>
                 ))}
@@ -229,7 +229,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
 
               {/* Language selector */}
               <div className="flex items-center gap-3 mb-4">
-                <label className="text-sm text-slate-600">Language</label>
+                <label className="text-sm text-slate-600">Langue</label>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
@@ -244,11 +244,11 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                 <button
                   onClick={fetchPool}
                   className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors"
-                  title="Refresh"
+                  title="Actualiser"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
-                <span className="text-sm text-slate-500 ml-auto">{entries.length} names</span>
+                <span className="text-sm text-slate-500 ml-auto">{entries.length} {entries.length > 1 ? 'noms' : 'nom'}</span>
               </div>
 
               {/* Add names */}
@@ -256,7 +256,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                 <textarea
                   value={newNames}
                   onChange={(e) => setNewNames(e.target.value)}
-                  placeholder="Add one or more names (one per line, or comma-separated)"
+                  placeholder="Ajoutez un ou plusieurs noms (un par ligne, ou séparés par des virgules)"
                   rows={2}
                   className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm resize-y focus:outline-none focus:ring-2 focus:ring-slate-400"
                 />
@@ -266,7 +266,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                   className="px-4 self-stretch flex items-center gap-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   <Plus className="w-4 h-4" />
-                  Add
+                  Ajouter
                 </button>
               </div>
 
@@ -278,7 +278,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
               ) : entries.length === 0 ? (
                 <div className="text-center py-12 text-slate-400">
                   <Tags className="w-12 h-12 mx-auto mb-3 text-slate-200" />
-                  <p className="text-sm">No names yet for {getAudienceLabel(audience)} / {language}</p>
+                  <p className="text-sm">Aucun nom pour le moment pour {getAudienceLabel(audience)} / {language}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -291,7 +291,7 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                       <button
                         onClick={() => handleDelete(entry.id)}
                         className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors flex-shrink-0"
-                        title="Delete"
+                        title="Supprimer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -308,8 +308,8 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                 <div className="mb-5 flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3">
                   <CheckCircle className="w-5 h-5 flex-shrink-0" />
                   <div>
-                    <p className="font-medium">Import complete</p>
-                    <p className="text-sm">{uploadSuccess.added} added &middot; {uploadSuccess.skipped} skipped</p>
+                    <p className="font-medium">Import terminé</p>
+                    <p className="text-sm">{uploadSuccess.added} {uploadSuccess.added > 1 ? 'ajoutés' : 'ajouté'} &middot; {uploadSuccess.skipped} {uploadSuccess.skipped > 1 ? 'ignorés' : 'ignoré'}</p>
                   </div>
                 </div>
               )}
@@ -338,20 +338,20 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                       <FileText className="w-4 h-4 text-slate-600" />
                       <p className="font-semibold text-slate-900">{selectedFile.name}</p>
                     </div>
-                    <p className="text-sm text-slate-500">{(selectedFile.size / 1024).toFixed(1)} KB &middot; Click to change</p>
+                    <p className="text-sm text-slate-500">{(selectedFile.size / 1024).toFixed(1)} Ko &middot; Cliquez pour changer</p>
                   </div>
                 ) : (
                   <div>
-                    <p className="font-semibold text-slate-700 mb-1">Drop CSV file here</p>
-                    <p className="text-sm text-slate-400">or click to browse</p>
+                    <p className="font-semibold text-slate-700 mb-1">Déposez le fichier CSV ici</p>
+                    <p className="text-sm text-slate-400">ou cliquez pour parcourir</p>
                   </div>
                 )}
               </div>
 
               <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Required CSV Format</p>
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Format CSV requis</p>
                 <p className="text-xs text-slate-500 font-mono">audience, language, name</p>
-                <p className="text-xs text-slate-400 mt-1">audience = mini_kids | kids | ado_adultes; language = en, fr, es, … Duplicate names (per audience+language) are skipped.</p>
+                <p className="text-xs text-slate-400 mt-1">audience = mini_kids | kids | ado_adultes; language = en, fr, es, … Les noms en double (par public + langue) sont ignorés.</p>
               </div>
 
               <button
@@ -362,12 +362,12 @@ export function TeamNamePoolModal({ scope, clientName, onClose }: TeamNamePoolMo
                 {uploading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Importing...
+                    Import en cours…
                   </>
                 ) : (
                   <>
                     <Upload className="w-4 h-4" />
-                    Import CSV
+                    Importer le CSV
                   </>
                 )}
               </button>

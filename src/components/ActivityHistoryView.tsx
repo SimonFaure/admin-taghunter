@@ -23,7 +23,7 @@ export function ActivityHistoryView() {
           setError(response.error);
         }
       } catch (err) {
-        setError('Failed to fetch activity history');
+        setError("Impossible de charger l'historique d'activité");
         console.error('Failed to fetch activities:', err);
       } finally {
         setLoading(false);
@@ -41,11 +41,11 @@ export function ActivityHistoryView() {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
+    if (diffMins < 1) return "À l'instant";
+    if (diffMins < 60) return `il y a ${diffMins} min`;
+    if (diffHours < 24) return `il y a ${diffHours} h`;
+    if (diffDays < 7) return `il y a ${diffDays} j`;
+    return date.toLocaleDateString('fr-FR');
   };
 
   const getIconComponent = (iconName: string) => {
@@ -70,7 +70,7 @@ export function ActivityHistoryView() {
     <div>
       <div className="mb-6">
         <p className="text-slate-600">
-          Complete history of all activities in your dashboard
+          Historique complet de toutes les activités du tableau de bord
         </p>
       </div>
 
@@ -85,9 +85,9 @@ export function ActivityHistoryView() {
       ) : activities.length === 0 ? (
         <div className="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center">
           <Clock className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">No Activity Found</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">Aucune activité</h3>
           <p className="text-slate-600">
-            There is no activity history to display yet
+            Aucun historique d'activité à afficher pour le moment
           </p>
         </div>
       ) : (
@@ -101,13 +101,13 @@ export function ActivityHistoryView() {
                       Type
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Activity
+                      Activité
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Details
+                      Détails
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Time
+                      Date
                     </th>
                   </tr>
                 </thead>
@@ -149,7 +149,7 @@ export function ActivityHistoryView() {
           {totalPages > 1 && (
             <div className="mt-6 flex items-center justify-between">
               <div className="text-sm text-slate-600">
-                Showing {startIndex + 1} to {Math.min(endIndex, activities.length)} of {activities.length} activities
+                Activités {startIndex + 1} à {Math.min(endIndex, activities.length)} sur {activities.length}
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -158,7 +158,7 @@ export function ActivityHistoryView() {
                   className="px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center space-x-2"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Previous</span>
+                  <span>Précédent</span>
                 </button>
                 <div className="flex items-center space-x-1">
                   {Array.from({ length: totalPages }, (_, i) => i + 1)
@@ -171,7 +171,7 @@ export function ActivityHistoryView() {
                     .map((page, index, array) => {
                       if (index > 0 && page - array[index - 1] > 1) {
                         return [
-                          <span key={`ellipsis-${page}`} className="px-2 text-slate-400">...</span>,
+                          <span key={`ellipsis-${page}`} className="px-2 text-slate-400">…</span>,
                           <button
                             key={page}
                             onClick={() => setCurrentPage(page)}
@@ -205,7 +205,7 @@ export function ActivityHistoryView() {
                   disabled={currentPage === totalPages}
                   className="px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center space-x-2"
                 >
-                  <span>Next</span>
+                  <span>Suivant</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>

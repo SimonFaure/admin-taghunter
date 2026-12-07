@@ -86,9 +86,9 @@ function Chip({ tone, title, children }: { tone: Tone; title?: string; children:
 
 function Has({ value, label }: { value: boolean; label: string }) {
   return value ? (
-    <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-label={`${label}: yes`} />
+    <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-label={`${label} : oui`} />
   ) : (
-    <XCircle className="w-5 h-5 text-rose-500" aria-label={`${label}: missing`} />
+    <XCircle className="w-5 h-5 text-rose-500" aria-label={`${label} : manquant`} />
   );
 }
 
@@ -98,7 +98,7 @@ const NotApplicable = ({ title }: { title: string }) => (
   </span>
 );
 
-const langName = (lang: string): string => LANGUAGES[lang as keyof typeof LANGUAGES]?.englishName ?? lang;
+const langName = (lang: string): string => LANGUAGES[lang as keyof typeof LANGUAGES]?.nativeName ?? lang;
 
 /** done/total chip: red when a critical item is missing, amber when partly done. */
 const groupTone = (c: GroupCount): Tone => {
@@ -114,9 +114,9 @@ const countTone = (c: LangCount): Tone => {
 };
 
 const countTitle = (c: LangCount, what: string): string => {
-  if (c.total === 0) return `No ${what} to translate`;
-  const parts = [`${c.done} of ${c.total} ${what} translated into ${langName(c.lang)}`];
-  if (c.outdated > 0) parts.push(`${c.outdated} outdated (the source text changed since)`);
+  if (c.total === 0) return `Aucun élément à traduire (${what})`;
+  const parts = [`${c.done} sur ${c.total} traduit(s) en ${langName(c.lang)} (${what})`];
+  if (c.outdated > 0) parts.push(`${c.outdated} obsolète(s) (le texte source a changé depuis)`);
   return parts.join(' - ');
 };
 
@@ -127,16 +127,16 @@ function fileTone(f: FileLangCount): Tone {
 }
 
 function fileTitle(f: FileLangCount): string {
-  const parts = [`${f.editions} of ${f.documents} document(s) have a ${langName(f.lang)} edition`];
-  if (f.missing.length > 0) parts.push(`Missing: ${f.missing.join(', ')}`);
-  if (f.strings.total > 0) parts.push(countTitle(f.strings, 'file titles/texts'));
+  const parts = [`${f.editions} document(s) sur ${f.documents} ont une édition ${langName(f.lang)}`];
+  if (f.missing.length > 0) parts.push(`Manquant : ${f.missing.join(', ')}`);
+  if (f.strings.total > 0) parts.push(countTitle(f.strings, 'titres/textes des fichiers'));
   return parts.join('\n');
 }
 
 const formatDate = (raw: string | null): string => {
   if (!raw) return '';
   const d = new Date(raw.replace(' ', 'T'));
-  return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString('fr-FR');
 };
 
 export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
@@ -176,7 +176,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
       if (token) headers['X-Auth-Token'] = token;
       const res = await fetch(`${API_BASE_URL}/scenario_overview.php${path}`, { ...init, headers });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.message || json?.error || `Request failed (${res.status})`);
+      if (!res.ok) throw new Error(json?.message || json?.error || `Échec de la requête (${res.status})`);
       return json;
     },
     [token],
@@ -237,11 +237,11 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
     if (finished && o.todo.length > 0) {
       const lines = o.todo.slice(0, 15).map((i) => {
         const where = i.group === 'translations' && i.lang ? `${i.lang.toUpperCase()} - ` : '';
-        return `- ${i.critical ? '[CRITICAL] ' : ''}${where}${i.label}`;
+        return `- ${i.critical ? '[CRITIQUE] ' : ''}${where}${i.label}`;
       });
-      if (o.todo.length > lines.length) lines.push(`... and ${o.todo.length - lines.length} more`);
+      if (o.todo.length > lines.length) lines.push(`… et ${o.todo.length - lines.length} de plus`);
       const ok = window.confirm(
-        `Mark "${s.title}" as fully finished?\n\nStill left to do (${o.todo.length}):\n${lines.join('\n')}`,
+        `Marquer « ${s.title} » comme entièrement terminé ?\n\nReste à faire (${o.todo.length}) :\n${lines.join('\n')}`,
       );
       if (!ok) return;
     }
@@ -273,7 +273,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
   /** A group's done/total, opening the detail on that group. */
   const groupCell = (o: ScenarioOverview, group: ChecklistGroup) => {
     const count = o.groups[group];
-    if (count.total === 0) return <NotApplicable title={`Nothing to check for ${GROUP_LABELS[group]}`} />;
+    if (count.total === 0) return <NotApplicable title={`Rien à vérifier pour ${GROUP_LABELS[group]}`} />;
     const left = count.total - count.done;
     return (
       <button
@@ -284,9 +284,9 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
         <Chip
           tone={groupTone(count)}
           title={
-            (left === 0 ? `${GROUP_LABELS[group]}: all done` : `${GROUP_LABELS[group]}: ${left} left`) +
-            (count.critical ? ' - a critical item is missing' : '') +
-            ' - click for the detail'
+            (left === 0 ? `${GROUP_LABELS[group]} : tout est fait` : `${GROUP_LABELS[group]} : ${left} restant(s)`) +
+            (count.critical ? ' - un élément critique manque' : '') +
+            ' - cliquez pour le détail'
           }
         >
           {count.done}/{count.total}
@@ -305,12 +305,12 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
             className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Scenarios
+            Scénarios
           </button>
           <p className="text-slate-600">
-            {visible.length} {visible.length === 1 ? 'scenario' : 'scenarios'}
+            {visible.length} {visible.length <= 1 ? 'scénario' : 'scénarios'}
             {' · '}
-            {finishedCount} of {products.length} finished
+            {finishedCount} sur {products.length} {finishedCount <= 1 ? 'terminé' : 'terminés'}
           </p>
         </div>
         <button
@@ -318,10 +318,10 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
           onClick={() => void load()}
           disabled={loading}
           className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
-          title="Reload the overview"
+          title="Recharger la vue d'ensemble"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          Actualiser
         </button>
       </div>
 
@@ -332,7 +332,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a scenario"
+            placeholder="Rechercher un scénario"
             className="pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 w-56"
           />
         </div>
@@ -340,9 +340,9 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
           value={gameType}
           onChange={(e) => setGameType(e.target.value)}
           className="px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700"
-          aria-label="Game type"
+          aria-label="Type de jeu"
         >
-          <option value="all">All game types</option>
+          <option value="all">Tous les types de jeu</option>
           {gameTypes.map((kind) => (
             <option key={kind} value={kind}>
               {gameTypeLabel(kind)}
@@ -355,7 +355,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
             checked={prefs.hideFinished}
             onChange={(e) => updatePrefs({ hideFinished: e.target.checked })}
           />
-          Hide finished
+          Masquer les terminés
         </label>
         <label className="inline-flex items-center gap-2 text-sm text-slate-600">
           <input
@@ -363,7 +363,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
             checked={prefs.includeLicensee}
             onChange={(e) => updatePrefs({ includeLicensee: e.target.checked })}
           />
-          Include licensee-authored
+          Inclure ceux des licenciés
         </label>
       </div>
 
@@ -376,17 +376,17 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
-                <th className={th}>Scenario</th>
-                <th className={th}>Settings</th>
-                <th className={th}>Media</th>
-                <th className={th}>Texts</th>
+                <th className={th}>Scénario</th>
+                <th className={th}>Paramètres</th>
+                <th className={th}>Médias</th>
+                <th className={th}>Textes</th>
                 <th className={th}>Documents</th>
-                <th className={th}>Cover</th>
-                <th className={th}>Video</th>
-                <th className={th}>File translations</th>
-                <th className={th}>In-game texts</th>
-                <th className={th}>Released</th>
-                <th className={th}>Finished</th>
+                <th className={th}>Couverture</th>
+                <th className={th}>Vidéo</th>
+                <th className={th}>Traductions fichiers</th>
+                <th className={th}>Textes en jeu</th>
+                <th className={th}>Publié</th>
+                <th className={th}>Terminé</th>
               </tr>
             </thead>
             <tbody>
@@ -394,13 +394,13 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                 <tr>
                   <td colSpan={COLUMNS} className="px-4 py-12 text-center text-slate-500">
                     <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
-                    Loading…
+                    Chargement…
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={COLUMNS} className="px-4 py-12 text-center text-sm text-slate-500">
-                    No scenario matches these filters.
+                    Aucun scénario ne correspond à ces filtres.
                   </td>
                 </tr>
               ) : (
@@ -422,25 +422,27 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                           type="button"
                           onClick={() => openEditor(s.uniqid)}
                           className="text-sm font-semibold text-slate-900 hover:text-blue-700 text-left"
-                          title="Open in the scenario editor"
+                          title="Ouvrir dans l'éditeur de scénario"
                         >
-                          {s.title || '(untitled)'}
+                          {s.title || '(sans titre)'}
                         </button>
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap text-xs text-slate-500">
                           <span>{gameTypeLabel(s.game_type)}</span>
                           <span>·</span>
                           <span className={s.status === 'published' ? 'text-emerald-700' : 'text-amber-700'}>
-                            {s.status ?? 'draft'}
+                            {({ draft: 'Brouillon', published: 'Publié', archived: 'Archivé' } as Record<string, string>)[
+                              s.status ?? 'draft'
+                            ] ?? s.status}
                           </span>
                           <span>·</span>
                           <span
                             className="uppercase"
                             title={
                               o.product
-                                ? `Written in ${langName(o.sourceLang)}; target languages: ${[o.sourceLang, ...o.targets]
+                                ? `Rédigé en ${langName(o.sourceLang)} ; langues cibles : ${[o.sourceLang, ...o.targets]
                                     .map(langName)
                                     .join(', ')}`
-                                : "The scenario's own language"
+                                : 'La langue propre du scénario'
                             }
                           >
                             {[o.sourceLang, ...o.targets].join(' › ')}
@@ -448,7 +450,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                           {!o.product && (
                             <>
                               <span>·</span>
-                              <span>{s.client_name ?? `Licensee #${s.client_id}`}</span>
+                              <span>{s.client_name ?? `Licencié #${s.client_id}`}</span>
                             </>
                           )}
                         </div>
@@ -460,7 +462,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
                       <td className={td}>
                         {o.documents === 0 && o.requiredDocuments.total === 0 ? (
-                          <NotApplicable title="No files attached" />
+                          <NotApplicable title="Aucun fichier joint" />
                         ) : (
                           <>
                             <button
@@ -473,8 +475,8 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                 tone={o.product ? groupTone(o.requiredDocuments) : 'muted'}
                                 title={
                                   (o.product
-                                    ? `${o.requiredDocuments.done} of ${o.requiredDocuments.total} required document(s) present - `
-                                    : '') + `${o.documents} file(s) attached - click to see them`
+                                    ? `${o.requiredDocuments.done} document(s) requis sur ${o.requiredDocuments.total} présent(s) - `
+                                    : '') + `${o.documents} fichier(s) joint(s) - cliquez pour les voir`
                                 }
                               >
                                 {o.product ? `${o.requiredDocuments.done}/${o.requiredDocuments.total}` : o.documents}
@@ -487,7 +489,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                   .filter((i) => i.group === 'documents' && !i.ok)
                                   .map((i, idx) => (
                                     <li key={`m${idx}`} className="text-xs text-rose-700">
-                                      {i.label.replace(' is required', '')}: missing
+                                      {i.label.replace('Document requis : ', '')} : manquant
                                     </li>
                                   ))}
                                 {o.documentList.map((d, i) => (
@@ -496,12 +498,12 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                     <span className="ml-1.5 text-slate-500">{d.typeLabel}</span>
                                     <span className="ml-1.5 text-slate-400 uppercase">{d.langs.join(' · ')}</span>
                                     {d.noTranslation && (
-                                      <span className="ml-1.5 text-slate-400">(no translation needed)</span>
+                                      <span className="ml-1.5 text-slate-400">(aucune traduction nécessaire)</span>
                                     )}
                                   </li>
                                 ))}
                                 {o.documentList.length === 0 && (
-                                  <li className="text-xs text-slate-400">No file attached.</li>
+                                  <li className="text-xs text-slate-400">Aucun fichier joint.</li>
                                 )}
                               </ul>
                             )}
@@ -511,7 +513,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
                       <td className={td}>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <Has value={s.cover} label="Game cover visual" />
+                          <Has value={s.cover} label="Visuel de couverture du jeu" />
                           {o.targets.map((lang) => {
                             const has = s.cover_langs.includes(lang);
                             if (!has && !s.cover_has_text) return null;
@@ -521,8 +523,8 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                 tone={has ? 'ok' : 'missing'}
                                 title={
                                   has
-                                    ? `${langName(lang)} uses the "other languages" version of the cover`
-                                    : `The cover contains text: no version for ${langName(lang)}`
+                                    ? `${langName(lang)} utilise la version « autres langues » de la couverture`
+                                    : `La couverture contient du texte : aucune version pour ${langName(lang)}`
                                 }
                               >
                                 {lang.toUpperCase()}
@@ -534,10 +536,10 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
                       <td className={td}>
                         {!s.video ? (
-                          <NotApplicable title="No video (optional)" />
+                          <NotApplicable title="Aucune vidéo (facultatif)" />
                         ) : (
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <Has value label="Video" />
+                            <Has value label="Vidéo" />
                             {[o.sourceLang, ...o.targets].map((lang) => {
                               const has = s.subtitle_langs.includes(lang);
                               const isSource = lang === o.sourceLang;
@@ -547,7 +549,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                   key={lang}
                                   tone={has ? 'ok' : 'missing'}
                                   title={
-                                    has ? `${langName(lang)} subtitles uploaded` : `${langName(lang)} subtitles missing`
+                                    has ? `Sous-titres ${langName(lang)} téléversés` : `Sous-titres ${langName(lang)} manquants`
                                   }
                                 >
                                   {lang.toUpperCase()}
@@ -561,7 +563,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                       <td className={td}>
                         {o.files.length === 0 || o.files[0].documents === 0 ? (
                           <NotApplicable
-                            title={o.targets.length === 0 ? 'No other language to translate into' : 'No file to translate'}
+                            title={o.targets.length === 0 ? 'Aucune autre langue cible' : 'Aucun fichier à traduire'}
                           />
                         ) : (
                           <div className="flex flex-col items-start gap-1">
@@ -570,7 +572,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                 {f.lang.toUpperCase()} {f.editions}/{f.documents}
                                 {f.strings.total > 0 && (
                                   <span className="font-normal">
-                                    · texts {f.strings.done}/{f.strings.total}
+                                    · textes {f.strings.done}/{f.strings.total}
                                   </span>
                                 )}
                               </Chip>
@@ -581,13 +583,17 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
                       <td className={td}>
                         {o.texts.length === 0 ? (
-                          <NotApplicable title="No other language to translate into" />
+                          <NotApplicable title="Aucune autre langue cible" />
                         ) : (
                           <div className="flex flex-col items-start gap-1">
                             {o.texts.map((t) => (
-                              <Chip key={t.lang} tone={countTone(t)} title={countTitle(t, 'in-game texts')}>
+                              <Chip key={t.lang} tone={countTone(t)} title={countTitle(t, 'textes en jeu')}>
                                 {t.lang.toUpperCase()} {t.done}/{t.total}
-                                {t.outdated > 0 && <span className="font-normal">· {t.outdated} outdated</span>}
+                                {t.outdated > 0 && (
+                                  <span className="font-normal">
+                                    · {t.outdated} {t.outdated > 1 ? 'obsolètes' : 'obsolète'}
+                                  </span>
+                                )}
                               </Chip>
                             ))}
                           </div>
@@ -596,8 +602,8 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
                       <td className={td}>
                         {!s.gated ? (
-                          <span className="text-xs text-slate-400" title="A licensee's own scenario releases every language">
-                            All
+                          <span className="text-xs text-slate-400" title="Le scénario propre d'un licencié publie toutes les langues">
+                            Toutes
                           </span>
                         ) : (
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -609,12 +615,12 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                                   tone={released ? 'ok' : 'partial'}
                                   title={
                                     released
-                                      ? `${lang.toUpperCase()} is released to licensees`
-                                      : `${lang.toUpperCase()} is not released - validate it on the Translations page`
+                                      ? `${lang.toUpperCase()} est publié pour les licenciés`
+                                      : `${lang.toUpperCase()} n'est pas publié - validez-le sur la page Traductions`
                                   }
                                 >
                                   {lang.toUpperCase()}
-                                  {!released && <span className="font-normal">draft</span>}
+                                  {!released && <span className="font-normal">brouillon</span>}
                                 </Chip>
                               );
                             })}
@@ -631,10 +637,10 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                             aria-pressed={finished}
                             title={
                               finished
-                                ? `Finished${s.finished_at ? ` on ${formatDate(s.finished_at)}` : ''}${
-                                    s.finished_by ? ` by ${s.finished_by}` : ''
-                                  } - click to reopen`
-                                : 'Mark this scenario as fully finished'
+                                ? `Terminé${s.finished_at ? ` le ${formatDate(s.finished_at)}` : ''}${
+                                    s.finished_by ? ` par ${s.finished_by}` : ''
+                                  } - cliquez pour rouvrir`
+                                : 'Marquer ce scénario comme entièrement terminé'
                             }
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 ${
                               regressed
@@ -649,7 +655,7 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                             ) : (
                               <Check className={`w-3.5 h-3.5 ${finished ? '' : 'text-slate-300'}`} />
                             )}
-                            {finished ? 'Finished' : 'Mark finished'}
+                            {finished ? 'Terminé' : 'Marquer terminé'}
                           </button>
                         )}
                         <button
@@ -658,9 +664,9 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
                           className={`block text-xs underline decoration-dotted underline-offset-2 ${o.product ? 'mt-1' : ''} ${
                             left > 0 ? 'text-amber-700 hover:text-amber-900' : 'text-slate-400 hover:text-slate-600'
                           }`}
-                          title="See what is left to do"
+                          title="Voir ce qu'il reste à faire"
                         >
-                          {left > 0 ? `${left} ${left === 1 ? 'item' : 'items'} left` : 'Nothing left'}
+                          {left > 0 ? `${left} ${left === 1 ? 'élément restant' : 'éléments restants'}` : 'Plus rien à faire'}
                         </button>
                       </td>
                     </tr>
@@ -674,18 +680,18 @@ export function ScenarioOverviewView({ onBack }: { onBack: () => void }) {
 
       <div className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs text-slate-500">
         <span className="inline-flex items-center gap-1.5">
-          <Chip tone="ok">3/3</Chip> done
+          <Chip tone="ok">3/3</Chip> fait
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Chip tone="partial">2/3</Chip> partly done, outdated or draft
+          <Chip tone="partial">2/3</Chip> en partie fait, obsolète ou brouillon
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Chip tone="missing">2/3</Chip> missing, or a critical item is missing
+          <Chip tone="missing">2/3</Chip> manquant, ou un élément critique manque
         </span>
         <span>
-          Click a count for the detail. Languages come from each scenario's target languages (set in the scenario
-          editor). File translations: documents with an edition in that language, then file titles and in-document
-          texts.
+          Cliquez sur un compteur pour le détail. Les langues sont les langues cibles de chaque scénario (définies dans
+          l'éditeur de scénario). Traductions fichiers : documents ayant une édition dans cette langue, puis titres des
+          fichiers et textes des documents.
         </span>
       </div>
 

@@ -50,10 +50,10 @@ function formatRelative(iso: string | null): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return iso;
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
+  if (diff < 60_000) return "à l'instant";
+  if (diff < 3_600_000) return `il y a ${Math.floor(diff / 60_000)} min`;
+  if (diff < 86_400_000) return `il y a ${Math.floor(diff / 3_600_000)} h`;
+  return `il y a ${Math.floor(diff / 86_400_000)} j`;
 }
 
 function TriSelect({
@@ -75,12 +75,12 @@ function TriSelect({
         onChange={(e) => onChange(selectToTri(e.target.value))}
         className="px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-900 disabled:opacity-50"
       >
-        <option value="inherit">Inherit</option>
-        <option value="on">Enabled</option>
-        <option value="off">Disabled</option>
+        <option value="inherit">Hériter</option>
+        <option value="on">Activé</option>
+        <option value="off">Désactivé</option>
       </select>
       <span
-        title={effective ? 'Effective: enabled' : 'Effective: disabled'}
+        title={effective ? 'Effectif : activé' : 'Effectif : désactivé'}
         className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${
           effective ? 'bg-emerald-500' : 'bg-slate-300'
         }`}
@@ -100,10 +100,10 @@ export function TestersView() {
       setLoading(true);
       setError('');
       const res = await authFetch(`${ENDPOINT}?action=admin_list_testers`);
-      if (!res.ok) throw new Error('Failed to load testers');
+      if (!res.ok) throw new Error('Impossible de charger les testeurs');
       setData(await res.json());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load testers');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les testeurs');
     } finally {
       setLoading(false);
     }
@@ -123,10 +123,10 @@ export function TestersView() {
         body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `${action} failed`);
+      if (!res.ok) throw new Error(json.error || `Échec de ${action}`);
       await fetchData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : `${action} failed`);
+      setError(err instanceof Error ? err.message : `Échec de ${action}`);
     } finally {
       setBusy(false);
     }
@@ -159,9 +159,9 @@ export function TestersView() {
     return { enabled: gt.enabled, source: 'global' };
   };
   const SOURCE_LABEL: Record<Source, string> = {
-    device: 'device',
-    client: 'licensee',
-    'all-testers': 'all testers',
+    device: 'appareil',
+    client: 'licencié',
+    'all-testers': 'tous les testeurs',
     global: 'global',
   };
 
@@ -172,16 +172,17 @@ export function TestersView() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <p className="text-sm text-slate-600 max-w-2xl">
-          Devices on the <span className="font-medium">test</span> update channel. Enable a game
-          type for <span className="font-medium">all testers</span> (the test channel) or override
-          it per device. Resolution: device → licensee → all-testers → global default.
+          Appareils sur le canal de mise à jour <span className="font-medium">test</span>. Activez un
+          type de jeu pour <span className="font-medium">tous les testeurs</span> (le canal test) ou
+          surchargez-le par appareil. Ordre de priorité : appareil → licencié → tous les testeurs →
+          valeur globale par défaut.
         </p>
         <button
           onClick={fetchData}
           className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
-          <span className="text-sm font-medium">Refresh</span>
+          <span className="text-sm font-medium">Actualiser</span>
         </button>
       </div>
 
@@ -201,11 +202,11 @@ export function TestersView() {
           <div className="bg-white rounded-xl border border-amber-200 p-5 mb-6">
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-1">
               <FlaskConical className="w-4 h-4 text-amber-500" />
-              All testers (test channel)
+              Tous les testeurs (canal test)
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Applies to every current and future device on the test channel, unless a device
-              overrides it below.
+              S'applique à tous les appareils actuels et futurs du canal test, sauf si un appareil
+              le surcharge ci-dessous.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {types.map((gt) => (
@@ -213,7 +214,7 @@ export function TestersView() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-medium text-slate-800 text-sm">{gt.name}</span>
                     <span className="text-[11px] text-slate-400">
-                      global {gt.enabled ? 'on' : 'off'}
+                      global {gt.enabled ? 'activé' : 'désactivé'}
                     </span>
                   </div>
                   <TriSelect
@@ -231,9 +232,10 @@ export function TestersView() {
           {testers.length === 0 ? (
             <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
               <Monitor className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-              <p className="text-slate-500">No tester devices.</p>
+              <p className="text-slate-500">Aucun appareil testeur.</p>
               <p className="text-sm text-slate-400 mt-1">
-                Set a licensee (or a specific device) to the Test update channel to see it here.
+                Passez un licencié (ou un appareil précis) sur le canal de mise à jour Test pour le
+                voir ici.
               </p>
             </div>
           ) : (
@@ -241,7 +243,7 @@ export function TestersView() {
               <table className="w-full">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium">Tester device</th>
+                    <th className="text-left px-4 py-3 font-medium">Appareil testeur</th>
                     {types.map((gt) => (
                       <th key={gt.code} className="text-left px-4 py-3 font-medium">
                         {gt.name}
@@ -257,9 +259,9 @@ export function TestersView() {
                         <div className="text-xs text-slate-500">{tester.client_name}</div>
                         <div className="text-[11px] text-slate-400">
                           {tester.device_channel === 'test'
-                            ? 'device-level tester'
-                            : 'via licensee channel'}{' '}
-                          · seen {formatRelative(tester.last_seen_at)}
+                            ? 'testeur au niveau appareil'
+                            : 'via le canal du licencié'}{' '}
+                          · vu {formatRelative(tester.last_seen_at)}
                         </div>
                       </td>
                       {types.map((gt) => {
@@ -277,9 +279,9 @@ export function TestersView() {
                                 className={`mt-1 text-[11px] ${
                                   r.enabled ? 'text-emerald-600' : 'text-amber-600'
                                 }`}
-                                title={`Inheriting from the ${SOURCE_LABEL[r.source]} setting`}
+                                title={`Hérité du réglage « ${SOURCE_LABEL[r.source]} »`}
                               >
-                                {SOURCE_LABEL[r.source]}: {r.enabled ? 'on' : 'off'}
+                                {SOURCE_LABEL[r.source]} : {r.enabled ? 'activé' : 'désactivé'}
                               </div>
                             )}
                           </td>

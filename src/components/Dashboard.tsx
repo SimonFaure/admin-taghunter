@@ -46,58 +46,58 @@ type NavGroup = { id: string; label: string; icon: typeof Home; items: MenuItem[
 
 // Top-level nav entries (day-to-day content management).
 const mainMenuItems: MenuItem[] = [
-  { id: 'home', label: 'Dashboard', icon: Home },
-  { id: 'clients', label: 'Licensees', icon: Users },
-  { id: 'scenarios', label: 'Scenarios', icon: Film },
-  { id: 'catalog', label: 'Catalog', icon: LayoutGrid },
-  { id: 'patterns', label: 'Patterns', icon: Package },
-  { id: 'cards', label: 'Cards', icon: CreditCard },
-  { id: 'team-names', label: 'Team Names', icon: Tags },
-  { id: 'report-layouts', label: 'Report Layouts', icon: Printer },
-  { id: 'default-layouts', label: 'Default Layouts', icon: LayoutTemplate },
-  { id: 'devices', label: 'Devices', icon: Monitor },
-  { id: 'statistics', label: 'Statistics', icon: TrendingUp },
-  { id: 'admin-users', label: 'Admin Users', icon: Shield },
-  { id: 'translations', label: 'Translations', icon: Languages },
-  { id: 'help', label: 'Help', icon: HelpCircle },
+  { id: 'home', label: 'Tableau de bord', icon: Home },
+  { id: 'clients', label: 'Licenciés', icon: Users },
+  { id: 'scenarios', label: 'Scénarios', icon: Film },
+  { id: 'catalog', label: 'Catalogue', icon: LayoutGrid },
+  { id: 'patterns', label: 'Modèles', icon: Package },
+  { id: 'cards', label: 'Puces', icon: CreditCard },
+  { id: 'team-names', label: "Noms d'équipe", icon: Tags },
+  { id: 'report-layouts', label: 'Rapports PDF', icon: Printer },
+  { id: 'default-layouts', label: 'Mises en page par défaut', icon: LayoutTemplate },
+  { id: 'devices', label: 'Appareils', icon: Monitor },
+  { id: 'statistics', label: 'Statistiques', icon: TrendingUp },
+  { id: 'admin-users', label: 'Administrateurs', icon: Shield },
+  { id: 'translations', label: 'Traductions', icon: Languages },
+  { id: 'help', label: 'Aide', icon: HelpCircle },
 ];
 
 // Media assets, grouped under the collapsible "Media" section.
 const mediaMenuItems: MenuItem[] = [
-  { id: 'media', label: 'Library', icon: Image },
-  { id: 'game-types', label: 'Videos', icon: Video },
-  { id: 'creation-guides', label: 'Creation guides', icon: BookOpen, route: '/studio/guides' },
+  { id: 'media', label: 'Bibliothèque', icon: Image },
+  { id: 'game-types', label: 'Vidéos', icon: Video },
+  { id: 'creation-guides', label: 'Guides de création', icon: BookOpen, route: '/studio/guides' },
 ];
 
 // Tag Hunter GO (hardware-free phone PWA), grouped under the collapsible "GO" section.
 const goMenuItems: MenuItem[] = [
-  { id: 'go-scenarios', label: 'Scenarios', icon: Film },
-  { id: 'go-clients', label: 'Licensees', icon: Users },
-  { id: 'go-instructions', label: 'Players Instructions', icon: BookOpen },
-  { id: 'go-statistics', label: 'Statistics', icon: TrendingUp },
+  { id: 'go-scenarios', label: 'Scénarios', icon: Film },
+  { id: 'go-clients', label: 'Licenciés', icon: Users },
+  { id: 'go-instructions', label: 'Instructions joueurs', icon: BookOpen },
+  { id: 'go-statistics', label: 'Statistiques', icon: TrendingUp },
 ];
 
 // Tag Hunter Spot (on-screen-image variant of GO), its own collapsible "Spot"
 // section. Reuses the GO admin views, parameterized by app (project_taghunter_spot).
 const spotMenuItems: MenuItem[] = [
-  { id: 'spot-scenarios', label: 'Scenarios', icon: Film },
-  { id: 'spot-clients', label: 'Licensees', icon: Users },
+  { id: 'spot-scenarios', label: 'Scénarios', icon: Film },
+  { id: 'spot-clients', label: 'Licenciés', icon: Users },
   // Same page as go-instructions, preselecting Spot: one editor, reachable from
   // whichever app group the admin is already in.
-  { id: 'spot-instructions', label: 'Players Instructions', icon: BookOpen },
-  { id: 'spot-statistics', label: 'Statistics', icon: TrendingUp },
+  { id: 'spot-instructions', label: 'Instructions joueurs', icon: BookOpen },
+  { id: 'spot-statistics', label: 'Statistiques', icon: TrendingUp },
 ];
 
 // Events / online ticketing (Claude plan "ok-i-need-a-moonlit-goose"). Per-licensee
 // switch + commission live on the licensee page; this group holds platform pages.
 const eventsMenuItems: MenuItem[] = [
-  { id: 'events-list', label: 'Events', icon: CalendarDays },
-  { id: 'events-revenue', label: 'Revenue', icon: TrendingUp },
-  { id: 'events-settings', label: 'Settings', icon: Settings },
+  { id: 'events-list', label: 'Événements', icon: CalendarDays },
+  { id: 'events-revenue', label: "Chiffre d'affaires", icon: TrendingUp },
+  { id: 'events-settings', label: 'Paramètres', icon: Settings },
 ];
 
 // Commandes: licensee equipment sale + rental requests, and the product catalogue.
-// Menu names in French to match what licensees see; page UI stays English.
+// Menu names match what licensees see.
 // Memory: project_studio_commandes_equipment_orders.
 const ordersMenuItems: MenuItem[] = [
   { id: 'orders-sale', label: 'Matériel supplémentaire & back up', icon: Package },
@@ -107,24 +107,24 @@ const ordersMenuItems: MenuItem[] = [
 
 // Developer / operations tools, grouped under the collapsible "Dev" section.
 const devMenuItems: MenuItem[] = [
-  { id: 'logs', label: 'API Logs', icon: FileText },
+  { id: 'logs', label: 'Journaux API', icon: FileText },
   { id: 'api-docs', label: 'Docs', icon: Code },
-  { id: 'activity-history', label: 'Activity History', icon: Clock },
-  { id: 'recent-errors', label: 'Recent Errors', icon: AlertTriangle },
-  { id: 'bug-reports', label: 'Bug reports', icon: Bug },
-  { id: 'releases', label: 'Releases', icon: Rocket },
-  { id: 'testers', label: 'Testers', icon: FlaskConical },
-  { id: 'simulation-runs', label: 'Simulation runs', icon: FlaskConical },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'activity-history', label: "Historique d'activité", icon: Clock },
+  { id: 'recent-errors', label: 'Erreurs récentes', icon: AlertTriangle },
+  { id: 'bug-reports', label: 'Signalements de bugs', icon: Bug },
+  { id: 'releases', label: 'Versions', icon: Rocket },
+  { id: 'testers', label: 'Testeurs', icon: FlaskConical },
+  { id: 'simulation-runs', label: 'Simulations', icon: FlaskConical },
+  { id: 'settings', label: 'Paramètres', icon: Settings },
 ];
 
 // Collapsible nav sections, rendered after the top-level entries.
 const navGroups: NavGroup[] = [
   { id: 'go', label: 'GO', icon: Smartphone, items: goMenuItems, storageKey: 'studioGoNavOpen' },
   { id: 'spot', label: 'Spot', icon: Smartphone, items: spotMenuItems, storageKey: 'studioSpotNavOpen' },
-  { id: 'events', label: 'Events', icon: Ticket, items: eventsMenuItems, storageKey: 'studioEventsNavOpen' },
+  { id: 'events', label: 'Événements', icon: Ticket, items: eventsMenuItems, storageKey: 'studioEventsNavOpen' },
   { id: 'orders', label: 'Commandes', icon: ShoppingCart, items: ordersMenuItems, storageKey: 'studioOrdersNavOpen' },
-  { id: 'media', label: 'Media', icon: FolderOpen, items: mediaMenuItems, storageKey: 'studioMediaNavOpen' },
+  { id: 'media', label: 'Médias', icon: FolderOpen, items: mediaMenuItems, storageKey: 'studioMediaNavOpen' },
   { id: 'dev', label: 'Dev', icon: Terminal, items: devMenuItems, storageKey: 'studioDevNavOpen' },
 ];
 
@@ -132,7 +132,7 @@ const allMenuItems: MenuItem[] = [...mainMenuItems, ...goMenuItems, ...spotMenuI
 
 // Tabs reached from inside another page rather than from the sidebar.
 const hiddenTabTitles: Record<string, string> = {
-  'scenario-overview': 'Scenario overview',
+  'scenario-overview': "Vue d'ensemble des scénarios",
 };
 
 export function Dashboard() {
@@ -229,9 +229,9 @@ export function Dashboard() {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
+    if (diffMins < 60) return `il y a ${diffMins} min`;
+    if (diffHours < 24) return `il y a ${diffHours} h`;
+    return `il y a ${diffDays} j`;
   };
 
   const renderMenuButton = (item: MenuItem) => {
@@ -304,7 +304,7 @@ export function Dashboard() {
               />
               <AdminNotificationsList onNavigate={handleNotificationNavigate} />
             </div>
-            <h1 className="text-lg font-bold">Admin Dashboard</h1>
+            <h1 className="text-lg font-bold">Tableau de bord admin</h1>
           </div>
         </div>
 
@@ -323,7 +323,7 @@ export function Dashboard() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{user?.email}</p>
-                <p className="text-xs text-slate-400">Administrator</p>
+                <p className="text-xs text-slate-400">Administrateur</p>
               </div>
             </div>
           </div>
@@ -332,7 +332,7 @@ export function Dashboard() {
             className="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-all"
           >
             <LogOut className="w-4 h-4" />
-            <span className="text-sm font-medium">Sign Out</span>
+            <span className="text-sm font-medium">Déconnexion</span>
           </button>
           <CopyrightNotice className="mt-3 text-center text-slate-500" />
         </div>
@@ -345,7 +345,7 @@ export function Dashboard() {
               {allMenuItems.find((item) => item.id === activeTab)?.label ?? hiddenTabTitles[activeTab]}
             </h2>
             <p className="text-slate-600">
-              {activeTab === 'home' ? "Welcome back! Here's what's happening today." : ''}
+              {activeTab === 'home' ? "Bon retour ! Voici l'activité du jour." : ''}
             </p>
           </div>
 
@@ -476,11 +476,11 @@ export function Dashboard() {
                   <Users className="w-6 h-6 text-blue-600" />
                 </div>
                 <span className="text-xs font-semibold text-blue-600 bg-blue-100 px-2 py-1 rounded-full">
-                  Active
+                  Actifs
                 </span>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mb-1">{stats?.clients || 0}</h3>
-              <p className="text-sm text-slate-600">Total Licensees</p>
+              <p className="text-sm text-slate-600">Licenciés au total</p>
             </div>
 
             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
@@ -489,11 +489,11 @@ export function Dashboard() {
                   <Film className="w-6 h-6 text-emerald-600" />
                 </div>
                 <span className="text-xs font-semibold text-emerald-600 bg-emerald-100 px-2 py-1 rounded-full">
-                  Live
+                  En ligne
                 </span>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mb-1">{stats?.scenarios || 0}</h3>
-              <p className="text-sm text-slate-600">Scenarios</p>
+              <p className="text-sm text-slate-600">Scénarios</p>
             </div>
 
             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
@@ -502,11 +502,11 @@ export function Dashboard() {
                   <Image className="w-6 h-6 text-amber-600" />
                 </div>
                 <span className="text-xs font-semibold text-amber-600 bg-amber-100 px-2 py-1 rounded-full">
-                  Storage
+                  Stockage
                 </span>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mb-1">{stats?.storage.formatted || '0B'}</h3>
-              <p className="text-sm text-slate-600">Media Files</p>
+              <p className="text-sm text-slate-600">Fichiers médias</p>
             </div>
 
             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
@@ -522,26 +522,26 @@ export function Dashboard() {
                   </span>
                 )}
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 mb-1">{stats?.api_requests.total.toLocaleString() || 0}</h3>
-              <p className="text-sm text-slate-600">API Requests</p>
+              <h3 className="text-2xl font-bold text-slate-900 mb-1">{stats?.api_requests.total.toLocaleString('fr-FR') || 0}</h3>
+              <p className="text-sm text-slate-600">Requêtes API</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-slate-900">Recent Activity</h3>
+                <h3 className="text-lg font-bold text-slate-900">Activité récente</h3>
                 <button
                   onClick={() => setActiveTab('activity-history')}
                   className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1 transition-colors"
                 >
-                  <span>Show History</span>
+                  <span>Voir l'historique</span>
                   <Clock className="w-4 h-4" />
                 </button>
               </div>
               <div className="space-y-4">
                 {activities.length === 0 ? (
-                  <p className="text-sm text-slate-500 text-center py-4">No recent activity</p>
+                  <p className="text-sm text-slate-500 text-center py-4">Aucune activité récente</p>
                 ) : (
                   activities.map((item, i) => {
                     const IconComponent = item.icon === 'Users' ? Users :
@@ -568,39 +568,39 @@ export function Dashboard() {
             </div>
 
             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Quick Actions</h3>
+              <h3 className="text-lg font-bold text-slate-900 mb-4">Actions rapides</h3>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   onClick={() => setActiveTab('clients')}
                   className="p-4 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all text-left"
                 >
                   <Users className="w-6 h-6 text-slate-900 mb-2" />
-                  <p className="text-sm font-medium text-slate-900">Manage Licensees</p>
-                  <p className="text-xs text-slate-500">View all licensees</p>
+                  <p className="text-sm font-medium text-slate-900">Gérer les licenciés</p>
+                  <p className="text-xs text-slate-500">Voir tous les licenciés</p>
                 </button>
                 <button
                   onClick={() => setActiveTab('scenarios')}
                   className="p-4 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all text-left"
                 >
                   <Film className="w-6 h-6 text-slate-900 mb-2" />
-                  <p className="text-sm font-medium text-slate-900">Add Scenario</p>
-                  <p className="text-xs text-slate-500">Create new scenario</p>
+                  <p className="text-sm font-medium text-slate-900">Ajouter un scénario</p>
+                  <p className="text-xs text-slate-500">Créer un nouveau scénario</p>
                 </button>
                 <button
                   onClick={() => setActiveTab('media')}
                   className="p-4 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all text-left"
                 >
                   <Image className="w-6 h-6 text-slate-900 mb-2" />
-                  <p className="text-sm font-medium text-slate-900">Upload Media</p>
-                  <p className="text-xs text-slate-500">Add media files</p>
+                  <p className="text-sm font-medium text-slate-900">Téléverser des médias</p>
+                  <p className="text-xs text-slate-500">Ajouter des fichiers médias</p>
                 </button>
                 <button
                   onClick={() => setActiveTab('statistics')}
                   className="p-4 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all text-left"
                 >
                   <TrendingUp className="w-6 h-6 text-slate-900 mb-2" />
-                  <p className="text-sm font-medium text-slate-900">View Statistics</p>
-                  <p className="text-xs text-slate-500">Analytics dashboard</p>
+                  <p className="text-sm font-medium text-slate-900">Voir les statistiques</p>
+                  <p className="text-xs text-slate-500">Tableau de bord analytique</p>
                 </button>
               </div>
             </div>

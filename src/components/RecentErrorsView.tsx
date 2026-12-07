@@ -25,7 +25,7 @@ async function postDeleteErrors(body: Record<string, unknown>): Promise<{ delete
     body: JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Delete failed');
+  if (!res.ok) throw new Error(json.error || 'Échec de la suppression');
   return json;
 }
 
@@ -82,7 +82,7 @@ function deviceName(r: FleetErrorRow): string {
 }
 
 function clientName(r: FleetErrorRow): string {
-  return r.client_name || r.client_email || `licensee #${r.client_id}`;
+  return r.client_name || r.client_email || `licencié #${r.client_id}`;
 }
 
 function formatRelative(iso: string | null): string {
@@ -90,10 +90,10 @@ function formatRelative(iso: string | null): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return iso;
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
+  if (diff < 60_000) return "à l'instant";
+  if (diff < 3_600_000) return `il y a ${Math.floor(diff / 60_000)} min`;
+  if (diff < 86_400_000) return `il y a ${Math.floor(diff / 3_600_000)} h`;
+  return `il y a ${Math.floor(diff / 86_400_000)} j`;
 }
 
 function formatAbsolute(iso: string | null): string {
@@ -102,7 +102,7 @@ function formatAbsolute(iso: string | null): string {
   // normalise so browsers parse it consistently instead of guessing.
   const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+  return d.toLocaleString('fr-FR');
 }
 
 function parseContext(raw: string | null): Record<string, unknown> | null {
@@ -188,11 +188,11 @@ export function RecentErrorsView() {
         `${API_BASE_URL}/telemetry_admin.php?action=list_errors&days=${windowDays}`,
         { credentials: 'include' }
       );
-      if (!res.ok) throw new Error('Failed to fetch errors');
+      if (!res.ok) throw new Error('Impossible de récupérer les erreurs');
       const json = await res.json();
       setRows(json.data || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load errors');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les erreurs');
     } finally {
       setLoading(false);
     }
@@ -275,12 +275,12 @@ export function RecentErrorsView() {
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
         <p className="text-sm text-slate-600">
-          Errors from the last {days} days, grouped by device + fingerprint. Up to 200 most-recent
-          groups. Click a row for the full report.
+          Erreurs des {days} derniers jours, regroupées par appareil + empreinte. Jusqu'aux 200 groupes
+          les plus récents. Cliquez sur une ligne pour le rapport complet.
         </p>
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-400 mr-1">Window</span>
+            <span className="text-xs font-medium text-slate-400 mr-1">Période</span>
             {WINDOWS.map((w) => (
               <button
                 key={w}
@@ -291,23 +291,23 @@ export function RecentErrorsView() {
                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                {w}d
+                {w} j
               </button>
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-400 mr-1">Sort</span>
-            {sortButton('recent', 'Recent')}
-            {sortButton('count', 'Frequency')}
-            {sortButton('client', 'Licensee')}
-            {sortButton('device', 'Device')}
+            <span className="text-xs font-medium text-slate-400 mr-1">Tri</span>
+            {sortButton('recent', 'Récentes')}
+            {sortButton('count', 'Fréquence')}
+            {sortButton('client', 'Licencié')}
+            {sortButton('device', 'Appareil')}
           </div>
           <button
             onClick={() => fetchErrors()}
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
-            <span className="text-sm font-medium">Refresh</span>
+            <span className="text-sm font-medium">Actualiser</span>
           </button>
           <button
             onClick={() => setExportOpen((v) => !v)}
@@ -318,7 +318,7 @@ export function RecentErrorsView() {
             }`}
           >
             <Download className="w-4 h-4" />
-            <span className="text-sm font-medium">Export / delete</span>
+            <span className="text-sm font-medium">Exporter / supprimer</span>
           </button>
         </div>
       </div>
@@ -332,7 +332,7 @@ export function RecentErrorsView() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter by message, licensee, device, version, origin, stack or fingerprint…"
+          placeholder="Filtrer par message, licencié, appareil, version, origine, pile ou empreinte…"
           className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-300"
         />
       </div>
@@ -350,18 +350,18 @@ export function RecentErrorsView() {
       ) : rows.length === 0 ? (
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
           <Activity className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-          <p className="text-slate-500">No errors reported in the last {days} days.</p>
+          <p className="text-slate-500">Aucune erreur signalée ces {days} derniers jours.</p>
         </div>
       ) : sortedRows.length === 0 ? (
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
           <Search className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-          <p className="text-slate-500">No error matches “{query}”.</p>
+          <p className="text-slate-500">Aucune erreur ne correspond à « {query} ».</p>
         </div>
       ) : (
         <>
           <p className="text-xs text-slate-400 mb-2">
-            {sortedRows.length} group{sortedRows.length > 1 ? 's' : ''}
-            {query.trim() !== '' && ` of ${rows.length}`}
+            {sortedRows.length} groupe{sortedRows.length > 1 ? 's' : ''}
+            {query.trim() !== '' && ` sur ${rows.length}`}
           </p>
           <div className="space-y-3">
             {sortedRows.map((r) => {
@@ -408,7 +408,7 @@ export function RecentErrorsView() {
                         </div>
                         <p className="text-xs text-slate-600 mt-1 pl-6 font-medium">
                           {deviceName(r) || (
-                            <span className="italic text-slate-400">unknown device</span>
+                            <span className="italic text-slate-400">appareil inconnu</span>
                           )}
                           {r.device_os && (
                             <span className="ml-2 font-normal text-slate-400">
@@ -647,7 +647,7 @@ function ExportPanel({
       const json = await res.json();
       setClients(json.data || []);
     } catch {
-      setMessage({ kind: 'error', text: 'Could not load the licensee list.' });
+      setMessage({ kind: 'error', text: 'Impossible de charger la liste des licenciés.' });
     }
   };
 
@@ -655,7 +655,7 @@ function ExportPanel({
     void loadClients();
   }, []);
 
-  const clientLabel = (c: ErrorClient) => c.client_name || c.client_email || `licensee #${c.client_id}`;
+  const clientLabel = (c: ErrorClient) => c.client_name || c.client_email || `licencié #${c.client_id}`;
   const rangeValid = from !== '' && to !== '' && from <= to;
 
   // Count first (dry run) so the confirmation states exactly what goes.
@@ -672,23 +672,23 @@ function ExportPanel({
       setMessage(null);
       const { count = 0 } = await postDeleteErrors({ ...body, dry_run: true });
       if (count === 0) {
-        setMessage({ kind: 'error', text: 'No errors reported in that range.' });
+        setMessage({ kind: 'error', text: 'Aucune erreur signalée sur cette période.' });
         return;
       }
       const client = clients.find((c) => String(c.client_id) === clientId);
       const ok = window.confirm(
-        `Delete ${count} error report${count > 1 ? 's' : ''} permanently?\n\n` +
-          `Licensee: ${client ? clientLabel(client) : 'ALL licensees'}\n` +
-          `From ${from} to ${to} (included)\n\n` +
-          `This cannot be undone. Download the CSV first if you need a copy.`
+        `Supprimer définitivement ${count} rapport${count > 1 ? 's' : ''} d'erreur ?\n\n` +
+          `Licencié : ${client ? clientLabel(client) : 'TOUS les licenciés'}\n` +
+          `Du ${from} au ${to} (inclus)\n\n` +
+          `Cette action est irréversible. Téléchargez d'abord le CSV si vous voulez en garder une copie.`
       );
       if (!ok) return;
       const { deleted = 0 } = await postDeleteErrors(body);
-      setMessage({ kind: 'ok', text: `Deleted ${deleted} report${deleted > 1 ? 's' : ''}.` });
+      setMessage({ kind: 'ok', text: `${deleted} rapport${deleted > 1 ? 's' : ''} supprimé${deleted > 1 ? 's' : ''}.` });
       void loadClients();
       onDeleted();
     } catch (err) {
-      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Delete failed' });
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Échec de la suppression' });
     } finally {
       setBusy(false);
     }
@@ -709,10 +709,10 @@ function ExportPanel({
         credentials: 'include',
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Export failed');
+      if (!res.ok) throw new Error(json.error || "Échec de l'export");
       const rows: ExportReport[] = json.data || [];
       if (rows.length === 0) {
-        setMessage({ kind: 'error', text: 'No errors reported in that range.' });
+        setMessage({ kind: 'error', text: 'Aucune erreur signalée sur cette période.' });
         return;
       }
       const client = clients.find((c) => String(c.client_id) === clientId);
@@ -722,11 +722,11 @@ function ExportPanel({
       setMessage({
         kind: json.truncated ? 'error' : 'ok',
         text: json.truncated
-          ? `Exported the ${rows.length} most recent reports only (limit ${json.cap}). Narrow the range or pick a licensee for a complete file.`
-          : `Exported ${rows.length} report${rows.length > 1 ? 's' : ''}.`,
+          ? `Seuls les ${rows.length} rapports les plus récents ont été exportés (limite ${json.cap}). Réduisez la période ou choisissez un licencié pour un fichier complet.`
+          : `${rows.length} rapport${rows.length > 1 ? 's' : ''} exporté${rows.length > 1 ? 's' : ''}.`,
       });
     } catch (err) {
-      setMessage({ kind: 'error', text: err instanceof Error ? err.message : 'Export failed' });
+      setMessage({ kind: 'error', text: err instanceof Error ? err.message : "Échec de l'export" });
     } finally {
       setBusy(false);
     }
@@ -738,16 +738,16 @@ function ExportPanel({
   return (
     <div className="mb-4 bg-white border border-slate-200 rounded-xl p-4">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-slate-900">Export or delete errors</p>
-        <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700" aria-label="Close">
+        <p className="text-sm font-semibold text-slate-900">Exporter ou supprimer des erreurs</p>
+        <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700" aria-label="Fermer">
           <X className="w-4 h-4" />
         </button>
       </div>
       <div className="flex items-end gap-3 flex-wrap">
         <label className="flex flex-col gap-1 min-w-[220px]">
-          <span className="text-xs font-medium text-slate-500">Licensee</span>
+          <span className="text-xs font-medium text-slate-500">Licencié</span>
           <select value={clientId} onChange={(e) => setClientId(e.target.value)} className={inputCls}>
-            <option value="">All licensees</option>
+            <option value="">Tous les licenciés</option>
             {clients.map((c) => (
               <option key={c.client_id} value={String(c.client_id)}>
                 {clientLabel(c)} ({c.report_count})
@@ -756,18 +756,18 @@ function ExportPanel({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-slate-500">From</span>
+          <span className="text-xs font-medium text-slate-500">Du</span>
           <input type="date" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-slate-500">To (included)</span>
+          <span className="text-xs font-medium text-slate-500">Au (inclus)</span>
           <input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className={inputCls} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-slate-500">One line per</span>
+          <span className="text-xs font-medium text-slate-500">Une ligne par</span>
           <select value={shape} onChange={(e) => setShape(e.target.value as ExportShape)} className={inputCls}>
-            <option value="reports">Report (full detail)</option>
-            <option value="groups">Error group (as on this page)</option>
+            <option value="reports">Rapport (détail complet)</option>
+            <option value="groups">Groupe d'erreurs (comme sur cette page)</option>
           </select>
         </label>
         <button
@@ -776,7 +776,7 @@ function ExportPanel({
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors"
         >
           <Download className="w-4 h-4" />
-          {busy ? 'Working…' : 'Download CSV'}
+          {busy ? 'En cours…' : 'Télécharger le CSV'}
         </button>
         <button
           onClick={removeRange}
@@ -784,13 +784,13 @@ function ExportPanel({
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-white border border-red-200 text-red-700 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
         >
           <Trash2 className="w-4 h-4" />
-          Delete…
+          Supprimer…
         </button>
       </div>
       <p className="text-xs text-slate-400 mt-2">
-        Filters on the date each report reached the studio. Times in the file are UTC. Delete
-        removes every report matching the licensee and dates (asks for confirmation with the count
-        first).
+        Filtre sur la date de réception de chaque rapport par le Studio. Les heures du fichier sont en UTC.
+        Supprimer efface tous les rapports correspondant au licencié et aux dates (avec confirmation
+        préalable indiquant le nombre).
       </p>
       {message && (
         <p className={`text-xs mt-2 ${message.kind === 'ok' ? 'text-green-700' : 'text-amber-700'}`}>
@@ -812,9 +812,9 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
   // so the error disappears from the feed and the device's Errors tab.
   const remove = async () => {
     const ok = window.confirm(
-      `Delete this error group permanently?\n\n${row.error_message}\n\n` +
-        `${clientName(row)} · ${deviceName(row) || 'unknown device'}\n` +
-        `Every report of this error on this device is deleted, whatever its date. This cannot be undone.`
+      `Supprimer définitivement ce groupe d'erreurs ?\n\n${row.error_message}\n\n` +
+        `${clientName(row)} · ${deviceName(row) || 'appareil inconnu'}\n` +
+        `Tous les rapports de cette erreur sur cet appareil sont supprimés, quelle que soit leur date. Cette action est irréversible.`
     );
     if (!ok) return;
     try {
@@ -828,7 +828,7 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
       });
       onDeleted();
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Delete failed');
+      setDeleteError(err instanceof Error ? err.message : 'Échec de la suppression');
       setDeleting(false);
     }
   };
@@ -853,7 +853,7 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-red-200 text-red-700 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          {deleting ? 'Deleting…' : 'Delete'}
+          {deleting ? 'Suppression…' : 'Supprimer'}
         </button>
         <button
           onClick={copy}
@@ -864,16 +864,16 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
-          {copied ? 'Copied' : 'Copy report'}
+          {copied ? 'Copié' : 'Copier le rapport'}
         </button>
       </div>
 
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3">
-        <Fact label="Licensee" value={clientName(row)} hint={row.client_email} />
+        <Fact label="Licencié" value={clientName(row)} hint={row.client_email} />
         <Fact
-          label="Device"
-          value={deviceName(row) || 'unknown'}
-          hint={row.device_id ? `#${row.device_id}` : 'no device attached'}
+          label="Appareil"
+          value={deviceName(row) || 'inconnu'}
+          hint={row.device_id ? `#${row.device_id}` : 'aucun appareil associé'}
         />
         <Fact
           label="OS"
@@ -884,35 +884,35 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
           }
         />
         <Fact
-          label="App version"
+          label="Version de l'app"
           value={row.app_version ? `v${row.app_version}` : '-'}
           hint={
             row.device_current_version && row.device_current_version !== row.app_version
-              ? `device now on v${row.device_current_version}`
+              ? `appareil désormais en v${row.device_current_version}`
               : undefined
           }
         />
         <Fact
           label="Occurrences"
           value={String(row.total_count)}
-          hint={row.report_count ? `${row.report_count} report(s)` : undefined}
+          hint={row.report_count ? `${row.report_count} rapport${row.report_count > 1 ? 's' : ''}` : undefined}
         />
-        <Fact label="First seen" value={formatAbsolute(row.first_seen_at)} />
+        <Fact label="Vu pour la première fois" value={formatAbsolute(row.first_seen_at)} />
         <Fact
-          label="Last seen"
+          label="Vu pour la dernière fois"
           value={formatAbsolute(row.last_seen_at)}
           hint={formatRelative(row.last_seen_at)}
         />
-        <Fact label="Device id" value={row.device_uniq || '-'} mono />
+        <Fact label="Identifiant de l'appareil" value={row.device_uniq || '-'} mono />
       </dl>
 
       <div>
-        <SectionLabel>Fingerprint</SectionLabel>
+        <SectionLabel>Empreinte</SectionLabel>
         <p className="text-xs font-mono text-slate-600 break-all">{row.fingerprint_hash}</p>
       </div>
 
       <div>
-        <SectionLabel>Context</SectionLabel>
+        <SectionLabel>Contexte</SectionLabel>
         {context && Object.keys(context).length > 0 ? (
           <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2 bg-slate-50 rounded p-3">
             {Object.entries(context).map(([k, v]) => (
@@ -926,21 +926,21 @@ function ErrorDetailPanel({ row, onDeleted }: { row: FleetErrorRow; onDeleted: (
           </dl>
         ) : (
           <p className="text-xs text-slate-400 italic">
-            No context recorded by the reporting device.
+            Aucun contexte enregistré par l'appareil émetteur.
           </p>
         )}
       </div>
 
       <div>
-        <SectionLabel>Stack trace</SectionLabel>
+        <SectionLabel>Pile d'appels</SectionLabel>
         {row.stack_trace ? (
           <pre className="text-xs text-slate-700 bg-slate-50 p-3 rounded overflow-x-auto whitespace-pre-wrap break-all">
             {row.stack_trace}
           </pre>
         ) : (
           <p className="text-xs text-slate-400 italic">
-            No stack trace — the app captured this error as a bare message (a rejected promise or a
-            thrown string carries no stack).
+            Aucune pile d'appels - l'application a capturé cette erreur sous forme de simple message (une
+            promesse rejetée ou une chaîne levée ne porte pas de pile).
           </p>
         )}
       </div>
@@ -975,11 +975,11 @@ function OccurrenceHistory({ row }: { row: FleetErrorRow }) {
       const res = await authFetch(`${API_BASE_URL}/telemetry_admin.php?${params.toString()}`, {
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Failed to fetch occurrences');
+      if (!res.ok) throw new Error('Impossible de récupérer les occurrences');
       const json = await res.json();
       setItems(json.data || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load occurrences');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les occurrences');
     } finally {
       setLoading(false);
     }
@@ -998,27 +998,27 @@ function OccurrenceHistory({ row }: { row: FleetErrorRow }) {
         className="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
       >
         {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-        Occurrence history
+        Historique des occurrences
       </button>
 
       {open && (
         <div className="mt-2">
-          {loading && <p className="text-xs text-slate-400">Loading…</p>}
+          {loading && <p className="text-xs text-slate-400">Chargement…</p>}
           {error && <p className="text-xs text-red-600">{error}</p>}
           {items && items.length === 0 && (
-            <p className="text-xs text-slate-400 italic">No individual reports found.</p>
+            <p className="text-xs text-slate-400 italic">Aucun rapport individuel trouvé.</p>
           )}
           {items && items.length > 0 && (
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 text-slate-500">
                   <tr>
-                    <th className="text-left px-3 py-2 font-medium">Reported</th>
-                    <th className="text-left px-3 py-2 font-medium">First seen</th>
-                    <th className="text-left px-3 py-2 font-medium">Last seen</th>
-                    <th className="text-right px-3 py-2 font-medium">Count</th>
+                    <th className="text-left px-3 py-2 font-medium">Signalé le</th>
+                    <th className="text-left px-3 py-2 font-medium">Première fois</th>
+                    <th className="text-left px-3 py-2 font-medium">Dernière fois</th>
+                    <th className="text-right px-3 py-2 font-medium">Nombre</th>
                     <th className="text-left px-3 py-2 font-medium">Version</th>
-                    <th className="text-left px-3 py-2 font-medium">Context</th>
+                    <th className="text-left px-3 py-2 font-medium">Contexte</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

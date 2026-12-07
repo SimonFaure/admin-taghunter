@@ -57,7 +57,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
     if (zipFile) {
       await processZipFile(zipFile);
     } else {
-      setError('Please drop a ZIP file');
+      setError('Veuillez déposer un fichier ZIP');
     }
   };
 
@@ -66,7 +66,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
     if (file && file.name.endsWith('.zip')) {
       await processZipFile(file);
     } else {
-      setError('Please select a ZIP file');
+      setError('Veuillez sélectionner un fichier ZIP');
     }
   };
 
@@ -83,7 +83,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
 
       const patternsFolder = fileList.find(f => f.includes('patterns/') && !f.endsWith('patterns/'));
       if (!patternsFolder) {
-        throw new Error('No patterns folder found in ZIP file');
+        throw new Error('Aucun dossier patterns trouvé dans le fichier ZIP');
       }
 
       const patternsFolderPath = patternsFolder.substring(0, patternsFolder.indexOf('patterns/') + 9);
@@ -99,7 +99,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
         .filter((v, i, a) => v && a.indexOf(v) === i);
 
       if (subfolders.length === 0) {
-        throw new Error('No pattern subfolders with csv folder found');
+        throw new Error('Aucun sous-dossier de modèle contenant un dossier csv');
       }
 
       const firstSubfolder = subfolders[0];
@@ -113,14 +113,14 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       const patternCsvFile = zip.files[patternCsvPath];
 
       if (!patternCsvFile) {
-        throw new Error(`pattern.csv not found at ${patternCsvPath}`);
+        throw new Error(`pattern.csv introuvable dans ${patternCsvPath}`);
       }
 
       const patternCsvContent = await patternCsvFile.async('text');
       const patternData = parseCSV(patternCsvContent);
 
       if (patternData.length === 0) {
-        throw new Error('pattern.csv is empty');
+        throw new Error('pattern.csv est vide');
       }
 
       const patternInfo = patternData[0];
@@ -131,7 +131,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       console.log('Pattern info:', { name, game_type, pattern_uniqid });
 
       if (!name || !game_type) {
-        throw new Error('Missing name or game_type in pattern.csv');
+        throw new Error('name ou game_type manquant dans pattern.csv');
       }
 
       let items: PatternItem[] = [];
@@ -141,7 +141,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
         const baliseCsvFile = zip.files[baliseCsvPath];
 
         if (!baliseCsvFile) {
-          throw new Error(`patterns_balises.csv not found at ${baliseCsvPath}`);
+          throw new Error(`patterns_balises.csv introuvable dans ${baliseCsvPath}`);
         }
 
         const baliseCsvContent = await baliseCsvFile.async('text');
@@ -184,7 +184,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
         const baliseCsvFile = zip.files[baliseCsvPath];
 
         if (!baliseCsvFile) {
-          throw new Error(`patterns_survival_balises.csv not found at ${baliseCsvPath}`);
+          throw new Error(`patterns_survival_balises.csv introuvable dans ${baliseCsvPath}`);
         }
 
         const baliseCsvContent = await baliseCsvFile.async('text');
@@ -248,7 +248,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
         const baliseCsvFile = zip.files[baliseCsvPath];
 
         if (!baliseCsvFile) {
-          throw new Error(`patterns_maximus_balises.csv not found at ${baliseCsvPath}`);
+          throw new Error(`patterns_maximus_balises.csv introuvable dans ${baliseCsvPath}`);
         }
 
         const baliseCsvContent = await baliseCsvFile.async('text');
@@ -292,7 +292,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
           };
         });
       } else {
-        throw new Error(`Unsupported game type: ${game_type}`);
+        throw new Error(`Type de jeu non pris en charge : ${game_type}`);
       }
 
       items.sort((a, b) => a.index - b.index);
@@ -306,7 +306,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       });
     } catch (err) {
       console.error('Error processing ZIP file:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error processing ZIP file');
+      setError(err instanceof Error ? err.message : 'Erreur inconnue lors du traitement du fichier ZIP');
     } finally {
       setIsProcessing(false);
     }
@@ -337,7 +337,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
         setAlert({
           show: true,
           type: 'error',
-          message: `A pattern named "${parsedPattern.name}" already exists for game type "${normalizedGameType}". Rename or delete the existing one before re-importing.`,
+          message: `Un modèle nommé « ${parsedPattern.name} » existe déjà pour le type de jeu « ${normalizedGameType} ». Renommez ou supprimez le modèle existant avant de réimporter.`,
         });
         setIsProcessing(false);
         return;
@@ -392,7 +392,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       setAlert({
         show: true,
         type: 'success',
-        message: `Pattern "${parsedPattern.name}" imported successfully`,
+        message: `Modèle « ${parsedPattern.name} » importé`,
       });
 
       setTimeout(() => {
@@ -403,7 +403,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       setAlert({
         show: true,
         type: 'error',
-        message: 'Failed to import pattern',
+        message: "Échec de l'import du modèle",
       });
     } finally {
       setIsProcessing(false);
@@ -422,7 +422,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
 
       <div className="relative w-full max-w-2xl mx-4 bg-slate-800 rounded-2xl shadow-2xl border border-slate-700">
         <div className="flex items-center justify-between p-6 border-b border-slate-700">
-          <h3 className="text-lg font-semibold text-white">Import Pattern from ZIP</h3>
+          <h3 className="text-lg font-semibold text-white">Importer un modèle depuis un ZIP</h3>
           <button
             onClick={onClose}
             className="text-slate-400 hover:text-white transition"
@@ -458,7 +458,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
                       <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center">
                         <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
                       </div>
-                      <p className="text-white font-medium">Processing ZIP file...</p>
+                      <p className="text-white font-medium">Traitement du fichier ZIP…</p>
                     </>
                   ) : (
                     <>
@@ -467,16 +467,16 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
                       </div>
                       <div>
                         <p className="text-white font-medium mb-1">
-                          Drop your ZIP file here
+                          Déposez votre fichier ZIP ici
                         </p>
-                        <p className="text-slate-400 text-sm">or</p>
+                        <p className="text-slate-400 text-sm">ou</p>
                       </div>
                       <button
                         onClick={() => fileInputRef.current?.click()}
                         className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
                       >
                         <Upload size={18} />
-                        Browse Files
+                        Parcourir
                       </button>
                     </>
                   )}
@@ -487,14 +487,14 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
                 <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
                   <AlertCircle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-red-400 font-medium">Error</p>
+                    <p className="text-red-400 font-medium">Erreur</p>
                     <p className="text-red-300 text-sm mt-1">{error}</p>
                   </div>
                 </div>
               )}
 
               <div className="bg-slate-900/50 rounded-lg p-4 text-sm text-slate-300 space-y-2">
-                <p className="font-medium text-white">Expected ZIP structure:</p>
+                <p className="font-medium text-white">Structure ZIP attendue :</p>
                 <pre className="text-xs bg-slate-950 p-3 rounded overflow-x-auto">
 {`patterns/
   {pattern-slug}/
@@ -504,7 +504,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
       patterns_survival_balises.csv (mystery)
       patterns_maximus_balises.csv  (tracks)`}
                 </pre>
-                <p className="text-xs text-slate-500">The folder name is used as the pattern slug.</p>
+                <p className="text-xs text-slate-500">Le nom du dossier sert de slug au modèle.</p>
               </div>
             </>
           )}
@@ -514,16 +514,16 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
               <div className="flex items-start gap-3 p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
                 <CheckCircle size={20} className="text-green-400 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-green-400 font-medium">Pattern parsed successfully</p>
+                  <p className="text-green-400 font-medium">Modèle analysé avec succès</p>
                   <p className="text-green-300 text-sm mt-1">
-                    Ready to import into the database
+                    Prêt à être importé dans la base de données
                   </p>
                 </div>
               </div>
 
               <div className="bg-slate-900/50 rounded-lg p-4 space-y-3">
                 <div>
-                  <label className="text-xs text-slate-500 uppercase tracking-wide">Pattern Name</label>
+                  <label className="text-xs text-slate-500 uppercase tracking-wide">Nom du modèle</label>
                   <p className="text-white font-medium mt-1">{parsedPattern.name}</p>
                 </div>
                 <div>
@@ -531,12 +531,12 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
                   <p className="text-slate-300 font-mono text-sm mt-1">{parsedPattern.slug}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 uppercase tracking-wide">Game Type</label>
+                  <label className="text-xs text-slate-500 uppercase tracking-wide">Type de jeu</label>
                   <p className="text-white font-medium mt-1 capitalize">{displayGameType(parsedPattern.game_type)}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 uppercase tracking-wide">Items</label>
-                  <p className="text-white font-medium mt-1">{parsedPattern.items.length} assignments</p>
+                  <label className="text-xs text-slate-500 uppercase tracking-wide">Éléments</label>
+                  <p className="text-white font-medium mt-1">{parsedPattern.items.length} {parsedPattern.items.length <= 1 ? 'attribution' : 'attributions'}</p>
                 </div>
               </div>
             </div>
@@ -549,7 +549,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
             disabled={isProcessing}
             className="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Cancel
+            Annuler
           </button>
           {parsedPattern && (
             <button
@@ -557,7 +557,7 @@ export function PatternImport({ onClose, onSuccess }: PatternImportProps) {
               disabled={isProcessing}
               className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isProcessing ? 'Importing...' : 'Import Pattern'}
+              {isProcessing ? 'Import en cours…' : 'Importer le modèle'}
             </button>
           )}
         </div>

@@ -73,7 +73,7 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
       body: JSON.stringify({ uniqid, ...body }),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || `Request failed (${res.status})`);
+    if (!res.ok) throw new Error(json?.error || `Échec de la requête (${res.status})`);
     return json;
   };
 
@@ -83,9 +83,9 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
   const toggleLang = async (lang: Lang) => {
     const removing = targets.includes(lang);
     if (removing && meta.validated_languages.includes(lang)) {
-      const name = LANGUAGES[lang].englishName;
+      const name = LANGUAGES[lang].nativeName;
       const ok = window.confirm(
-        `${name} is released to licensees. Removing it withdraws it: licensees lose ${name} on their next sync, and ${name}-language licensees lose this scenario from their catalogue.\n\nRemove ${name}?`,
+        `La langue ${name} est publiée pour les licenciés. La retirer la dépublie : les licenciés perdent la version ${name} à leur prochaine synchronisation, et les licenciés de langue ${name} perdent ce scénario de leur catalogue.\n\nRetirer la langue ${name} ?`,
       );
       if (!ok) return;
     }
@@ -120,12 +120,12 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
     ? SUPPORTED_LANGS
     : SUPPORTED_LANGS.filter((l) => CLIENT_LANGS.includes(l) || targets.includes(l));
   const others = targets.filter((l) => l !== own);
-  const ownName = LANGUAGES[own as Lang]?.englishName ?? own;
+  const ownName = LANGUAGES[own as Lang]?.nativeName ?? own;
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
       <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
-        <span className="text-xs font-semibold text-gray-700">Available in</span>
+        <span className="text-xs font-semibold text-gray-700">Disponible en</span>
         {choices.map((lang) => {
           const isOwn = lang === own;
           const released = meta.validated_languages.includes(lang);
@@ -135,12 +135,12 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
               className={`inline-flex items-center gap-1.5 text-sm ${isOwn ? 'text-gray-400' : 'text-gray-700 cursor-pointer'}`}
               title={
                 isOwn
-                  ? "The scenario's own language - always available"
+                  ? 'Langue d\'origine du scénario - toujours disponible'
                   : targets.includes(lang)
                     ? released
-                      ? 'Target language, released to licensees'
-                      : 'Target language, not released yet (validate it in Admin > Translations)'
-                    : 'Not a target: can never be released to licensees'
+                      ? 'Langue cible, publiée pour les licenciés'
+                      : 'Langue cible, pas encore publiée (à valider dans Admin > Traductions)'
+                    : 'Pas une langue cible : ne pourra jamais être publiée pour les licenciés'
               }
             >
               <input
@@ -149,24 +149,24 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
                 disabled={isOwn || busy}
                 onChange={() => void toggleLang(lang)}
               />
-              {LANGUAGES[lang].englishName}
+              {LANGUAGES[lang].nativeName}
             </label>
           );
         })}
         <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs text-blue-600 hover:text-blue-700">
-          {showAll ? 'Fewer languages' : 'More languages'}
+          {showAll ? 'Moins de langues' : 'Plus de langues'}
         </button>
       </div>
 
       <p className="mt-1.5 text-xs text-gray-500">
         {others.length === 0
-          ? `Available in ${ownName} only: licensees in another language never receive this scenario.`
-          : `A target language reaches licensees once it is validated in Admin > Translations. Saved immediately.`}
+          ? `Disponible en ${ownName} uniquement : les licenciés d'une autre langue ne reçoivent jamais ce scénario.`
+          : `Une langue cible parvient aux licenciés une fois validée dans Admin > Traductions. Enregistré immédiatement.`}
       </p>
 
       <label
         className="mt-2 inline-flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer"
-        title="When ticked, the Scenario overview expects a version of the cover for every target language"
+        title="Si coché, la vue d'ensemble des scénarios attend une version de la couverture pour chaque langue cible"
       >
         <input
           type="checkbox"
@@ -174,7 +174,7 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
           disabled={busy}
           onChange={(e) => void toggleCoverText(e.target.checked)}
         />
-        The game cover visual contains text (a version is needed per target language)
+        Le visuel de couverture contient du texte (une version par langue cible est nécessaire)
       </label>
 
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}

@@ -43,7 +43,7 @@ export function MediaView() {
       setMediaFiles(response.data?.media || []);
     } catch (err) {
       console.error('Error fetching media files:', err);
-      setError('Failed to load media files');
+      setError('Impossible de charger les médias');
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export function MediaView() {
         const failures = results.filter(r => r.status === 'rejected');
 
         if (failures.length > 0) {
-          throw new Error(`Failed to delete ${failures.length} file(s)`);
+          throw new Error(`Échec de la suppression de ${failures.length} fichier${failures.length > 1 ? 's' : ''}`);
         }
 
         setMediaFiles(mediaFiles.filter(m => !selectedMediaIds.has(m.id)));
@@ -119,7 +119,7 @@ export function MediaView() {
       setShowDeleteConfirm(false);
     } catch (err) {
       console.error('Error deleting media:', err);
-      alert('Failed to delete media file(s)');
+      alert('Impossible de supprimer le ou les médias');
     } finally {
       setDeleting(false);
     }
@@ -160,10 +160,10 @@ export function MediaView() {
   };
 
   const formatFileSize = (bytes: number): string => {
-    if (!bytes) return 'Unknown';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    if (!bytes) return 'Inconnue';
+    if (bytes < 1024) return `${bytes} o`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} Ko`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`;
   };
 
   const isImageFile = (mimeType: string | null): boolean => {
@@ -193,7 +193,7 @@ export function MediaView() {
       const key = media.scenario_uniqid || 'Unassigned';
       if (!grouped[key]) {
         grouped[key] = {
-          name: key === 'Unassigned' ? 'Unassigned Media' : getScenarioName(key),
+          name: key === 'Unassigned' ? 'Médias non attribués' : getScenarioName(key),
           files: []
         };
       }
@@ -227,7 +227,7 @@ export function MediaView() {
           onClick={() => setSelectedMedia(null)}
           className="text-slate-600 hover:text-slate-900 font-medium"
         >
-          ← Back to media files
+          ← Retour aux médias
         </button>
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -238,7 +238,7 @@ export function MediaView() {
                 <div className="flex items-center space-x-6 text-sm text-slate-600">
                   <div className="flex items-center space-x-2">
                     <Calendar className="w-4 h-4" />
-                    <span>{new Date(selectedMedia.created_at).toLocaleString()}</span>
+                    <span>{new Date(selectedMedia.created_at).toLocaleString('fr-FR')}</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <HardDrive className="w-4 h-4" />
@@ -250,7 +250,7 @@ export function MediaView() {
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
                   className="p-2 hover:bg-red-50 rounded-lg transition-all text-red-600"
-                  title="Delete media"
+                  title="Supprimer le média"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
@@ -267,7 +267,7 @@ export function MediaView() {
           <div className="p-6">
             {(isVideoFile(selectedMedia.mime_type) || isAudioFile(selectedMedia.mime_type) || isImageFile(selectedMedia.mime_type)) && (
               <div className="mb-6">
-                <h4 className="text-sm font-semibold text-slate-700 mb-3">Preview</h4>
+                <h4 className="text-sm font-semibold text-slate-700 mb-3">Aperçu</h4>
                 <div className="bg-slate-900 rounded-lg overflow-hidden">
                   {isVideoFile(selectedMedia.mime_type) && (
                     <video
@@ -276,7 +276,7 @@ export function MediaView() {
                       className="w-full max-h-[500px]"
                       preload="metadata"
                     >
-                      Your browser does not support the video tag.
+                      Votre navigateur ne prend pas en charge la lecture vidéo.
                     </video>
                   )}
                   {isAudioFile(selectedMedia.mime_type) && (
@@ -290,7 +290,7 @@ export function MediaView() {
                         className="w-full max-w-md"
                         preload="metadata"
                       >
-                        Your browser does not support the audio tag.
+                        Votre navigateur ne prend pas en charge la lecture audio.
                       </audio>
                     </div>
                   )}
@@ -306,41 +306,41 @@ export function MediaView() {
             )}
 
             <div className="mb-6">
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">File Details</h4>
+              <h4 className="text-sm font-semibold text-slate-700 mb-2">Détails du fichier</h4>
               <div className="bg-slate-50 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">File Name:</span>
+                  <span className="text-slate-600">Nom du fichier :</span>
                   <span className="font-medium text-slate-900">{selectedMedia.name}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Type:</span>
+                  <span className="text-slate-600">Type :</span>
                   <span className="font-medium text-slate-900">
-                    {selectedMedia.mime_type || 'Unknown'}
+                    {selectedMedia.mime_type || 'Inconnu'}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Size:</span>
+                  <span className="text-slate-600">Taille :</span>
                   <span className="font-medium text-slate-900">
                     {formatFileSize(selectedMedia.size)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Created:</span>
+                  <span className="text-slate-600">Créé le :</span>
                   <span className="font-medium text-slate-900">
-                    {new Date(selectedMedia.created_at).toLocaleDateString()}
+                    {new Date(selectedMedia.created_at).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Last Updated:</span>
+                  <span className="text-slate-600">Mis à jour le :</span>
                   <span className="font-medium text-slate-900">
-                    {new Date(selectedMedia.updated_at).toLocaleDateString()}
+                    {new Date(selectedMedia.updated_at).toLocaleDateString('fr-FR')}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="mb-6">
-              <h4 className="text-sm font-semibold text-slate-700 mb-2">Public URL</h4>
+              <h4 className="text-sm font-semibold text-slate-700 mb-2">URL publique</h4>
               <div className="bg-slate-50 rounded-lg p-3">
                 <code className="text-xs text-slate-600 break-all">{selectedMedia.url}</code>
               </div>
@@ -349,7 +349,7 @@ export function MediaView() {
             <div>
               <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center space-x-2">
                 <Film className="w-4 h-4" />
-                <span>Used in Scenarios</span>
+                <span>Utilisé dans les scénarios</span>
               </h4>
               {loadingScenarios ? (
                 <div className="flex items-center justify-center py-8">
@@ -357,7 +357,7 @@ export function MediaView() {
                 </div>
               ) : relatedScenarios.length === 0 ? (
                 <div className="bg-slate-50 rounded-lg p-4 text-center">
-                  <p className="text-sm text-slate-600">No scenarios are using this media file</p>
+                  <p className="text-sm text-slate-600">Aucun scénario n'utilise ce média</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -372,7 +372,7 @@ export function MediaView() {
                           <div className="flex items-center space-x-4 text-sm text-slate-600">
                             <span className="font-medium">{scenario.game_type}</span>
                             <span>•</span>
-                            <span>{new Date(scenario.created_at).toLocaleDateString()}</span>
+                            <span>{new Date(scenario.created_at).toLocaleDateString('fr-FR')}</span>
                           </div>
                         </div>
                       </div>
@@ -394,16 +394,16 @@ export function MediaView() {
                   </div>
                   <div className="flex-1">
                     <h3 className="text-lg font-bold text-slate-900 mb-2">
-                      {bulkDeleteMode ? 'Delete Multiple Media Files' : 'Delete Media File'}
+                      {bulkDeleteMode ? 'Supprimer plusieurs médias' : 'Supprimer le média'}
                     </h3>
                     {bulkDeleteMode ? (
                       <p className="text-sm text-slate-600 mb-4">
-                        Are you sure you want to delete <span className="font-semibold">{selectedMediaIds.size} media file(s)</span>? This action cannot be undone.
+                        Voulez-vous vraiment supprimer <span className="font-semibold">{selectedMediaIds.size} {selectedMediaIds.size > 1 ? 'médias' : 'média'}</span> ? Cette action est irréversible.
                       </p>
                     ) : (
                       <>
                         <p className="text-sm text-slate-600 mb-4">
-                          Are you sure you want to delete <span className="font-semibold">{selectedMedia?.name}</span>?
+                          Voulez-vous vraiment supprimer <span className="font-semibold">{selectedMedia?.name}</span> ?
                         </p>
 
                         {loadingScenarios ? (
@@ -413,7 +413,7 @@ export function MediaView() {
                         ) : relatedScenarios.length > 0 ? (
                           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
                             <p className="text-sm font-semibold text-yellow-800 mb-2">
-                              This media is used in the following scenario:
+                              Ce média est utilisé dans les scénarios suivants :
                             </p>
                             <ul className="text-sm text-yellow-700 space-y-1">
                               {relatedScenarios.map(scenario => (
@@ -424,7 +424,7 @@ export function MediaView() {
                         ) : (
                           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4">
                             <p className="text-sm text-slate-600">
-                              This media is not used in any scenarios.
+                              Ce média n'est utilisé dans aucun scénario.
                             </p>
                           </div>
                         )}
@@ -443,7 +443,7 @@ export function MediaView() {
                   disabled={deleting}
                   className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 rounded-lg transition-all disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleDeleteMedia}
@@ -453,12 +453,12 @@ export function MediaView() {
                   {deleting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span>Deleting...</span>
+                      <span>Suppression…</span>
                     </>
                   ) : (
                     <>
                       <Trash2 className="w-4 h-4" />
-                      <span>{bulkDeleteMode ? `Delete ${selectedMediaIds.size}` : 'Delete'}</span>
+                      <span>{bulkDeleteMode ? `Supprimer (${selectedMediaIds.size})` : 'Supprimer'}</span>
                     </>
                   )}
                 </button>
@@ -528,7 +528,7 @@ export function MediaView() {
             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600">
               <div className="text-center">
                 <Music className="w-16 h-16 text-white mx-auto mb-2" />
-                <span className="text-white text-xs font-medium">Audio File</span>
+                <span className="text-white text-xs font-medium">Fichier audio</span>
               </div>
             </div>
           ) : null}
@@ -542,7 +542,7 @@ export function MediaView() {
                 {isVideoFile(media.mime_type) ? (
                   <>
                     <Video className="w-3 h-3" />
-                    <span>Video</span>
+                    <span>Vidéo</span>
                   </>
                 ) : (
                   <>
@@ -560,7 +560,7 @@ export function MediaView() {
             <div className="flex-1 min-w-0">
               <h3 className="text-sm font-bold text-slate-900 truncate">{media.name}</h3>
               <p className="text-xs text-slate-500 truncate">
-                {media.mime_type || 'Unknown type'}
+                {media.mime_type || 'Type inconnu'}
               </p>
             </div>
           </div>
@@ -572,7 +572,7 @@ export function MediaView() {
             </div>
             <div className="flex items-center space-x-1">
               <Calendar className="w-3 h-3" />
-              <span>{new Date(media.created_at).toLocaleDateString()}</span>
+              <span>{new Date(media.created_at).toLocaleDateString('fr-FR')}</span>
             </div>
           </div>
         </div>
@@ -643,7 +643,7 @@ export function MediaView() {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            All Media
+            Tous les médias
           </button>
           <button
             onClick={() => setGroupMode('scenario')}
@@ -654,7 +654,7 @@ export function MediaView() {
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>By Type</span>
+            <span>Par scénario</span>
           </button>
         </div>
 
@@ -666,7 +666,7 @@ export function MediaView() {
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
-            title="Grid view"
+            title="Vue en grille"
           >
             <Grid3x3 className="w-5 h-5" />
           </button>
@@ -677,7 +677,7 @@ export function MediaView() {
                 ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
-            title="List view"
+            title="Vue en liste"
           >
             <List className="w-5 h-5" />
           </button>
@@ -699,8 +699,8 @@ export function MediaView() {
                 )}
                 <span>
                   {selectedMediaIds.size === 0
-                    ? 'Select All'
-                    : `${selectedMediaIds.size} selected`}
+                    ? 'Tout sélectionner'
+                    : `${selectedMediaIds.size} sélectionné${selectedMediaIds.size > 1 ? 's' : ''}`}
                 </span>
               </button>
               {selectedMediaIds.size > 0 && (
@@ -708,7 +708,7 @@ export function MediaView() {
                   onClick={() => setSelectedMediaIds(new Set())}
                   className="text-sm text-slate-600 hover:text-slate-900 transition-all"
                 >
-                  Clear Selection
+                  Effacer la sélection
                 </button>
               )}
             </div>
@@ -719,7 +719,7 @@ export function MediaView() {
                 className="flex items-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-all"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>Delete Selected ({selectedMediaIds.size})</span>
+                <span>Supprimer la sélection ({selectedMediaIds.size})</span>
               </button>
             )}
           </div>
@@ -729,8 +729,8 @@ export function MediaView() {
       {mediaFiles.length === 0 ? (
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-12 text-center">
           <Image className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">No Media Files</h3>
-          <p className="text-slate-600">No media files have been uploaded yet.</p>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">Aucun média</h3>
+          <p className="text-slate-600">Aucun média n'a encore été téléversé.</p>
         </div>
       ) : (
         renderMediaList()

@@ -53,20 +53,20 @@ export function SettingsView() {
       if (data.success) {
         setMigrationStatus({
           success: true,
-          message: data.message || 'Database migrations completed successfully!',
+          message: data.message || 'Migrations de la base de données terminées avec succès !',
           details: data.details || [],
         });
       } else {
         setMigrationStatus({
           success: false,
-          message: data.error || 'Migration failed. Please check the server logs.',
+          message: data.error || 'Échec de la migration. Consultez les journaux du serveur.',
           details: data.details || [],
         });
       }
     } catch (error) {
       setMigrationStatus({
         success: false,
-        message: 'Failed to connect to the server. Please try again.',
+        message: 'Connexion au serveur impossible. Veuillez réessayer.',
       });
     } finally {
       setIsMigrating(false);
@@ -76,7 +76,7 @@ export function SettingsView() {
   // Single licence type: flip every client to premium in one go
   // (project_premium_client_grant_blind_spot).
   const setAllClientsPremium = async () => {
-    if (!window.confirm('Set the licence of ALL licensees to Premium?')) return;
+    if (!window.confirm('Passer la licence de TOUS les licenciés en Premium ?')) return;
     setIsSettingPremium(true);
     setPremiumStatus(null);
     try {
@@ -88,13 +88,13 @@ export function SettingsView() {
       if (response.ok && data.success) {
         setPremiumStatus({
           success: true,
-          message: `${data.updated} licensee(s) switched to Premium (${data.total} licensees in total).`,
+          message: `${data.updated} licencié(s) passé(s) en Premium (${data.total} licenciés au total).`,
         });
       } else {
         setPremiumStatus({ success: false, message: data.error || `HTTP ${response.status}` });
       }
     } catch {
-      setPremiumStatus({ success: false, message: 'Failed to connect to the server. Please try again.' });
+      setPremiumStatus({ success: false, message: 'Connexion au serveur impossible. Veuillez réessayer.' });
     } finally {
       setIsSettingPremium(false);
     }
@@ -111,26 +111,26 @@ export function SettingsView() {
             <Database className="w-6 h-6 text-blue-600" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Database Migrations</h3>
+            <h3 className="text-lg font-bold text-slate-900">Migrations de la base de données</h3>
             <p className="text-sm text-slate-600">
-              Run database migrations to update your schema
+              Exécuter les migrations pour mettre à jour le schéma de la base
             </p>
           </div>
         </div>
 
         <div className="bg-slate-50 rounded-lg p-4 mb-4">
           <h4 className="text-sm font-semibold text-slate-900 mb-2">
-            Available Migrations:
+            Migrations disponibles :
           </h4>
           <ul className="text-sm text-slate-700 space-y-1 ml-4 list-disc">
-            <li>Core tables (admin_users, clients, scenarios)</li>
-            <li>Roles and permissions</li>
-            <li>Launched games tracking</li>
-            <li>Licensee scenarios (purchased products)</li>
-            <li>API logging system</li>
-            <li>Game data fields (game_data, game_type)</li>
-            <li>App versions tracking</li>
-            <li>Cards and devices management</li>
+            <li>Tables principales (admin_users, clients, scenarios)</li>
+            <li>Rôles et permissions</li>
+            <li>Suivi des parties lancées</li>
+            <li>Scénarios des licenciés (produits achetés)</li>
+            <li>Journalisation API</li>
+            <li>Champs de données de jeu (game_data, game_type)</li>
+            <li>Suivi des versions de l'application</li>
+            <li>Gestion des puces et des appareils</li>
           </ul>
         </div>
 
@@ -185,18 +185,18 @@ export function SettingsView() {
           {isMigrating ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Running Migrations...</span>
+              <span>Migrations en cours…</span>
             </>
           ) : (
             <>
               <Database className="w-5 h-5" />
-              <span>Run Database Migrations</span>
+              <span>Lancer les migrations</span>
             </>
           )}
         </button>
 
         <p className="text-xs text-slate-500 mt-3">
-          Note: This will safely apply all pending migrations. Existing data will not be affected.
+          Remarque : toutes les migrations en attente seront appliquées sans risque. Les données existantes ne seront pas modifiées.
         </p>
       </div>
 
@@ -208,7 +208,7 @@ export function SettingsView() {
           <div>
             <h3 className="text-lg font-bold text-slate-900">Licences</h3>
             <p className="text-sm text-slate-600">
-              There is a single licence type: switch every licensee to Premium
+              Il n'existe qu'un seul type de licence : passer tous les licenciés en Premium
             </p>
           </div>
         </div>
@@ -244,12 +244,12 @@ export function SettingsView() {
           {isSettingPremium ? (
             <>
               <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Updating licensees...</span>
+              <span>Mise à jour des licenciés…</span>
             </>
           ) : (
             <>
               <Crown className="w-5 h-5" />
-              <span>Set all licensees to Premium</span>
+              <span>Passer tous les licenciés en Premium</span>
             </>
           )}
         </button>
@@ -258,36 +258,36 @@ export function SettingsView() {
       <CustomerTypesSettings />
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h3 className="text-lg font-bold text-slate-900 mb-4">System Information</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4">Informations système</h3>
         <div className="space-y-3">
           <div className="flex justify-between items-center py-2 border-b border-slate-100">
-            <span className="text-sm text-slate-600">API base URL</span>
+            <span className="text-sm text-slate-600">URL de base de l'API</span>
             <span className="text-sm font-medium text-slate-900 font-mono">
               {API_BASE_URL}
             </span>
           </div>
           <div className="flex justify-between items-center py-2 border-b border-slate-100">
-            <span className="text-sm text-slate-600">Database host</span>
+            <span className="text-sm text-slate-600">Hôte de la base de données</span>
             <span className="text-sm font-medium text-slate-900 font-mono">
               {dbInfoError
-                ? <span className="text-red-600">error</span>
+                ? <span className="text-red-600">erreur</span>
                 : dbInfo
                   ? `${dbInfo.host}:${dbInfo.port}`
-                  : 'loading…'}
+                  : 'chargement…'}
             </span>
           </div>
           <div className="flex justify-between items-center py-2 border-b border-slate-100">
-            <span className="text-sm text-slate-600">Database name</span>
+            <span className="text-sm text-slate-600">Nom de la base de données</span>
             <span className="text-sm font-medium text-slate-900 font-mono">
               {dbInfoError
                 ? <span className="text-red-600">{dbInfoError}</span>
-                : dbInfo?.database ?? 'loading…'}
+                : dbInfo?.database ?? 'chargement…'}
             </span>
           </div>
           <div className="flex justify-between items-center py-2">
-            <span className="text-sm text-slate-600">MySQL server</span>
+            <span className="text-sm text-slate-600">Serveur MySQL</span>
             <span className="text-sm font-medium text-slate-900 font-mono">
-              {dbInfo?.server_version ?? (dbInfoError ? '-' : 'loading…')}
+              {dbInfo?.server_version ?? (dbInfoError ? '-' : 'chargement…')}
             </span>
           </div>
         </div>

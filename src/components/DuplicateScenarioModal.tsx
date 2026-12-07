@@ -59,7 +59,7 @@ export function DuplicateScenarioModal({
   // Reset on every open. The owner defaults to the source's owner.
   useEffect(() => {
     if (!source) return;
-    setTitle(`${source.title} (copy)`);
+    setTitle(`${source.title} (copie)`);
     setOwnership(source.client_id ? 'client' : 'product');
     setClientId(source.client_id ?? null);
     setSubmitting(false);
@@ -84,7 +84,7 @@ export function DuplicateScenarioModal({
         setClients(list);
         setClientsLoaded(true);
       } catch {
-        if (!cancelled) setError('Failed to load licensees');
+        if (!cancelled) setError('Impossible de charger les licenciés');
       } finally {
         if (!cancelled) setClientsLoading(false);
       }
@@ -118,7 +118,7 @@ export function DuplicateScenarioModal({
       setResult(body.scenario);
       onDuplicated(body.scenario);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to duplicate the scenario');
+      setError(e instanceof Error ? e.message : 'Impossible de dupliquer le scénario');
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +128,7 @@ export function DuplicateScenarioModal({
     result?.client_id != null
       ? (() => {
           const c = clients.find((x) => x.id === result.client_id);
-          return c ? c.name || c.email : `licensee #${result.client_id}`;
+          return c ? c.name || c.email : `licencié n°${result.client_id}`;
         })()
       : null;
 
@@ -142,8 +142,8 @@ export function DuplicateScenarioModal({
               <Copy className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-slate-900">Duplicate scenario</h2>
-              <p className="text-xs text-slate-500 truncate">Copy of “{source.title}”, created as a draft.</p>
+              <h2 className="text-lg font-semibold text-slate-900">Dupliquer le scénario</h2>
+              <p className="text-xs text-slate-500 truncate">Copie de « {source.title} », créée en brouillon.</p>
             </div>
           </div>
           <button
@@ -159,7 +159,7 @@ export function DuplicateScenarioModal({
           {submitting && (
             <div className="flex flex-col items-center justify-center py-12">
               <Loader2 className="w-10 h-10 text-slate-700 animate-spin mb-3" />
-              <p className="font-semibold text-slate-900">Copying scenario and media…</p>
+              <p className="font-semibold text-slate-900">Copie du scénario et des médias…</p>
             </div>
           )}
 
@@ -178,7 +178,7 @@ export function DuplicateScenarioModal({
               )}
 
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2" htmlFor="dup-title">
-                New name
+                Nouveau nom
               </label>
               <input
                 id="dup-title"
@@ -190,7 +190,7 @@ export function DuplicateScenarioModal({
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
               />
 
-              <p className="mt-5 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Owner</p>
+              <p className="mt-5 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Propriétaire</p>
               <div className="space-y-2">
                 <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
                   <input
@@ -201,8 +201,8 @@ export function DuplicateScenarioModal({
                     className="mt-0.5"
                   />
                   <div>
-                    <p className="text-sm font-medium text-slate-900">Taghunter product</p>
-                    <p className="text-xs text-slate-500">No licensee owner.</p>
+                    <p className="text-sm font-medium text-slate-900">Produit Taghunter</p>
+                    <p className="text-xs text-slate-500">Aucun licencié propriétaire.</p>
                   </div>
                 </label>
                 <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
@@ -214,8 +214,8 @@ export function DuplicateScenarioModal({
                     className="mt-0.5"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-900">Assign to a licensee</p>
-                    <p className="text-xs text-slate-500 mb-2">Stored as that licensee's custom scenario.</p>
+                    <p className="text-sm font-medium text-slate-900">Attribuer à un licencié</p>
+                    <p className="text-xs text-slate-500 mb-2">Enregistré comme scénario personnalisé de ce licencié.</p>
                     {ownership === 'client' && (
                       <select
                         value={clientId ?? ''}
@@ -223,7 +223,7 @@ export function DuplicateScenarioModal({
                         disabled={clientsLoading}
                         className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
                       >
-                        <option value="">{clientsLoading ? 'Loading licensees…' : 'Select a licensee…'}</option>
+                        <option value="">{clientsLoading ? 'Chargement des licenciés…' : 'Choisir un licencié…'}</option>
                         {clients.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name || c.email} ({c.email})
@@ -236,9 +236,9 @@ export function DuplicateScenarioModal({
               </div>
 
               <p className="mt-5 text-xs text-slate-500">
-                Everything is copied: settings, media, files and GO/Spot briefing slides. Played games,
-                rankings and licensee grants are not. Titles in other languages are cleared, to be
-                translated again.
+                Tout est copié : réglages, médias, fichiers et diapositives de briefing GO/Spot. Les parties
+                jouées, les classements et les accès des licenciés ne le sont pas. Les titres dans les autres
+                langues sont effacés et devront être retraduits.
               </p>
               {/* Lets Enter submit the form. */}
               <button type="submit" className="hidden" />
@@ -251,7 +251,7 @@ export function DuplicateScenarioModal({
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-slate-900 truncate">{result.title}</p>
                 <p className="text-xs text-slate-500">
-                  Created as draft · {ownerName ? `owned by ${ownerName}` : 'Taghunter product'}
+                  Créé en brouillon · {ownerName ? `appartient à ${ownerName}` : 'Produit Taghunter'}
                 </p>
               </div>
             </div>
@@ -266,7 +266,7 @@ export function DuplicateScenarioModal({
                   onClick={onClose}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-white"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleDuplicate}
@@ -274,7 +274,7 @@ export function DuplicateScenarioModal({
                   className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Copy className="w-4 h-4" />
-                  Duplicate
+                  Dupliquer
                 </button>
               </>
             ) : (
@@ -283,7 +283,7 @@ export function DuplicateScenarioModal({
                   onClick={onClose}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-white"
                 >
-                  Done
+                  Terminé
                 </button>
                 <button
                   onClick={() => {
@@ -293,7 +293,7 @@ export function DuplicateScenarioModal({
                   className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700"
                 >
                   <Pencil className="w-4 h-4" />
-                  Open in editor
+                  Ouvrir dans l&apos;éditeur
                 </button>
               </>
             )}

@@ -53,7 +53,7 @@ function ItemRow({ item }: { item: ChecklistItem }) {
                 {d}
               </li>
             ))}
-            {details.length > DETAIL_CAP && <li>and {details.length - DETAIL_CAP} more</li>}
+            {details.length > DETAIL_CAP && <li>et {details.length - DETAIL_CAP} de plus</li>}
           </ul>
         )}
       </div>
@@ -98,22 +98,22 @@ export function ScenarioChecklistModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`What is left to do on ${s.title}`}
+        aria-label={`Ce qu'il reste à faire sur ${s.title}`}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-slate-900 break-words">{s.title || '(untitled)'}</h2>
+            <h2 className="text-lg font-semibold text-slate-900 break-words">{s.title || '(sans titre)'}</h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              {gameTypeLabel} · {LANGUAGES[o.sourceLang]?.englishName ?? o.sourceLang}
+              {gameTypeLabel} · {LANGUAGES[o.sourceLang]?.nativeName ?? o.sourceLang}
               {o.product &&
                 (o.targets.length > 0
-                  ? ` · also available in ${o.targets.map((l) => LANGUAGES[l]?.englishName ?? l).join(', ')}`
-                  : ` · available in ${LANGUAGES[o.sourceLang]?.englishName ?? o.sourceLang} only`)}
+                  ? ` · également disponible en ${o.targets.map((l) => LANGUAGES[l]?.nativeName ?? l).join(', ')}`
+                  : ` · disponible en ${LANGUAGES[o.sourceLang]?.nativeName ?? o.sourceLang} uniquement`)}
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label="Close">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label="Fermer">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -121,20 +121,20 @@ export function ScenarioChecklistModal({
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
           <p className={`text-sm font-medium ${o.todo.length > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
             {o.todo.length > 0
-              ? `${o.todo.length} ${o.todo.length === 1 ? 'item' : 'items'} left of ${o.items.length}`
-              : 'Nothing left to do'}
+              ? `${o.todo.length} ${o.todo.length === 1 ? 'élément restant' : 'éléments restants'} sur ${o.items.length}`
+              : 'Plus rien à faire'}
           </p>
           <label className="inline-flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-            Show completed
+            Afficher les éléments terminés
           </label>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {critical.length > 0 && (
             <section className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3">
-              <h3 className="text-sm font-semibold text-rose-800">Critical ({critical.length})</h3>
-              <p className="text-xs text-rose-700">The game cannot run correctly without these.</p>
+              <h3 className="text-sm font-semibold text-rose-800">Critique ({critical.length})</h3>
+              <p className="text-xs text-rose-700">Le jeu ne peut pas fonctionner correctement sans ces éléments.</p>
               <ul className="mt-1">
                 {critical.map((item, i) => (
                   <ItemRow key={i} item={item} />
@@ -165,7 +165,7 @@ export function ScenarioChecklistModal({
                 </h3>
                 {items.length === 0 ? (
                   <p className="py-1 text-sm text-slate-400">
-                    {allDone ? 'All done.' : 'Only critical items are missing (listed above).'}
+                    {allDone ? 'Tout est fait.' : 'Seuls des éléments critiques manquent (listés ci-dessus).'}
                   </p>
                 ) : group === 'translations' ? (
                   o.targets.map((lang) => {
@@ -174,7 +174,7 @@ export function ScenarioChecklistModal({
                     return (
                       <div key={lang} className="mt-1">
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                          {LANGUAGES[lang]?.englishName ?? lang}
+                          {LANGUAGES[lang]?.nativeName ?? lang}
                         </p>
                         <ul>
                           {forLang.map((item, i) => (
@@ -194,12 +194,12 @@ export function ScenarioChecklistModal({
 
                 {group === 'documents' && o.documentList.length > 0 && showDone && (
                   <div className="mt-1 text-xs text-slate-500">
-                    <p className="font-semibold">Attached files</p>
+                    <p className="font-semibold">Fichiers joints</p>
                     <ul className="mt-0.5 space-y-0.5">
                       {o.documentList.map((d, i) => (
                         <li key={i} className="break-words">
                           {d.name} - {d.typeLabel} <span className="uppercase">({d.langs.join(', ')})</span>
-                          {d.noTranslation && ' - no translation needed'}
+                          {d.noTranslation && ' - pas de traduction nécessaire'}
                         </li>
                       ))}
                     </ul>
@@ -211,9 +211,9 @@ export function ScenarioChecklistModal({
 
           {o.brokenFiles.length > 0 && (
             <section className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-              <h3 className="text-sm font-semibold text-amber-800">Files not found on the server</h3>
+              <h3 className="text-sm font-semibold text-amber-800">Fichiers introuvables sur le serveur</h3>
               <p className="text-xs text-amber-700">
-                The scenario references these files but they are gone, so they count as missing:{' '}
+                Le scénario fait référence à ces fichiers mais ils ont disparu, ils comptent donc comme manquants :{' '}
                 {o.brokenFiles.join(', ')}
               </p>
             </section>
@@ -228,7 +228,7 @@ export function ScenarioChecklistModal({
                 className="flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700"
               >
                 {showOptional ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                Optional, not provided ({o.optional.length})
+                Facultatif, non fourni ({o.optional.length})
               </button>
               {showOptional && (
                 <ul className="mt-1 space-y-0.5 text-sm text-slate-500">
@@ -248,7 +248,7 @@ export function ScenarioChecklistModal({
             className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
           >
             <ExternalLink className="h-4 w-4" />
-            Open in the editor
+            Ouvrir dans l&apos;éditeur
           </button>
           {o.product && (
             <button
@@ -262,7 +262,7 @@ export function ScenarioChecklistModal({
               }`}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {finished ? 'Reopen (not finished)' : 'Mark as finished'}
+              {finished ? 'Rouvrir (non terminé)' : 'Marquer comme terminé'}
             </button>
           )}
         </div>

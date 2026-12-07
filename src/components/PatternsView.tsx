@@ -31,6 +31,8 @@ interface Pattern {
 }
 
 const STATUS_OPTIONS = ['draft', 'published', 'archived'];
+const STATUS_LABELS: Record<string, string> = { draft: 'Brouillon', published: 'Publié', archived: 'Archivé' };
+const OWNER_LABELS: Record<string, string> = { admin: 'Admin', client: 'Licencié' };
 
 function statusStyle(status: string | null | undefined) {
   const s = status || 'draft';
@@ -47,8 +49,8 @@ function statusFocus(status: string | null | undefined) {
 }
 
 function formatDate(dateString: string | null) {
-  if (!dateString) return 'N/A';
-  return new Date(dateString).toLocaleDateString('en-US', {
+  if (!dateString) return 'N/D';
+  return new Date(dateString).toLocaleDateString('fr-FR', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -109,14 +111,14 @@ export function PatternsView() {
       );
       const result = await response.json();
       if (!response.ok || result.error) {
-        throw new Error(result.error || 'Failed to fetch patterns');
+        throw new Error(result.error || 'Impossible de charger les modèles');
       }
       const patternsData: Pattern[] = result.data || [];
       setPatterns(patternsData);
       const types = Array.from(new Set(patternsData.map((p) => p.game_type))) as string[];
       setGameTypes(types.sort());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load patterns');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les modèles');
     } finally {
       setLoading(false);
     }
@@ -164,13 +166,13 @@ export function PatternsView() {
       );
       const result = await response.json();
       if (!response.ok || result.error) {
-        throw new Error(result.error || 'Failed to update status');
+        throw new Error(result.error || 'Impossible de mettre à jour le statut');
       }
       const updated = result.data ?? { ...pattern, status: newStatus };
       setPatterns((prev) => prev.map((p) => (p.id === pattern.id ? updated : p)));
       if (selectedPattern?.id === pattern.id) setSelectedPattern(updated);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : 'Failed to update status');
+      setStatusError(err instanceof Error ? err.message : 'Impossible de mettre à jour le statut');
     } finally {
       setStatusUpdating(null);
     }
@@ -192,13 +194,13 @@ export function PatternsView() {
       );
       const result = await response.json();
       if (!response.ok || result.error) {
-        throw new Error(result.error || 'Failed to update default flag');
+        throw new Error(result.error || 'Impossible de modifier le réglage « par défaut »');
       }
       const updated = result.data ?? { ...pattern, is_default: newValue };
       setPatterns((prev) => prev.map((p) => (p.id === pattern.id ? updated : p)));
       if (selectedPattern?.id === pattern.id) setSelectedPattern(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update default flag');
+      setError(err instanceof Error ? err.message : 'Impossible de modifier le réglage « par défaut »');
     } finally {
       setDefaultUpdating(null);
     }
@@ -218,7 +220,7 @@ export function PatternsView() {
   };
 
   const handleDelete = async (patternId: number) => {
-    if (!confirm('Are you sure you want to delete this pattern?')) return;
+    if (!confirm('Voulez-vous vraiment supprimer ce modèle ?')) return;
     try {
       const response = await authFetch(
         `${API_BASE_URL}/patterns.php?action=delete&id=${patternId}`,
@@ -226,14 +228,14 @@ export function PatternsView() {
       );
       const result = await response.json();
       if (!response.ok || result.error) {
-        throw new Error(result.error || 'Failed to delete pattern');
+        throw new Error(result.error || 'Impossible de supprimer le modèle');
       }
       setPatterns((prev) => prev.filter((p) => p.id !== patternId));
       if (selectedPattern?.id === patternId) setSelectedPattern(null);
-      setSuccess('Pattern deleted successfully');
+      setSuccess('Modèle supprimé');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete pattern');
+      setError(err instanceof Error ? err.message : 'Impossible de supprimer le modèle');
     }
   };
 
@@ -289,7 +291,7 @@ export function PatternsView() {
         }
       );
       const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || 'Failed to create pattern');
+      if (!response.ok || result.error) throw new Error(result.error || 'Impossible de créer le modèle');
       setPatterns((prev) => [result.data, ...prev]);
       resetForm();
       // GO patterns are built in the dedicated letter-grid editor - jump straight in.
@@ -297,10 +299,10 @@ export function PatternsView() {
         navigate(`/studio/patterns/${result.data?.pattern_uniqid ?? patternUniqid}`);
         return;
       }
-      setSuccess('Pattern created successfully');
+      setSuccess('Modèle créé');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create pattern');
+      setError(err instanceof Error ? err.message : 'Impossible de créer le modèle');
     }
   };
 
@@ -327,15 +329,15 @@ export function PatternsView() {
         }
       );
       const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || 'Failed to update pattern');
+      if (!response.ok || result.error) throw new Error(result.error || 'Impossible de mettre à jour le modèle');
       const updated = result.data;
       setPatterns((prev) => prev.map((p) => (p.id === editingPattern.id ? updated : p)));
       if (selectedPattern?.id === editingPattern.id) setSelectedPattern(updated);
       resetForm();
-      setSuccess('Pattern updated successfully');
+      setSuccess('Modèle mis à jour');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update pattern');
+      setError(err instanceof Error ? err.message : 'Impossible de mettre à jour le modèle');
     }
   };
 
@@ -349,7 +351,7 @@ export function PatternsView() {
               className="flex items-center space-x-2 text-slate-600 hover:text-slate-900 transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
-              <span className="font-medium">Back to Patterns</span>
+              <span className="font-medium">Retour aux modèles</span>
             </button>
             <div className="h-6 w-px bg-slate-300" />
             <div>
@@ -363,23 +365,23 @@ export function PatternsView() {
               className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm"
             >
               <Download className="w-4 h-4" />
-              <span>Download</span>
+              <span>Télécharger</span>
             </button>
             <button
               onClick={() => navigate(`/studio/patterns/${selectedPattern.pattern_uniqid}`)}
               disabled={!selectedPattern.pattern_uniqid}
               className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              title={selectedPattern.pattern_uniqid ? 'Edit in Studio' : 'Pattern is missing pattern_uniqid'}
+              title={selectedPattern.pattern_uniqid ? 'Modifier dans le Studio' : 'pattern_uniqid manquant pour ce modèle'}
             >
               <Pencil className="w-4 h-4" />
-              <span>Edit</span>
+              <span>Modifier</span>
             </button>
             <button
               onClick={() => handleDelete(selectedPattern.id)}
               className="flex items-center gap-2 px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Delete</span>
+              <span>Supprimer</span>
             </button>
           </div>
         </div>
@@ -393,31 +395,31 @@ export function PatternsView() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-4">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-              <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Details</h4>
+              <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Détails</h4>
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-sm">
                   <GameTypeIcon type={selectedPattern.game_type} className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-slate-500">Game Type:</span>
+                  <span className="text-slate-500">Type de jeu :</span>
                   <span className="font-medium text-slate-900 capitalize">{displayGameType(selectedPattern.game_type)}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Package className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-slate-500">Version:</span>
+                  <span className="text-slate-500">Version :</span>
                   <span className="font-medium text-slate-900 font-mono">v{selectedPattern.version || '1.0'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <User className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-slate-500">Owner:</span>
-                  <span className="font-medium text-slate-900 capitalize">{selectedPattern.owner_type}</span>
+                  <span className="text-slate-500">Propriétaire :</span>
+                  <span className="font-medium text-slate-900 capitalize">{OWNER_LABELS[selectedPattern.owner_type] ?? selectedPattern.owner_type}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="text-slate-500">Created:</span>
+                  <span className="text-slate-500">Créé le :</span>
                   <span className="font-medium text-slate-900">{formatDate(selectedPattern.created_at)}</span>
                 </div>
                 <div className="flex items-start gap-2 text-sm">
                   <User className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                  <span className="text-slate-500 shrink-0">By:</span>
+                  <span className="text-slate-500 shrink-0">Par :</span>
                   <span className="font-medium text-slate-900 break-all">{selectedPattern.created_by_email}</span>
                 </div>
               </div>
@@ -425,16 +427,16 @@ export function PatternsView() {
               <div className="mt-4 pt-4 border-t border-slate-100">
                 <div className="flex items-center gap-2 mb-2">
                   {selectedPattern.is_default ? (
-                    <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">Default</span>
+                    <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">Par défaut</span>
                   ) : (
-                    <span className="text-xs px-2 py-1 bg-slate-100 text-slate-600 rounded font-medium">Custom</span>
+                    <span className="text-xs px-2 py-1 bg-slate-100 text-slate-600 rounded font-medium">Personnalisé</span>
                   )}
-                  <span className="text-xs px-2 py-1 bg-slate-100 text-slate-600 rounded capitalize">{selectedPattern.owner_type}</span>
+                  <span className="text-xs px-2 py-1 bg-slate-100 text-slate-600 rounded capitalize">{OWNER_LABELS[selectedPattern.owner_type] ?? selectedPattern.owner_type}</span>
                 </div>
               </div>
 
               <div className="mt-4 pt-4 border-t border-slate-100">
-                <p className="text-sm font-medium text-slate-700 mb-2">Status</p>
+                <p className="text-sm font-medium text-slate-700 mb-2">Statut</p>
                 <div className="flex items-center gap-2">
                   <div className="relative">
                     <select
@@ -444,13 +446,13 @@ export function PatternsView() {
                       className={`appearance-none pl-2 pr-6 py-1 rounded text-xs font-semibold capitalize border cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed ${statusStyle(selectedPattern.status)} ${statusFocus(selectedPattern.status)}`}
                     >
                       {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                        <option key={s} value={s}>{STATUS_LABELS[s] ?? s}</option>
                       ))}
                     </select>
                     <ChevronDown className="w-3 h-3 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
                   </div>
                   {statusUpdating === selectedPattern.id && (
-                    <span className="text-xs text-slate-400 animate-pulse">Saving...</span>
+                    <span className="text-xs text-slate-400 animate-pulse">Enregistrement…</span>
                   )}
                 </div>
                 {statusError && <p className="text-xs text-red-500 mt-1">{statusError}</p>}
@@ -466,10 +468,10 @@ export function PatternsView() {
                     className="w-4 h-4 text-slate-900 border-slate-300 rounded focus:ring-slate-900 disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                   <span className="text-sm font-medium text-slate-700">
-                    Make this a default pattern (available to all users)
+                    Modèle par défaut (disponible pour tous les utilisateurs)
                   </span>
                   {defaultUpdating === selectedPattern.id && (
-                    <span className="text-xs text-slate-400 animate-pulse ml-1">Saving...</span>
+                    <span className="text-xs text-slate-400 animate-pulse ml-1">Enregistrement…</span>
                   )}
                 </label>
               </div>
@@ -503,7 +505,7 @@ export function PatternsView() {
         <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
           <div className="flex items-center justify-between p-6 border-b border-slate-200">
             <h3 className="text-xl font-bold text-slate-900">
-              {showCreateModal ? 'Create Pattern' : 'Edit Pattern'}
+              {showCreateModal ? 'Créer un modèle' : 'Modifier le modèle'}
             </h3>
             <button onClick={resetForm} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
               <X className="w-5 h-5 text-slate-400" />
@@ -521,7 +523,7 @@ export function PatternsView() {
             className="flex-1 overflow-auto p-6 space-y-4"
           >
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Pattern Name *</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Nom du modèle *</label>
               <input
                 type="text"
                 value={formData.name}
@@ -532,14 +534,14 @@ export function PatternsView() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Game Type *</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Type de jeu *</label>
               <select
                 value={formData.game_type}
                 onChange={(e) => setFormData({ ...formData, game_type: e.target.value })}
                 className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm bg-white"
                 required
               >
-                <option value="" disabled>Select a game type…</option>
+                <option value="" disabled>Choisir un type de jeu…</option>
                 <option value="tagquest">Quest</option>
                 <option value="mystery">Mystery</option>
                 <option value="tracks">Track</option>
@@ -555,11 +557,11 @@ export function PatternsView() {
                     onChange={(e) => setFormData({ ...formData, goMode: e.target.checked })}
                     className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
                   />
-                  <span className="text-sm font-medium text-emerald-800">Tag Hunter GO pattern</span>
+                  <span className="text-sm font-medium text-emerald-800">Modèle Tag Hunter GO</span>
                 </label>
                 {formData.goMode && (
                   <div className="mt-3">
-                    <span className="block text-xs text-slate-600 mb-1.5">Answer options</span>
+                    <span className="block text-xs text-slate-600 mb-1.5">Options de réponse</span>
                     <div className="flex gap-2">
                       {([2, 4] as const).map((n) => (
                         <button
@@ -577,7 +579,7 @@ export function PatternsView() {
                       ))}
                     </div>
                     <p className="mt-2 text-xs text-slate-500">
-                      You’ll build the letter→answer grid next. Must match the scenario’s answer count.
+                      Vous construirez ensuite la grille lettre→réponse. Le nombre de réponses doit correspondre à celui du scénario.
                     </p>
                   </div>
                 )}
@@ -596,7 +598,7 @@ export function PatternsView() {
 
             {showEditModal && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Pattern Data (JSON) *</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Données du modèle (JSON) *</label>
                 <textarea
                   value={formData.pattern_data}
                   onChange={(e) => setFormData({ ...formData, pattern_data: e.target.value })}
@@ -617,7 +619,7 @@ export function PatternsView() {
                 className="w-4 h-4 text-slate-900 border-slate-300 rounded focus:ring-slate-900"
               />
               <label htmlFor="is_default" className="text-sm font-medium text-slate-700">
-                Make this a default pattern (available to all users)
+                Modèle par défaut (disponible pour tous les utilisateurs)
               </label>
             </div>
 
@@ -627,13 +629,13 @@ export function PatternsView() {
                 onClick={resetForm}
                 className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm"
               >
-                Cancel
+                Annuler
               </button>
               <button
                 type="submit"
                 className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm"
               >
-                {showCreateModal ? 'Create' : 'Update'}
+                {showCreateModal ? 'Créer' : 'Mettre à jour'}
               </button>
             </div>
           </form>
@@ -657,7 +659,7 @@ export function PatternsView() {
 
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <p className="text-slate-600">Manage and review all game patterns</p>
+          <p className="text-slate-600">Gérez et consultez tous les modèles de jeu</p>
           <HelpButton chapter="patterns" className="text-slate-400 hover:text-slate-700" />
         </div>
 
@@ -666,7 +668,7 @@ export function PatternsView() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Search patterns by name, type or creator..."
+              placeholder="Rechercher par nom, type ou créateur…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-10 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent text-sm"
@@ -688,7 +690,7 @@ export function PatternsView() {
               onChange={(e) => setSelectedGameType(e.target.value)}
               className="pl-9 pr-8 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 appearance-none bg-white text-sm"
             >
-              <option value="all">All Game Types</option>
+              <option value="all">Tous les types de jeu</option>
               {gameTypes.map((type) => (
                 <option key={type} value={type}>{type}</option>
               ))}
@@ -700,7 +702,7 @@ export function PatternsView() {
             onChange={(e) => setModeFilter(e.target.value as 'all' | 'playground' | 'go')}
             className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 bg-white text-sm"
           >
-            <option value="all">All modes</option>
+            <option value="all">Tous les modes</option>
             <option value="playground">Playground</option>
             <option value="go">GO</option>
           </select>
@@ -710,23 +712,23 @@ export function PatternsView() {
             className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm whitespace-nowrap"
           >
             <Upload className="w-4 h-4" />
-            <span>Import</span>
+            <span>Importer</span>
           </button>
           <button
             onClick={() => setShowCreateModal(true)}
             className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>Create Pattern</span>
+            <span>Créer un modèle</span>
           </button>
         </div>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap mb-4">
         {([
-          { key: 'all' as const, label: 'All' },
+          { key: 'all' as const, label: 'Tous' },
           { key: 'admin' as const, label: 'Admin' },
-          { key: 'client' as const, label: 'Licensee-authored' },
+          { key: 'client' as const, label: 'Créés par les licenciés' },
         ]).map(({ key, label }) => (
           <button
             key={key}
@@ -751,12 +753,12 @@ export function PatternsView() {
         <div className="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center">
           <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-slate-900 mb-2">
-            {searchTerm || selectedGameType !== 'all' ? 'No Results Found' : 'No Patterns Found'}
+            {searchTerm || selectedGameType !== 'all' ? 'Aucun résultat' : 'Aucun modèle pour le moment'}
           </h3>
           <p className="text-slate-600">
             {searchTerm || selectedGameType !== 'all'
-              ? 'Try adjusting your search or filter'
-              : 'Create your first pattern to get started'}
+              ? 'Modifiez votre recherche ou vos filtres'
+              : 'Créez votre premier modèle pour commencer'}
           </p>
         </div>
       ) : (
@@ -765,12 +767,12 @@ export function PatternsView() {
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Pattern</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Game Type</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Owner</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created By</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Last Updated</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Modèle</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Type de jeu</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Propriétaire</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Créé par</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Mis à jour le</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Statut</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
@@ -787,9 +789,9 @@ export function PatternsView() {
                           <div className="flex items-center gap-1.5 mt-0.5">
                             <span className="text-xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium font-mono">v{pattern.version || '1.0'}</span>
                             {pattern.is_default ? (
-                              <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded font-medium">Default</span>
+                              <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded font-medium">Par défaut</span>
                             ) : (
-                              <span className="text-xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium">Custom</span>
+                              <span className="text-xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium">Personnalisé</span>
                             )}
                           </div>
                         </div>
@@ -807,7 +809,7 @@ export function PatternsView() {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-slate-900 capitalize">{pattern.owner_type}</span>
+                      <span className="text-sm text-slate-900 capitalize">{OWNER_LABELS[pattern.owner_type] ?? pattern.owner_type}</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm text-slate-600">{pattern.created_by_email || '-'}</span>
@@ -828,13 +830,13 @@ export function PatternsView() {
                             className={`appearance-none pl-2 pr-6 py-1 rounded text-xs font-semibold capitalize border cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed ${statusStyle(pattern.status)} ${statusFocus(pattern.status)}`}
                           >
                             {STATUS_OPTIONS.map((s) => (
-                              <option key={s} value={s}>{s}</option>
+                              <option key={s} value={s}>{STATUS_LABELS[s] ?? s}</option>
                             ))}
                           </select>
                           <ChevronDown className="w-3 h-3 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
                         </div>
                         {statusUpdating === pattern.id && (
-                          <span className="text-xs text-slate-400 animate-pulse">Saving...</span>
+                          <span className="text-xs text-slate-400 animate-pulse">Enregistrement…</span>
                         )}
                       </div>
                     </td>
@@ -845,13 +847,13 @@ export function PatternsView() {
                           className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
-                          <span>View</span>
+                          <span>Voir</span>
                         </button>
                         <span className="text-slate-300">|</span>
                         <button
                           onClick={() => handleDownload(pattern)}
                           className="text-slate-500 hover:text-slate-700 transition-colors"
-                          title="Download JSON"
+                          title="Télécharger le JSON"
                         >
                           <Download className="w-4 h-4" />
                         </button>
@@ -859,7 +861,7 @@ export function PatternsView() {
                           onClick={() => navigate(`/studio/patterns/${pattern.pattern_uniqid}`)}
                           disabled={!pattern.pattern_uniqid}
                           className="text-blue-500 hover:text-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          title={pattern.pattern_uniqid ? 'Edit in Studio' : 'Pattern is missing pattern_uniqid'}
+                          title={pattern.pattern_uniqid ? 'Modifier dans le Studio' : 'pattern_uniqid manquant pour ce modèle'}
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -867,7 +869,7 @@ export function PatternsView() {
                           <button
                             onClick={() => openEdit(pattern)}
                             className="text-slate-400 hover:text-slate-700 transition-colors"
-                            title="Edit raw JSON (admin)"
+                            title="Modifier le JSON brut (admin)"
                           >
                             <FileJson className="w-4 h-4" />
                           </button>
@@ -875,7 +877,7 @@ export function PatternsView() {
                         <button
                           onClick={() => handleDelete(pattern.id)}
                           className="text-red-500 hover:text-red-700 transition-colors"
-                          title="Delete"
+                          title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

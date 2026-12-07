@@ -107,9 +107,9 @@ interface Detail {
 }
 
 const STATUS_LABEL: Record<Status, string> = {
-  new: 'New',
-  in_progress: 'In progress',
-  resolved: 'Resolved',
+  new: 'Nouveau',
+  in_progress: 'En cours',
+  resolved: 'Résolu',
 };
 
 const STATUS_CLASS: Record<Status, string> = {
@@ -119,19 +119,19 @@ const STATUS_CLASS: Record<Status, string> = {
 };
 
 const FILTERS: Array<{ key: StatusFilter; label: string }> = [
-  { key: 'open', label: 'Open' },
-  { key: 'new', label: 'New' },
-  { key: 'in_progress', label: 'In progress' },
-  { key: 'resolved', label: 'Resolved' },
-  { key: 'all', label: 'All' },
+  { key: 'open', label: 'Ouverts' },
+  { key: 'new', label: 'Nouveaux' },
+  { key: 'in_progress', label: 'En cours' },
+  { key: 'resolved', label: 'Résolus' },
+  { key: 'all', label: 'Tous' },
 ];
 
 function clientName(r: BugReportRow): string {
-  return r.client_name || r.client_email || `licensee #${r.client_id}`;
+  return r.client_name || r.client_email || `licencié #${r.client_id}`;
 }
 
 function deviceName(r: BugReportRow): string {
-  return r.device_display_name || r.device_label || 'unknown device';
+  return r.device_display_name || r.device_label || 'appareil inconnu';
 }
 
 function formatAbsolute(iso: string | null | undefined): string {
@@ -139,15 +139,15 @@ function formatAbsolute(iso: string | null | undefined): string {
   // Same convention as RecentErrorsView: MySQL DATETIME read as UTC.
   const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+  return d.toLocaleString('fr-FR');
 }
 
 function formatBytes(n: number | string | null): string {
   const v = Number(n ?? 0);
   if (!v) return '-';
-  if (v < 1024) return `${v} B`;
-  if (v < 1024 * 1024) return `${(v / 1024).toFixed(0)} KB`;
-  return `${(v / 1024 / 1024).toFixed(2)} MB`;
+  if (v < 1024) return `${v} o`;
+  if (v < 1024 * 1024) return `${(v / 1024).toFixed(0)} Ko`;
+  return `${(v / 1024 / 1024).toFixed(2)} Mo`;
 }
 
 function parseJson<T>(raw: string | null | undefined): T | null {
@@ -183,7 +183,7 @@ export function BugReportsView() {
       const res = await authFetch(`${API_BASE_URL}/bug_reports_admin.php?action=list&status=${status}`, {
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Failed to fetch bug reports');
+      if (!res.ok) throw new Error('Impossible de récupérer les signalements de bugs');
       const json = await res.json();
       setRows(json.data || []);
       const c: Record<string, number> = {};
@@ -192,7 +192,7 @@ export function BugReportsView() {
       }
       setCounts(c);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load bug reports');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les signalements de bugs');
     } finally {
       setLoading(false);
     }
@@ -241,8 +241,8 @@ export function BugReportsView() {
     <div>
       <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
         <p className="text-sm text-slate-600">
-          Problems reported by licensees from the playground's launched-games page. Each new report is
-          also emailed to support.
+          Problèmes signalés par les licenciés depuis la page des parties lancées du Playground. Chaque nouveau
+          signalement est aussi envoyé par e-mail au support.
         </p>
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
@@ -266,7 +266,7 @@ export function BugReportsView() {
             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
-            <span className="text-sm font-medium">Refresh</span>
+            <span className="text-sm font-medium">Actualiser</span>
           </button>
         </div>
       </div>
@@ -276,7 +276,7 @@ export function BugReportsView() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter by comment, licensee, device, game, team, contact or note…"
+          placeholder="Filtrer par commentaire, licencié, appareil, partie, équipe, contact ou note…"
           className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-300"
         />
       </div>
@@ -293,7 +293,7 @@ export function BugReportsView() {
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
           <Bug className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p className="text-slate-500">
-            {query.trim() !== '' ? `No report matches “${query}”.` : 'No bug report here.'}
+            {query.trim() !== '' ? `Aucun signalement ne correspond à « ${query} ».` : 'Aucun signalement ici.'}
           </p>
         </div>
       ) : (
@@ -330,15 +330,15 @@ export function BugReportsView() {
                         {r.app_version && <span className="ml-2 font-mono">v{r.app_version}</span>}
                       </p>
                       <p className="text-xs text-slate-600 mt-1 pl-6">
-                        {r.game_name || 'unknown game'}
+                        {r.game_name || 'partie inconnue'}
                         {r.game_type && <span className="text-slate-400"> · {displayGameType(r.game_type)}</span>}
                         {teams.length > 0 && (
-                          <span className="text-slate-500"> · teams: {teams.map(teamLabel).join(', ')}</span>
+                          <span className="text-slate-500"> · équipes : {teams.map(teamLabel).join(', ')}</span>
                         )}
                       </p>
                       {r.snapshot_error && (
                         <p className="text-xs text-amber-700 mt-1 pl-6 flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3" /> Snapshot unavailable
+                          <AlertTriangle className="w-3 h-3" /> Instantané indisponible
                         </p>
                       )}
                     </div>
@@ -380,11 +380,11 @@ function BugReportDetail({
         const res = await authFetch(`${API_BASE_URL}/bug_reports_admin.php?action=detail&id=${row.id}`, {
           credentials: 'include',
         });
-        if (!res.ok) throw new Error('Failed to load report');
+        if (!res.ok) throw new Error('Impossible de charger le signalement');
         const json = (await res.json()) as Detail;
         if (!cancelled) setDetail(json);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load report');
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Impossible de charger le signalement');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -405,10 +405,10 @@ function BugReportDetail({
         body: JSON.stringify({ id: row.id, ...body }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Update failed');
+      if (!res.ok) throw new Error(json.error || 'Échec de la mise à jour');
       onPatched(json.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      setError(err instanceof Error ? err.message : 'Échec de la mise à jour');
     } finally {
       setSaving(false);
     }
@@ -439,7 +439,7 @@ function BugReportDetail({
     <div className="px-5 pb-5 border-t border-slate-100 pt-4 space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-medium text-slate-400 mr-1">Status</span>
+          <span className="text-xs font-medium text-slate-400 mr-1">Statut</span>
           {(Object.keys(STATUS_LABEL) as Status[]).map((s) => (
             <button
               key={s}
@@ -459,41 +459,41 @@ function BugReportDetail({
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'Copied' : 'Copy JSON'}
+          {copied ? 'Copié' : 'Copier le JSON'}
         </button>
       </div>
 
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       <div>
-        <SectionLabel>Comment</SectionLabel>
+        <SectionLabel>Commentaire</SectionLabel>
         <p className="text-sm text-slate-900 whitespace-pre-wrap break-words bg-slate-50 rounded p-3">{row.comment}</p>
       </div>
 
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3">
-        <Fact label="Licensee" value={clientName(row)} hint={row.client_email} />
+        <Fact label="Licencié" value={clientName(row)} hint={row.client_email} />
         <Fact label="Contact" value={row.contact || '-'} />
-        <Fact label="Device" value={deviceName(row)} hint={row.device_role ? `role: ${row.device_role}` : undefined} />
+        <Fact label="Appareil" value={deviceName(row)} hint={row.device_role ? `rôle : ${row.device_role}` : undefined} />
         <Fact
           label="OS / app"
           value={`${row.device_os || '-'}${row.device_os_version ? ` ${row.device_os_version}` : ''}`}
           hint={row.app_version ? `v${row.app_version}` : undefined}
         />
-        <Fact label="Game" value={row.game_name || '-'} hint={row.launched_game_id ? `#${row.launched_game_id}` : undefined} />
+        <Fact label="Partie" value={row.game_name || '-'} hint={row.launched_game_id ? `#${row.launched_game_id}` : undefined} />
         <Fact label="Type" value={row.game_type || '-'} hint={row.scenario_uniqid} />
-        <Fact label="Game started" value={formatAbsolute(row.game_started_at)} />
-        <Fact label="Reported" value={formatAbsolute(row.reported_at || row.created_at)} hint={row.resolved_at ? `resolved ${formatAbsolute(row.resolved_at)}` : undefined} />
-        <Fact label="Teams concerned" value={teams.length > 0 ? teams.map(teamLabel).join(', ') : '-'} />
-        <Fact label="Snapshot" value={formatBytes(row.snapshot_bytes)} hint={Number(row.snapshot_truncated) ? 'truncated: oldest punches dropped' : undefined} />
+        <Fact label="Début de la partie" value={formatAbsolute(row.game_started_at)} />
+        <Fact label="Signalé le" value={formatAbsolute(row.reported_at || row.created_at)} hint={row.resolved_at ? `résolu le ${formatAbsolute(row.resolved_at)}` : undefined} />
+        <Fact label="Équipes concernées" value={teams.length > 0 ? teams.map(teamLabel).join(', ') : '-'} />
+        <Fact label="Instantané" value={formatBytes(row.snapshot_bytes)} hint={Number(row.snapshot_truncated) ? 'tronqué : pointages les plus anciens supprimés' : undefined} />
       </dl>
 
       <div>
-        <SectionLabel>Internal note</SectionLabel>
+        <SectionLabel>Note interne</SectionLabel>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
-          placeholder="Only visible to admins"
+          placeholder="Visible uniquement par les administrateurs"
           className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10"
         />
         <div className="flex justify-end mt-1">
@@ -502,23 +502,23 @@ function BugReportDetail({
             onClick={() => void update({ admin_note: note })}
             className="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg disabled:opacity-40"
           >
-            Save note
+            Enregistrer la note
           </button>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading snapshot…</p>
+        <p className="text-xs text-slate-400">Chargement de l'instantané…</p>
       ) : detail ? (
         <>
           {row.snapshot_error && (
             <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs">
-              The device could not load the game data when the report was sent: {row.snapshot_error}
+              L'appareil n'a pas pu charger les données de la partie lors de l'envoi du signalement : {row.snapshot_error}
             </div>
           )}
           {row.snapshot_purged_at && (
             <p className="text-xs text-slate-400 italic">
-              Snapshot purged on {formatAbsolute(row.snapshot_purged_at)} (6 months after resolution).
+              Instantané purgé le {formatAbsolute(row.snapshot_purged_at)} (6 mois après la résolution).
             </p>
           )}
           {snapshot && <SnapshotView snapshot={snapshot} concerned={new Set(teams.map((t) => t.id))} />}
@@ -536,27 +536,27 @@ function SnapshotView({ snapshot, concerned }: { snapshot: Snapshot; concerned: 
   return (
     <div className="space-y-4">
       {snapshot.device && (
-        <Collapsible title="Device & network" defaultOpen>
+        <Collapsible title="Appareil et réseau" defaultOpen>
           <KeyValues obj={snapshot.device} />
         </Collapsible>
       )}
 
-      <Collapsible title={`Teams (${teams.length})`} defaultOpen>
+      <Collapsible title={`Équipes (${teams.length})`} defaultOpen>
         {teams.length === 0 ? (
-          <p className="text-xs text-slate-400 italic">No team.</p>
+          <p className="text-xs text-slate-400 italic">Aucune équipe.</p>
         ) : (
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   <th className="text-left px-3 py-2 font-medium">#</th>
-                  <th className="text-left px-3 py-2 font-medium">Name</th>
+                  <th className="text-left px-3 py-2 font-medium">Nom</th>
                   <th className="text-right px-3 py-2 font-medium">Score</th>
-                  <th className="text-left px-3 py-2 font-medium">Pattern</th>
-                  <th className="text-left px-3 py-2 font-medium">Chip</th>
-                  <th className="text-left px-3 py-2 font-medium">Start</th>
-                  <th className="text-left px-3 py-2 font-medium">End</th>
-                  <th className="text-left px-3 py-2 font-medium">Lang</th>
+                  <th className="text-left px-3 py-2 font-medium">Modèle</th>
+                  <th className="text-left px-3 py-2 font-medium">Puce</th>
+                  <th className="text-left px-3 py-2 font-medium">Début</th>
+                  <th className="text-left px-3 py-2 font-medium">Fin</th>
+                  <th className="text-left px-3 py-2 font-medium">Langue</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -579,41 +579,41 @@ function SnapshotView({ snapshot, concerned }: { snapshot: Snapshot; concerned: 
       </Collapsible>
 
       <Collapsible
-        title={`Raw punches (${punches.length}${
-          snapshot.raw_punch_total && snapshot.raw_punch_total > punches.length ? ` of ${snapshot.raw_punch_total}` : ''
+        title={`Pointages bruts (${punches.length}${
+          snapshot.raw_punch_total && snapshot.raw_punch_total > punches.length ? ` sur ${snapshot.raw_punch_total}` : ''
         })`}
       >
         <PunchTable punches={punches} />
       </Collapsible>
 
       {snapshot.game && (
-        <Collapsible title="Launched game">
+        <Collapsible title="Partie lancée">
           <KeyValues obj={snapshot.game} />
           {snapshot.scenario && (
             <div className="mt-3">
-              <SectionLabel>Scenario on the device</SectionLabel>
+              <SectionLabel>Scénario sur l'appareil</SectionLabel>
               <KeyValues obj={snapshot.scenario} />
             </div>
           )}
         </Collapsible>
       )}
 
-      <Collapsible title={`Game configuration (${Object.keys(snapshot.meta ?? {}).length} keys)`}>
-        {snapshot.meta_error && <p className="text-xs text-amber-700 mb-2">Could not load: {snapshot.meta_error}</p>}
+      <Collapsible title={`Configuration de la partie (${Object.keys(snapshot.meta ?? {}).length} clés)`}>
+        {snapshot.meta_error && <p className="text-xs text-amber-700 mb-2">Chargement impossible : {snapshot.meta_error}</p>}
         <KeyValues obj={snapshot.meta ?? {}} />
       </Collapsible>
 
       {snapshot.devices && snapshot.devices.length > 0 && (
-        <Collapsible title={`Devices in the game (${snapshot.devices.length})`}>
+        <Collapsible title={`Appareils de la partie (${snapshot.devices.length})`}>
           <pre className="text-[11px] text-slate-700 bg-slate-50 p-3 rounded overflow-x-auto">
             {JSON.stringify(snapshot.devices, null, 2)}
           </pre>
         </Collapsible>
       )}
 
-      <Collapsible title={`Console log of the reporting device (${log.length})`}>
+      <Collapsible title={`Journal console de l'appareil ayant signalé (${log.length})`}>
         {log.length === 0 ? (
-          <p className="text-xs text-slate-400 italic">No warning or error logged since the app started.</p>
+          <p className="text-xs text-slate-400 italic">Aucun avertissement ni erreur depuis le démarrage de l'application.</p>
         ) : (
           <pre className="text-[11px] text-slate-700 bg-slate-50 p-3 rounded overflow-x-auto max-h-96 whitespace-pre-wrap break-all">
             {log.map((l) => `${l.t} ${l.level.toUpperCase().padEnd(5)} ${l.msg}`).join('\n')}
@@ -629,12 +629,12 @@ function epochLabel(v: number | null): string {
   // Team start/end are epoch seconds (or ms on older builds).
   const ms = v > 1e12 ? v : v * 1000;
   const d = new Date(ms);
-  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleTimeString();
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleTimeString('fr-FR');
 }
 
 function PunchTable({ punches }: { punches: NonNullable<Snapshot['raw_punches']> }) {
   const [openRow, setOpenRow] = useState<number | null>(null);
-  if (punches.length === 0) return <p className="text-xs text-slate-400 italic">No punch recorded.</p>;
+  if (punches.length === 0) return <p className="text-xs text-slate-400 italic">Aucun pointage enregistré.</p>;
   return (
     <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-[32rem] overflow-y-auto">
       {punches.map((p) => {
@@ -652,10 +652,10 @@ function PunchTable({ punches }: { punches: NonNullable<Snapshot['raw_punches']>
             >
               {open ? <ChevronDown className="w-3 h-3 text-slate-400" /> : <ChevronRight className="w-3 h-3 text-slate-400" />}
               <span className="font-mono text-slate-400">#{p.id}</span>
-              <span className="font-medium">Chip {card.id ?? '-'}</span>
+              <span className="font-medium">Puce {card.id ?? '-'}</span>
               <span className="text-slate-500 font-mono truncate">[{codes.join(', ')}]</span>
               <span className="ml-auto text-slate-400 whitespace-nowrap">{formatAbsolute(p.created_at)}</span>
-              <span className="text-slate-400 font-mono">dev {p.device_id}</span>
+              <span className="text-slate-400 font-mono">appareil {p.device_id}</span>
             </button>
             {open && (
               <pre className="text-[11px] text-slate-700 bg-slate-50 px-3 py-2 overflow-x-auto">
@@ -671,12 +671,12 @@ function PunchTable({ punches }: { punches: NonNullable<Snapshot['raw_punches']>
 
 function RelatedErrors({ errors, window }: { errors: RelatedError[]; window: { from: string; to: string } }) {
   return (
-    <Collapsible title={`Automatic error reports from the licensee's devices (${errors.length})`} defaultOpen={errors.length > 0}>
+    <Collapsible title={`Rapports d'erreurs automatiques des appareils du licencié (${errors.length})`} defaultOpen={errors.length > 0}>
       <p className="text-[11px] text-slate-400 mb-2">
-        Between {formatAbsolute(window.from)} and {formatAbsolute(window.to)}, all devices of this licensee.
+        Entre le {formatAbsolute(window.from)} et le {formatAbsolute(window.to)}, tous les appareils de ce licencié.
       </p>
       {errors.length === 0 ? (
-        <p className="text-xs text-slate-400 italic">None.</p>
+        <p className="text-xs text-slate-400 italic">Aucun.</p>
       ) : (
         <div className="space-y-2">
           {errors.map((e) => (
@@ -686,7 +686,7 @@ function RelatedErrors({ errors, window }: { errors: RelatedError[]; window: { f
                 <span className="text-xs font-semibold text-slate-600 shrink-0">×{e.occurrence_count}</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                {e.device_display_name || e.device_label || 'unknown device'}
+                {e.device_display_name || e.device_label || 'appareil inconnu'}
                 {e.app_version && <span className="ml-2 font-mono">v{e.app_version}</span>}
                 <span className="ml-2">{formatAbsolute(e.last_seen_at)}</span>
               </p>
@@ -730,7 +730,7 @@ function Collapsible({
 
 function KeyValues({ obj }: { obj: Record<string, unknown> }) {
   const entries = Object.entries(obj);
-  if (entries.length === 0) return <p className="text-xs text-slate-400 italic">Empty.</p>;
+  if (entries.length === 0) return <p className="text-xs text-slate-400 italic">Vide.</p>;
   return (
     <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2 bg-slate-50 rounded p-3">
       {entries.map(([k, v]) => (

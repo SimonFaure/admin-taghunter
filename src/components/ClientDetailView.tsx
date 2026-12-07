@@ -49,10 +49,10 @@ function formatRelative(iso: string | null): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return iso;
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
+  if (diff < 60_000) return "à l'instant";
+  if (diff < 3_600_000) return `il y a ${Math.floor(diff / 60_000)} min`;
+  if (diff < 86_400_000) return `il y a ${Math.floor(diff / 3_600_000)} h`;
+  return `il y a ${Math.floor(diff / 86_400_000)} j`;
 }
 
 interface ClientDetailViewProps {
@@ -373,7 +373,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         billing_reprieve_days: formData.billing_reprieve_days,
         devices_disabled: formData.devices_disabled,
       },
-      'Playground settings saved',
+      'Paramètres Playground enregistrés',
       setSavingPlayground,
     );
 
@@ -384,7 +384,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         go_subscription_active: formData.go_subscription_active,
         go_billing_grace_days: formData.go_billing_grace_days,
       },
-      'GO settings saved',
+      'Paramètres GO enregistrés',
       setSavingGo,
     );
 
@@ -395,7 +395,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         spot_billing_ok: formData.spot_billing_ok,
         spot_billing_grace_days: formData.spot_billing_grace_days,
       },
-      'Spot settings saved',
+      'Paramètres Spot enregistrés',
       setSavingSpot,
     );
 
@@ -415,15 +415,15 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       });
       const result = await response.json();
       if (response.ok) {
-        setSuccess('GO scenario granted');
+        setSuccess('Scénario GO accordé');
         setTimeout(() => setSuccess(''), 3000);
         setShowAddGoModal(false);
         await loadGoGrants();
       } else {
-        setError(result.error || 'Failed to grant GO scenario');
+        setError(result.error || "Impossible d'accorder le scénario GO");
       }
     } catch (err) {
-      setError(`Failed to grant GO scenario: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setError(`Impossible d'accorder le scénario GO : ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
     } finally {
       setGoBusy(false);
     }
@@ -439,7 +439,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         body: JSON.stringify({ client_id: clientId, scenario_id: scenarioId, mode: 'go' }),
       });
       if (response.ok) {
-        setSuccess('GO grant removed');
+        setSuccess('Accès GO retiré');
         setTimeout(() => setSuccess(''), 3000);
         await loadGoGrants();
       }
@@ -510,15 +510,15 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       });
       const result = await response.json();
       if (response.ok) {
-        setSuccess('Spot scenario granted');
+        setSuccess('Scénario Spot accordé');
         setTimeout(() => setSuccess(''), 3000);
         setShowAddSpotModal(false);
         await loadSpotGrants();
       } else {
-        setError(result.error || 'Failed to grant Spot scenario');
+        setError(result.error || "Impossible d'accorder le scénario Spot");
       }
     } catch (err) {
-      setError(`Failed to grant Spot scenario: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setError(`Impossible d'accorder le scénario Spot : ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
     } finally {
       setSpotBusy(false);
     }
@@ -534,7 +534,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         body: JSON.stringify({ client_id: clientId, scenario_id: scenarioId, mode: 'spot' }),
       });
       if (response.ok) {
-        setSuccess('Spot grant removed');
+        setSuccess('Accès Spot retiré');
         setTimeout(() => setSuccess(''), 3000);
         await loadSpotGrants();
       }
@@ -595,12 +595,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setError('Please upload an image file');
+      setError('Veuillez téléverser un fichier image');
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setError('Image must be smaller than 2MB');
+      setError("L'image doit faire moins de 2 Mo");
       return;
     }
 
@@ -621,16 +621,16 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       const result = await response.json();
 
       if (!response.ok || result.error) {
-        throw new Error(result.error || 'Failed to upload avatar');
+        throw new Error(result.error || "Échec du téléversement de l'avatar");
       }
 
       if (result.data) {
         setClient(result.data);
-        setSuccess('Avatar uploaded successfully');
+        setSuccess('Avatar téléversé');
         setTimeout(() => setSuccess(''), 3000);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to upload avatar');
+      setError(err instanceof Error ? err.message : "Échec du téléversement de l'avatar");
     } finally {
       setUploading(false);
     }
@@ -661,7 +661,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       setError(error);
     } else if (data) {
       setClient(data);
-      setSuccess('Licensee updated successfully');
+      setSuccess('Licencié mis à jour');
       setTimeout(() => setSuccess(''), 3000);
     }
 
@@ -670,7 +670,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
   const handleResetStats = async () => {
     const who = client?.name || client?.company || client?.email || `#${clientId}`;
-    if (!window.confirm(`Delete ALL recorded game statistics of ${who}? This cannot be undone.`)) return;
+    if (!window.confirm(`Supprimer TOUTES les statistiques de parties enregistrées de ${who} ? Cette action est irréversible.`)) return;
     setResettingStats(true);
     setError('');
     setSuccess('');
@@ -678,7 +678,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     if (result.error) {
       setError(result.error);
     } else {
-      setSuccess(`Statistics reset (${result.deleted_games ?? 0} game(s) deleted)`);
+      setSuccess(`Statistiques réinitialisées (${result.deleted_games ?? 0} ${(result.deleted_games ?? 0) > 1 ? 'parties supprimées' : 'partie supprimée'})`);
       setTimeout(() => setSuccess(''), 3000);
     }
     setResettingStats(false);
@@ -706,16 +706,16 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     devicesDisabled?: boolean; // Playground-only emergency switch
   }): { label: string; cls: string } => {
     if (opts.devicesDisabled) {
-      return { label: 'Disabled', cls: 'bg-red-100 text-red-700' };
+      return { label: 'Désactivé', cls: 'bg-red-100 text-red-700' };
     }
     if (!opts.billingOk) {
       const lockDate = lockDateFrom(opts.overdueSince, opts.graceDays);
       if (lockDate && new Date() > lockDate) {
-        return { label: 'Locked (billing)', cls: 'bg-red-100 text-red-700' };
+        return { label: 'Verrouillé (facturation)', cls: 'bg-red-100 text-red-700' };
       }
-      return { label: 'Overdue', cls: 'bg-amber-100 text-amber-700' };
+      return { label: 'Impayé', cls: 'bg-amber-100 text-amber-700' };
     }
-    return { label: 'Active', cls: 'bg-emerald-100 text-emerald-700' };
+    return { label: 'Actif', cls: 'bg-emerald-100 text-emerald-700' };
   };
 
   // Playground wrapper (used by the device-access panel + the Devices section).
@@ -732,34 +732,34 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
   const lockStatusDetail = (): string => {
     if (formData.devices_disabled) {
-      return 'All of this licensee’s devices are blocked from launching and joining games. Operators can run one event per recovery code.';
+      return 'Tous les appareils de ce licencié sont bloqués : impossible de lancer ou de rejoindre une partie. Les opérateurs peuvent animer un événement par code de secours.';
     }
     if (!formData.billing_up_to_date) {
       const since = client?.billing_overdue_since;
       if (!since) {
-        return `Save to start the ${formData.billing_grace_days}-day countdown; devices keep working until it ends.`;
+        return `Enregistrez pour démarrer le compte à rebours de ${formData.billing_grace_days} jours ; les appareils fonctionnent jusqu'à son terme.`;
       }
       const lockDate = billingLockDate();
-      const sinceStr = new Date(since).toLocaleDateString();
-      const lockStr = lockDate ? lockDate.toLocaleDateString() : '-';
+      const sinceStr = new Date(since).toLocaleDateString('fr-FR');
+      const lockStr = lockDate ? lockDate.toLocaleDateString('fr-FR') : '-';
       if (lockDate && new Date() > lockDate) {
-        return `Overdue since ${sinceStr}. Games have been locked since ${lockStr} (a recovery code unlocks one device for ${formData.billing_reprieve_days} day(s)).`;
+        return `Impayé depuis le ${sinceStr}. Les parties sont verrouillées depuis le ${lockStr} (un code de secours débloque un appareil pendant ${formData.billing_reprieve_days} ${formData.billing_reprieve_days > 1 ? 'jours' : 'jour'}).`;
       }
-      return `Overdue since ${sinceStr}. Games lock on ${lockStr} unless billing is set back to Up to Date.`;
+      return `Impayé depuis le ${sinceStr}. Les parties seront verrouillées le ${lockStr}, sauf si la facturation repasse à « À jour ».`;
     }
-    return 'Devices can launch and join games normally.';
+    return 'Les appareils peuvent lancer et rejoindre des parties normalement.';
   };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Les mots de passe ne correspondent pas');
       return;
     }
 
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long');
+      setError('Le mot de passe doit contenir au moins 8 caractères');
       return;
     }
 
@@ -772,7 +772,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     if (error) {
       setError(error);
     } else {
-      setSuccess('Password changed successfully');
+      setSuccess('Mot de passe modifié');
       setNewPassword('');
       setConfirmPassword('');
       setShowNewPassword(false);
@@ -794,12 +794,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
   if (!client) {
     return (
       <div className="text-center py-12">
-        <p className="text-slate-600">Licensee not found</p>
+        <p className="text-slate-600">Licencié introuvable</p>
         <button
           onClick={onBack}
           className="mt-4 text-slate-900 hover:underline"
         >
-          Go back
+          Retour
         </button>
       </div>
     );
@@ -812,7 +812,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         className="flex items-center space-x-2 text-slate-600 hover:text-slate-900 mb-6 transition-colors"
       >
         <ArrowLeft className="w-5 h-5" />
-        <span>Back to Licensees</span>
+        <span>Retour aux licenciés</span>
       </button>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -823,7 +823,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 {client.avatar_url ? (
                   <img
                     src={client.avatar_url}
-                    alt={client.name || 'Licensee avatar'}
+                    alt={client.name || 'Avatar du licencié'}
                     className="w-32 h-32 rounded-full object-cover border-4 border-slate-100"
                   />
                 ) : (
@@ -851,13 +851,13 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 </label>
               </div>
               <p className="text-xs text-slate-500 text-center mt-2">
-                Max 2MB
+                2 Mo max.
               </p>
             </div>
 
             <div className="flex-1">
               <h2 className="text-2xl font-bold text-slate-900 mb-1">
-                {client.name || 'Unnamed Licensee'}
+                {client.name || 'Licencié sans nom'}
               </h2>
               <p className="text-slate-600 mb-4">{client.email}</p>
               <div className="flex flex-wrap gap-3">
@@ -902,7 +902,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       key={a.key}
                       className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${a.badge.cls}`}
                     >
-                      {a.label}: {a.badge.label}
+                      {a.label} : {a.badge.label}
                     </span>
                   ))}
               </div>
@@ -932,7 +932,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 <ChevronDown className="w-5 h-5 text-slate-500 group-hover:text-slate-700 transition-colors" />
               )}
               <User className="w-6 h-6 text-slate-700" />
-              <h3 className="text-xl font-bold text-slate-900">Licensee Details</h3>
+              <h3 className="text-xl font-bold text-slate-900">Informations du licencié</h3>
             </button>
           </div>
 
@@ -942,7 +942,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Email *
+                  E-mail *
                 </label>
                 <input
                   type="email"
@@ -956,33 +956,33 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Name
+                  Nom
                 </label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="John Doe"
+                  placeholder="Jean Dupont"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Company
+                  Société
                 </label>
                 <input
                   type="text"
                   value={formData.company}
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="Company Inc."
+                  placeholder="Société SAS"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Phone
+                  Téléphone
                 </label>
                 <input
                   type="tel"
@@ -997,7 +997,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Language
+                Langue
               </label>
               <select
                 value={formData.language}
@@ -1009,7 +1009,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 <option value="es">Español</option>
               </select>
               <p className="mt-1 text-xs text-slate-500">
-                The licensee's Studio UI language, the playground onboarding default, and the default language of new scenarios they create.
+                Langue de l'interface Studio du licencié, langue par défaut de l'accueil Playground et des nouveaux scénarios qu'il crée.
               </p>
             </div>
 
@@ -1022,14 +1022,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 rows={4}
                 className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                placeholder="Additional information about the licensee..."
+                placeholder="Informations complémentaires sur le licencié…"
               />
             </div>
 
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-slate-700" />
-                <h4 className="text-lg font-bold text-slate-900">Statistics</h4>
+                <h4 className="text-lg font-bold text-slate-900">Statistiques</h4>
               </div>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
@@ -1040,9 +1040,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   className="mt-1 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 disabled:opacity-50"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-slate-700">No global stats for this account</span>
+                  <span className="block text-sm font-medium text-slate-700">Pas de statistiques globales pour ce compte</span>
                   <span className="block text-xs text-slate-500">
-                    Games are still recorded and visible to the licensee, but left out of the global statistics.
+                    Les parties restent enregistrées et visibles par le licencié, mais sont exclues des statistiques globales.
                   </span>
                 </span>
               </label>
@@ -1054,9 +1054,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   className="mt-1 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-slate-700">No stats at all</span>
+                  <span className="block text-sm font-medium text-slate-700">Aucune statistique</span>
                   <span className="block text-xs text-slate-500">
-                    New games played by this licensee are not recorded. Existing stats are kept until reset.
+                    Les nouvelles parties de ce licencié ne sont pas enregistrées. Les statistiques existantes sont conservées jusqu'à leur réinitialisation.
                   </span>
                 </span>
               </label>
@@ -1067,12 +1067,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 className="inline-flex items-center gap-2 px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-4 h-4" />
-                {resettingStats ? 'Resetting...' : 'Reset stats'}
+                {resettingStats ? 'Réinitialisation…' : 'Réinitialiser les statistiques'}
               </button>
             </div>
 
             <div className="pt-4 border-t border-slate-200 space-y-3">
-              <h4 className="text-lg font-bold text-slate-900">Translations</h4>
+              <h4 className="text-lg font-bold text-slate-900">Traductions</h4>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1081,10 +1081,10 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   className="mt-1 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-slate-700">Sees draft languages (tester)</span>
+                  <span className="block text-sm font-medium text-slate-700">Voit les langues en brouillon (testeur)</span>
                   <span className="block text-xs text-slate-500">
-                    This licensee&apos;s studio and playgrounds also get the scenario languages still in draft in
-                    Admin › Translations, to test a translation on real hardware before validating it.
+                    Le Studio et les Playground de ce licencié reçoivent aussi les langues de scénario encore en brouillon dans
+                    Admin › Traductions, pour tester une traduction sur le matériel réel avant de la valider.
                   </span>
                 </span>
               </label>
@@ -1096,14 +1096,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 onClick={onBack}
                 className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all"
               >
-                Cancel
+                Annuler
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
             </div>
           </form>
@@ -1113,11 +1113,11 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md mt-6 pt-6 border-t border-slate-200">
             <div className="flex items-center gap-2">
               <Key className="w-5 h-5 text-slate-700" />
-              <h4 className="text-lg font-bold text-slate-900">Change password</h4>
+              <h4 className="text-lg font-bold text-slate-900">Changer le mot de passe</h4>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                New Password
+                Nouveau mot de passe
               </label>
               <div className="relative">
                 <input
@@ -1125,7 +1125,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full px-4 py-2 pr-12 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="Enter new password"
+                  placeholder="Saisir le nouveau mot de passe"
                   minLength={8}
                   required
                 />
@@ -1141,12 +1141,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   )}
                 </button>
               </div>
-              <p className="text-xs text-slate-500 mt-1">Minimum 8 characters</p>
+              <p className="text-xs text-slate-500 mt-1">8 caractères minimum</p>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Confirm New Password
+                Confirmer le nouveau mot de passe
               </label>
               <div className="relative">
                 <input
@@ -1154,7 +1154,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full px-4 py-2 pr-12 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  placeholder="Confirm new password"
+                  placeholder="Confirmer le nouveau mot de passe"
                   minLength={8}
                   required
                 />
@@ -1177,7 +1177,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
               disabled={changingPassword || !newPassword || !confirmPassword}
               className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {changingPassword ? 'Changing...' : 'Change Password'}
+              {changingPassword ? 'Modification…' : 'Changer le mot de passe'}
             </button>
           </form>
           </>
@@ -1206,7 +1206,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
             {tab.label}
             {!tab.enabled && (
               <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-semibold uppercase tracking-wide">
-                Off
+                Désactivé
               </span>
             )}
           </button>
@@ -1227,7 +1227,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
             return (
               <CollapsibleSection
                 icon={<Smartphone className="w-6 h-6 text-slate-700" />}
-                title="Provisioning & billing"
+                title="Activation et facturation"
                 headerRight={
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>
                     {badge.label}
@@ -1245,13 +1245,13 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     className="w-4 h-4 rounded text-slate-900 focus:ring-slate-900"
                   />
                   <span className="text-slate-700">
-                    App enabled <span className="text-slate-400">(licensee owns Playground; disabling refuses login/launch)</span>
+                    Application activée <span className="text-slate-400">(le licencié possède Playground ; la désactiver refuse la connexion et le lancement)</span>
                   </span>
                 </label>
 
                 {/* Max devices (per-client device cap) */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Max devices</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Nombre max. d'appareils</label>
                   <input
                     type="number"
                     min={1}
@@ -1260,15 +1260,15 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    Maximum number of devices that can be signed in at once. When reached, signing in a new
-                    device requires evicting an existing one. Lowering this does not log out devices already
-                    signed in; it only gates the next new sign-in.
+                    Nombre maximum d'appareils connectés en même temps. Une fois atteint, connecter un nouvel
+                    appareil oblige à en déconnecter un autre. Baisser cette valeur ne déconnecte pas les appareils
+                    déjà connectés ; elle ne limite que la prochaine connexion.
                   </p>
                 </div>
 
                 {/* Billing status */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Billing status</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Statut de facturation</label>
                   <div className="flex gap-4">
                     <label className="flex items-center space-x-3 cursor-pointer">
                       <input
@@ -1278,7 +1278,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                         onChange={() => setFormData({ ...formData, billing_up_to_date: true })}
                         className="w-4 h-4 text-slate-900 focus:ring-slate-900"
                       />
-                      <span className="text-slate-700">Up to Date</span>
+                      <span className="text-slate-700">À jour</span>
                     </label>
                     <label className="flex items-center space-x-3 cursor-pointer">
                       <input
@@ -1288,14 +1288,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                         onChange={() => setFormData({ ...formData, billing_up_to_date: false })}
                         className="w-4 h-4 text-slate-900 focus:ring-slate-900"
                       />
-                      <span className="text-slate-700">Overdue</span>
+                      <span className="text-slate-700">Impayé</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Billing grace */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Billing grace period (days)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Délai de grâce (jours)</label>
                   <input
                     type="number"
                     min={0}
@@ -1304,30 +1304,30 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    Days after billing goes Overdue before this licensee's devices stop launching/joining games.
+                    Nombre de jours après le passage en « Impayé » avant que les appareils de ce licencié ne puissent plus lancer ou rejoindre de parties.
                   </p>
                 </div>
 
                 {/* App update channel (Playground-only) */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">App update channel</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Canal de mise à jour de l'application</label>
                   <select
                     value={formData.update_channel}
                     onChange={(e) => setFormData({ ...formData, update_channel: e.target.value })}
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                   >
                     <option value="stable">Stable</option>
-                    <option value="test">Test (Tester)</option>
+                    <option value="test">Test (testeur)</option>
                   </select>
                   <p className="mt-1 text-xs text-slate-500">
-                    Which app-release track this licensee's playground devices download updates from. Set to
-                    Test to make this account a tester. Individual devices can override this in the Devices section.
+                    Canal de versions depuis lequel les appareils Playground de ce licencié téléchargent les mises à jour. Choisissez
+                    Test pour faire de ce compte un testeur. Chaque appareil peut le remplacer dans la section Appareils.
                   </p>
                 </div>
 
                 {/* Recovery reprieve (Playground-only) */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Recovery reprieve (days)</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Sursis par code de secours (jours)</label>
                   <input
                     type="number"
                     min={0}
@@ -1336,14 +1336,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                   <p className="mt-1 text-xs text-slate-500">
-                    How long one recovery code unlocks launching on a device before it re-locks.
+                    Durée pendant laquelle un code de secours débloque le lancement sur un appareil avant reverrouillage.
                   </p>
                 </div>
 
                 {/* Device access (Playground-only emergency switch + live status) */}
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-slate-900">Device access</span>
+                    <span className="text-sm font-semibold text-slate-900">Accès des appareils</span>
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>
                       {badge.label}
                     </span>
@@ -1357,7 +1357,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       className="w-4 h-4 text-red-600 focus:ring-red-600 rounded"
                     />
                     <span className="text-sm text-slate-700">
-                      Disable all devices now (emergency) - blocks launching/joining games until unchecked or a recovery code is used.
+                      Désactiver tous les appareils maintenant (urgence) - bloque le lancement et la connexion aux parties jusqu'à ce que la case soit décochée ou qu'un code de secours soit utilisé.
                     </span>
                   </label>
                 </div>
@@ -1368,7 +1368,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     disabled={savingPlayground}
                     className="px-5 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
                   >
-                    {savingPlayground ? 'Saving…' : 'Save Playground'}
+                    {savingPlayground ? 'Enregistrement…' : 'Enregistrer Playground'}
                   </button>
                 </div>
                 </div>
@@ -1380,7 +1380,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           edit and merge on the licensee's behalf. */}
       <CollapsibleSection
         icon={<Building2 className="w-6 h-6 text-slate-700" />}
-        title="Customers"
+        title="Clients"
         defaultCollapsed
       >
         <AdminCustomersSection clientId={Number(clientId)} />
@@ -1389,7 +1389,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       {/* Main + shipping addresses + website/social links, same form as the licensee's Mon compte. */}
       <CollapsibleSection
         icon={<MapPin className="w-6 h-6 text-slate-700" />}
-        title="Addresses & links"
+        title="Adresses et liens"
         defaultCollapsed
       >
         <AddressesForm clientId={Number(clientId)} />
@@ -1398,7 +1398,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       {/* Events / online ticketing: switch, commission, slug, legal + Stripe state. */}
       <CollapsibleSection
         icon={<Ticket className="w-6 h-6 text-slate-700" />}
-        title="Events"
+        title="Événements"
         defaultCollapsed
       >
         <AdminEventsSection clientId={Number(clientId)} />
@@ -1406,11 +1406,11 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<Smartphone className="w-6 h-6 text-slate-700" />}
-        title="Devices"
+        title="Appareils"
         defaultCollapsed
         headerRight={
           <span className="text-sm text-slate-600">
-            {devices.length} {devices.length === 1 ? 'device' : 'devices'}
+            {devices.length} {devices.length > 1 ? 'appareils' : 'appareil'}
           </span>
         }
       >
@@ -1421,9 +1421,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           ) : devices.length === 0 ? (
             <div className="text-center py-12 bg-slate-50 rounded-lg">
               <Smartphone className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-              <p className="text-slate-600">No devices registered</p>
+              <p className="text-slate-600">Aucun appareil enregistré</p>
               <p className="text-sm text-slate-500 mt-1">
-                Playground installs appear here once they connect to this licensee's account
+                Les installations Playground apparaissent ici dès qu'elles se connectent au compte de ce licencié
               </p>
             </div>
           ) : (
@@ -1439,7 +1439,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     </div>
                     <div className="min-w-0">
                       <h4 className="font-semibold text-slate-900 truncate">
-                        {device.display_name || device.device_label || 'Device'}
+                        {device.display_name || device.device_label || 'Appareil'}
                       </h4>
                       <p
                         className="text-xs text-slate-500 font-mono truncate"
@@ -1449,7 +1449,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       </p>
                       {device.is_default_mother ? (
                         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 border border-indigo-200">
-                          <Server className="w-3 h-3" /> Mother device
+                          <Server className="w-3 h-3" /> Poste mère
                         </span>
                       ) : null}
                       {(() => {
@@ -1461,18 +1461,18 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                         if (reprieveActive) {
                           return (
                             <span className="mt-1 ml-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
-                              <KeyRound className="w-3 h-3" /> Reprieve until{' '}
-                              {new Date(device.billing_reprieve_until as string).toLocaleDateString()}
+                              <KeyRound className="w-3 h-3" /> Sursis jusqu'au{' '}
+                              {new Date(device.billing_reprieve_until as string).toLocaleDateString('fr-FR')}
                             </span>
                           );
                         }
                         const clientLocked =
                           formData.devices_disabled ||
-                          (lockStatusBadge().label === 'Locked (billing)');
+                          (lockStatusBadge().label === 'Verrouillé (facturation)');
                         if (clientLocked) {
                           return (
                             <span className="mt-1 ml-1 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 border border-red-200">
-                              <Lock className="w-3 h-3" /> Locked
+                              <Lock className="w-3 h-3" /> Verrouillé
                             </span>
                           );
                         }
@@ -1485,14 +1485,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     <div className="flex items-center space-x-2 text-sm">
                       <Package className="w-4 h-4 text-slate-400 flex-shrink-0" />
                       <span className="text-slate-600">
-                        <span className="font-medium text-slate-700">Playground:</span>{' '}
-                        {device.app_version || 'N/A'}
+                        <span className="font-medium text-slate-700">Playground :</span>{' '}
+                        {device.app_version || '-'}
                       </span>
                     </div>
                     <div className="flex items-center space-x-2 text-sm">
                       <Monitor className="w-4 h-4 text-slate-400 flex-shrink-0" />
                       <span className="text-slate-600">
-                        <span className="font-medium text-slate-700">OS:</span>{' '}
+                        <span className="font-medium text-slate-700">OS :</span>{' '}
                         {device.os
                           ? `${device.os}${device.os_version ? ' ' + device.os_version : ''}`
                           : '-'}
@@ -1501,20 +1501,20 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     <div className="flex items-center space-x-2 text-sm">
                       <Calendar className="w-4 h-4 text-slate-400 flex-shrink-0" />
                       <span className="text-slate-600">
-                        <span className="font-medium text-slate-700">Last seen:</span>{' '}
+                        <span className="font-medium text-slate-700">Vu pour la dernière fois :</span>{' '}
                         {formatRelative(device.last_seen_at)}
                       </span>
                     </div>
                     <div className="flex items-center space-x-2 text-sm">
                       <Package className="w-4 h-4 text-slate-400 flex-shrink-0" />
                       <label className="text-slate-600 flex items-center gap-2 w-full">
-                        <span className="font-medium text-slate-700 whitespace-nowrap">Update channel:</span>
+                        <span className="font-medium text-slate-700 whitespace-nowrap">Canal de mise à jour :</span>
                         <select
                           value={device.update_channel || ''}
                           onChange={(e) => void setDeviceChannel(device.id, e.target.value)}
                           className="flex-1 min-w-0 px-2 py-1 border border-slate-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-slate-900"
                         >
-                          <option value="">Inherit ({formData.update_channel})</option>
+                          <option value="">Hérité ({formData.update_channel})</option>
                           <option value="stable">Stable</option>
                           <option value="test">Test</option>
                         </select>
@@ -1522,7 +1522,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     </div>
                     {device.update_channel === 'test' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
-                        Tester device
+                        Appareil testeur
                       </span>
                     )}
                   </div>
@@ -1534,7 +1534,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<ShieldCheck className="w-6 h-6 text-slate-700" />}
-        title="Recovery codes"
+        title="Codes de secours"
         defaultCollapsed
       >
         <RecoveryCodesPanel clientId={clientIdNum} />
@@ -1543,8 +1543,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       <div className="mt-6">
         <CardsRegistryEditor
           api={cardsApi}
-          title="Cards"
-          description="Register, edit, delete, or bulk-import cards for this licensee."
+          title="Puces"
+          description="Enregistrer, modifier, supprimer ou importer en masse les puces de ce licencié."
           collapsible
           defaultCollapsed
         />
@@ -1552,7 +1552,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<GamepadIcon className="w-6 h-6 text-slate-700" />}
-        title="Game types"
+        title="Types de jeu"
         defaultCollapsed
       >
         <ClientGameTypesPanel clientId={clientIdNum} />
@@ -1563,7 +1563,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           playground. */}
       <CollapsibleSection
         icon={<Calculator className="w-6 h-6 text-slate-700" />}
-        title="Mystery scoring"
+        title="Barème Mystery"
         defaultCollapsed
       >
         <MysteryScoringEditor clientId={clientIdNum} />
@@ -1571,12 +1571,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<ShoppingCart className="w-6 h-6 text-slate-700" />}
-        title="Product Scenarios"
+        title="Scénarios produits"
         defaultCollapsed
         headerRight={
           <>
             <span className="text-sm text-slate-600">
-              {boughtScenarios.filter(s => s.scenario_type === 'product').length} total
+              {boughtScenarios.filter(s => s.scenario_type === 'product').length} au total
             </span>
           </>
         }
@@ -1588,9 +1588,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           ) : boughtScenarios.filter(s => s.scenario_type === 'product').length === 0 ? (
             <div className="text-center py-12 bg-slate-50 rounded-lg">
               <ShoppingCart className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-              <p className="text-slate-600">No product scenarios assigned</p>
+              <p className="text-slate-600">Aucun scénario produit attribué</p>
               <p className="text-sm text-slate-500 mt-1">
-                Published product scenarios appear here automatically
+                Les scénarios produits publiés apparaissent ici automatiquement
               </p>
             </div>
           ) : (
@@ -1608,7 +1608,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       {scenario.title}
                     </h4>
                     <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full font-medium flex-shrink-0">
-                      Product
+                      Produit
                     </span>
                     {scenario.status && (
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize flex-shrink-0 ${
@@ -1618,7 +1618,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           ? 'bg-slate-200 text-slate-600'
                           : 'bg-orange-100 text-orange-700'
                       }`}>
-                        {scenario.status}
+                        {scenario.status === 'published' ? 'Publié' : scenario.status === 'archived' ? 'Archivé' : scenario.status === 'draft' ? 'Brouillon' : scenario.status}
                       </span>
                     )}
                     {scenario.uniqid && (
@@ -1633,8 +1633,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
               <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
                 <p className="text-sm text-amber-800">
-                  Every published product scenario authored in this licensee's language is available to them
-                  automatically. Tag Hunter GO / Spot scenarios are granted by hand in their own sections.
+                  Tout scénario produit publié dans la langue de ce licencié lui est automatiquement disponible.
+                  Les scénarios Tag Hunter GO / Spot sont accordés à la main dans leurs propres sections.
                 </p>
               </div>
             </div>
@@ -1643,11 +1643,11 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<FileText className="w-6 h-6 text-slate-700" />}
-        title="Custom Scenarios"
+        title="Scénarios personnalisés"
         defaultCollapsed
         headerRight={
           <span className="text-sm text-slate-600">
-            {boughtScenarios.filter(s => s.scenario_type === 'custom').length} total
+            {boughtScenarios.filter(s => s.scenario_type === 'custom').length} au total
           </span>
         }
       >
@@ -1658,9 +1658,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           ) : boughtScenarios.filter(s => s.scenario_type === 'custom').length === 0 ? (
             <div className="text-center py-12 bg-slate-50 rounded-lg">
               <FileText className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-              <p className="text-slate-600">No custom scenarios</p>
+              <p className="text-slate-600">Aucun scénario personnalisé</p>
               <p className="text-sm text-slate-500 mt-1">
-                Custom scenarios created by this licensee will appear here
+                Les scénarios personnalisés créés par ce licencié apparaîtront ici
               </p>
             </div>
           ) : (
@@ -1675,7 +1675,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       {scenario.title}
                     </h4>
                     <span className="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded-full font-medium">
-                      Custom
+                      Personnalisé
                     </span>
                     {scenario.status && (
                       <span className={`text-xs px-2 py-1 rounded-full font-medium capitalize ${
@@ -1685,7 +1685,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           ? 'bg-slate-200 text-slate-600'
                           : 'bg-orange-100 text-orange-700'
                       }`}>
-                        {scenario.status}
+                        {scenario.status === 'published' ? 'Publié' : scenario.status === 'archived' ? 'Archivé' : scenario.status === 'draft' ? 'Brouillon' : scenario.status}
                       </span>
                     )}
                   </div>
@@ -1700,7 +1700,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       <div className="flex items-center space-x-2 text-sm">
                         <GamepadIcon className="w-4 h-4 text-slate-400" />
                         <span className="text-slate-600">
-                          <span className="font-medium text-slate-700">Game Type:</span>{' '}
+                          <span className="font-medium text-slate-700">Type de jeu :</span>{' '}
                           {gameTypeLabel(scenario.game_type)}
                         </span>
                       </div>
@@ -1709,7 +1709,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       <div className="flex items-center space-x-2 text-sm">
                         <FileText className="w-4 h-4 text-slate-400" />
                         <span className="text-slate-600">
-                          <span className="font-medium text-slate-700">ID:</span>{' '}
+                          <span className="font-medium text-slate-700">ID :</span>{' '}
                           {scenario.uniqid}
                         </span>
                       </div>
@@ -1737,7 +1737,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
             return (
               <CollapsibleSection
                 icon={<Power className="w-6 h-6 text-emerald-600" />}
-                title="Provisioning & billing"
+                title="Activation et facturation"
                 headerRight={
                   formData.go_enabled ? (
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>
@@ -1755,12 +1755,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
                     />
                     <span className="text-slate-700">
-                      App enabled <span className="text-slate-400">(licensee owns the GO product; disabling refuses GO)</span>
+                      Application activée <span className="text-slate-400">(le licencié possède le produit GO ; la désactiver refuse GO)</span>
                     </span>
                   </label>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Billing status</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Statut de facturation</label>
                     <div className="flex gap-4">
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
@@ -1770,7 +1770,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           onChange={() => setFormData({ ...formData, go_subscription_active: true })}
                           className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
                         />
-                        <span className="text-slate-700">Up to Date</span>
+                        <span className="text-slate-700">À jour</span>
                       </label>
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
@@ -1780,13 +1780,13 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           onChange={() => setFormData({ ...formData, go_subscription_active: false })}
                           className="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
                         />
-                        <span className="text-slate-700">Overdue</span>
+                        <span className="text-slate-700">Impayé</span>
                       </label>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Billing grace period (days)</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Délai de grâce (jours)</label>
                     <input
                       type="number"
                       min={0}
@@ -1795,7 +1795,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <p className="mt-1 text-xs text-slate-500">
-                      Days after billing goes Overdue before GO locks. No recovery reprieve (Playground only).
+                      Nombre de jours après le passage en « Impayé » avant le verrouillage de GO. Pas de sursis par code de secours (Playground uniquement).
                     </p>
                   </div>
 
@@ -1805,7 +1805,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       disabled={savingGo}
                       className="px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
                     >
-                      {savingGo ? 'Saving…' : 'Save GO'}
+                      {savingGo ? 'Enregistrement…' : 'Enregistrer GO'}
                     </button>
                   </div>
                 </div>
@@ -1815,7 +1815,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<FileText className="w-6 h-6 text-emerald-600" />}
-        title="GO Scenarios"
+        title="Scénarios GO"
         defaultCollapsed
         headerRight={
           <>
@@ -1825,19 +1825,19 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all"
               >
                 <Plus className="w-4 h-4" />
-                Grant GO Scenario
+                Accorder un scénario GO
               </button>
             ) : (
-              <span className="text-xs text-amber-600">Enable GO in the Licensee App section to grant scenarios</span>
+              <span className="text-xs text-amber-600">Activez GO dans « Activation et facturation » pour accorder des scénarios</span>
             )}
-            <span className="text-sm text-slate-600">{goGrants.length} total</span>
+            <span className="text-sm text-slate-600">{goGrants.length} au total</span>
           </>
         }
       >
         {/* GO capability + billing flags now live in the Client App section
             (project_client_app_section). This section keeps only the grants. */}
         <p className="mb-5 text-sm text-slate-500">
-          Manage GO enablement and billing in the <span className="font-medium text-slate-700">Provisioning &amp; billing</span> card above.
+          Gérez l'activation et la facturation de GO dans la carte <span className="font-medium text-slate-700">Activation et facturation</span> ci-dessus.
         </p>
 
         <DurationCatalogCard
@@ -1850,9 +1850,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         {goGrants.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-lg">
             <FileText className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-            <p className="text-slate-600">No GO scenarios granted</p>
+            <p className="text-slate-600">Aucun scénario GO accordé</p>
             <p className="text-sm text-slate-500 mt-1">
-              Grant a GO-capable Mystery scenario and bind its plaque pattern.
+              Accordez un scénario Mystery compatible GO et associez son modèle de plaque.
             </p>
           </div>
         ) : (
@@ -1864,7 +1864,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
               >
                 <div className="min-w-0 flex-1 pr-4">
                   <h4 className="font-semibold text-slate-900">{g.title}</h4>
-                  <p className="text-sm text-slate-500">Uses the scenario’s default GO pattern.</p>
+                  <p className="text-sm text-slate-500">Utilise le modèle GO par défaut du scénario.</p>
                   {/* Same control the client has on its QR page — support can set
                       the challenges up on the client's behalf. */}
                   <div className="mt-3">
@@ -1901,7 +1901,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   disabled={goBusy}
                   className="shrink-0 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
                 >
-                  Remove
+                  Retirer
                 </button>
               </div>
             ))}
@@ -1925,11 +1925,11 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
             return (
               <CollapsibleSection
                 icon={<Package className="w-6 h-6 text-indigo-600" />}
-                title="Provisioning & billing"
+                title="Activation et facturation"
                 headerRight={
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full font-medium">
-                      Coming soon
+                      Bientôt disponible
                     </span>
                     {formData.spot_enabled && (
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>
@@ -1941,7 +1941,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
               >
                 <div className="space-y-4">
                   <p className="text-xs text-slate-500">
-                    Spot has no app yet - these controls persist for forward-compatibility but don't gate anything until Spot ships.
+                    Spot n'a pas encore d'application - ces réglages sont enregistrés pour plus tard mais ne bloquent rien tant que Spot n'est pas sorti.
                   </p>
 
                   <label className="flex items-center gap-3 cursor-pointer">
@@ -1952,12 +1952,12 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
                     />
                     <span className="text-slate-700">
-                      App enabled <span className="text-slate-400">(licensee owns the Spot product)</span>
+                      Application activée <span className="text-slate-400">(le licencié possède le produit Spot)</span>
                     </span>
                   </label>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Billing status</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Statut de facturation</label>
                     <div className="flex gap-4">
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
@@ -1967,7 +1967,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           onChange={() => setFormData({ ...formData, spot_billing_ok: true })}
                           className="w-4 h-4 text-indigo-600 focus:ring-indigo-500"
                         />
-                        <span className="text-slate-700">Up to Date</span>
+                        <span className="text-slate-700">À jour</span>
                       </label>
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
@@ -1977,13 +1977,13 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                           onChange={() => setFormData({ ...formData, spot_billing_ok: false })}
                           className="w-4 h-4 text-indigo-600 focus:ring-indigo-500"
                         />
-                        <span className="text-slate-700">Overdue</span>
+                        <span className="text-slate-700">Impayé</span>
                       </label>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Billing grace period (days)</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Délai de grâce (jours)</label>
                     <input
                       type="number"
                       min={0}
@@ -1992,7 +1992,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <p className="mt-1 text-xs text-slate-500">
-                      Days after billing goes Overdue before Spot locks. No recovery reprieve (Playground only).
+                      Nombre de jours après le passage en « Impayé » avant le verrouillage de Spot. Pas de sursis par code de secours (Playground uniquement).
                     </p>
                   </div>
 
@@ -2002,7 +2002,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                       disabled={savingSpot}
                       className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
                     >
-                      {savingSpot ? 'Saving…' : 'Save Spot'}
+                      {savingSpot ? 'Enregistrement…' : 'Enregistrer Spot'}
                     </button>
                   </div>
                 </div>
@@ -2012,7 +2012,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
 
       <CollapsibleSection
         icon={<FileText className="w-6 h-6 text-sky-600" />}
-        title="Spot Scenarios"
+        title="Scénarios Spot"
         defaultCollapsed
         headerRight={
           <>
@@ -2022,19 +2022,19 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-all"
               >
                 <Plus className="w-4 h-4" />
-                Grant Spot Scenario
+                Accorder un scénario Spot
               </button>
             ) : (
-              <span className="text-xs text-amber-600">Enable Spot in the Licensee App section to grant scenarios</span>
+              <span className="text-xs text-amber-600">Activez Spot dans « Activation et facturation » pour accorder des scénarios</span>
             )}
-            <span className="text-sm text-slate-600">{spotGrants.length} total</span>
+            <span className="text-sm text-slate-600">{spotGrants.length} au total</span>
           </>
         }
       >
         {/* Spot capability + billing flags live in the Client App section
             (project_client_app_section). This section keeps only the grants. */}
         <p className="mb-5 text-sm text-slate-500">
-          Manage Spot enablement and billing in the <span className="font-medium text-slate-700">Provisioning &amp; billing</span> card above.
+          Gérez l'activation et la facturation de Spot dans la carte <span className="font-medium text-slate-700">Activation et facturation</span> ci-dessus.
         </p>
 
         <DurationCatalogCard
@@ -2047,9 +2047,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         {spotGrants.length === 0 ? (
           <div className="text-center py-12 bg-slate-50 rounded-lg">
             <FileText className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-            <p className="text-slate-600">No Spot scenarios granted</p>
+            <p className="text-slate-600">Aucun scénario Spot accordé</p>
             <p className="text-sm text-slate-500 mt-1">
-              Grant a GO-capable Mystery scenario; Spot shows its answer images on-screen.
+              Accordez un scénario Mystery compatible GO ; Spot affiche ses images de réponse à l'écran.
             </p>
           </div>
         ) : (
@@ -2061,7 +2061,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
               >
                 <div className="min-w-0 flex-1 pr-4">
                   <h4 className="font-semibold text-slate-900">{g.title}</h4>
-                  <p className="text-sm text-slate-500">On-screen answer images, shuffled each play.</p>
+                  <p className="text-sm text-slate-500">Images de réponse à l'écran, mélangées à chaque partie.</p>
                   <div className="mt-3">
                     <ScenarioDurationPicker
                       clientId={clientId}
@@ -2096,7 +2096,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   disabled={spotBusy}
                   className="shrink-0 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
                 >
-                  Remove
+                  Retirer
                 </button>
               </div>
             ))}
@@ -2111,28 +2111,28 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden">
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-slate-900">Grant GO Scenario</h3>
+                <h3 className="text-xl font-bold text-slate-900">Accorder un scénario GO</h3>
                 <button onClick={() => setShowAddGoModal(false)} className="text-slate-400 hover:text-slate-600">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Scenario (GO-capable Mystery)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Scénario (Mystery compatible GO)</label>
                 <select
                   value={goSelScenario}
                   onChange={(e) => setGoSelScenario(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value="">Select a scenario…</option>
+                  <option value="">Choisir un scénario…</option>
                   {goAvailableScenarios.map((s) => (
                     <option key={s.id} value={s.id}>{s.title || s.uniqid}</option>
                   ))}
                 </select>
                 {goAvailableScenarios.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-600">No GO-capable scenarios available to grant.</p>
+                  <p className="mt-1 text-xs text-amber-600">Aucun scénario compatible GO à accorder.</p>
                 )}
                 <p className="mt-2 text-xs text-slate-500">
-                  The GO answer-key pattern is the scenario’s own default (set in the scenario editor).
+                  Le modèle de réponses GO est celui défini par défaut dans le scénario (réglé dans l'éditeur de scénario).
                 </p>
               </div>
               <div className="flex gap-3 justify-end pt-2">
@@ -2141,14 +2141,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   disabled={goBusy}
                   className="px-5 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 text-sm disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleAddGoGrant}
                   disabled={goBusy || !goSelScenario}
                   className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-medium disabled:opacity-50"
                 >
-                  {goBusy ? 'Granting…' : 'Grant'}
+                  {goBusy ? 'Attribution…' : 'Accorder'}
                 </button>
               </div>
             </div>
@@ -2161,28 +2161,28 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden">
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-slate-900">Grant Spot Scenario</h3>
+                <h3 className="text-xl font-bold text-slate-900">Accorder un scénario Spot</h3>
                 <button onClick={() => setShowAddSpotModal(false)} className="text-slate-400 hover:text-slate-600">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Scenario (GO-capable Mystery)</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Scénario (Mystery compatible GO)</label>
                 <select
                   value={spotSelScenario}
                   onChange={(e) => setSpotSelScenario(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 >
-                  <option value="">Select a scenario…</option>
+                  <option value="">Choisir un scénario…</option>
                   {spotAvailableScenarios.map((s) => (
                     <option key={s.id} value={s.id}>{s.title || s.uniqid}</option>
                   ))}
                 </select>
                 {spotAvailableScenarios.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-600">No GO-capable scenarios available to grant.</p>
+                  <p className="mt-1 text-xs text-amber-600">Aucun scénario compatible GO à accorder.</p>
                 )}
                 <p className="mt-2 text-xs text-slate-500">
-                  Spot shows the scenario’s answer images on-screen and shuffles them - no pattern needed.
+                  Spot affiche les images de réponse du scénario à l'écran et les mélange - aucun modèle nécessaire.
                 </p>
               </div>
               <div className="flex gap-3 justify-end pt-2">
@@ -2191,14 +2191,14 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                   disabled={spotBusy}
                   className="px-5 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 text-sm disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleAddSpotGrant}
                   disabled={spotBusy || !spotSelScenario}
                   className="px-5 py-2.5 bg-sky-600 text-white rounded-lg hover:bg-sky-700 text-sm font-medium disabled:opacity-50"
                 >
-                  {spotBusy ? 'Granting…' : 'Grant'}
+                  {spotBusy ? 'Attribution…' : 'Accorder'}
                 </button>
               </div>
             </div>

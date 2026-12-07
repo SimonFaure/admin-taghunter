@@ -23,9 +23,9 @@ import VideoSubtitlesPanel from './translations/VideoSubtitlesPanel';
 type Tab = 'ingame' | 'scenarios' | 'subtitles';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'ingame', label: 'In-game text' },
-  { id: 'scenarios', label: 'Scenarios' },
-  { id: 'subtitles', label: 'Video subtitles' },
+  { id: 'ingame', label: 'Textes en jeu' },
+  { id: 'scenarios', label: 'Scénarios' },
+  { id: 'subtitles', label: 'Sous-titres vidéo' },
 ];
 
 export default function AdminTranslationsView({

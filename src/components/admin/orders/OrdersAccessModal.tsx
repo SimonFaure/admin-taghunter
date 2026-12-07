@@ -25,7 +25,7 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
         setAll(r.all);
         setSelected(new Set(r.client_ids));
       })
-      .catch(() => setErr('Could not load the licensees.'));
+      .catch(() => setErr('Impossible de charger les licenciés.'));
   }, []);
 
   const shown = useMemo(() => {
@@ -46,7 +46,7 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
     try {
       onSaved(await ordersApi.accessSave({ all, client_ids: [...selected] }));
     } catch {
-      setErr('Could not save.');
+      setErr("Impossible d'enregistrer.");
       setSaving(false);
     }
   };
@@ -55,7 +55,7 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-xl max-w-2xl w-full max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-slate-200">
-          <h3 className="text-lg font-semibold text-slate-900">Licensee access to Commandes</h3>
+          <h3 className="text-lg font-semibold text-slate-900">Accès des licenciés aux Commandes</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
         </div>
 
@@ -67,11 +67,11 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
             <>
               <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 p-4">
                 <div>
-                  <p className="font-medium text-slate-900">Open to all licensees</p>
+                  <p className="font-medium text-slate-900">Ouvert à tous les licenciés</p>
                   <p className="text-sm text-slate-500">
                     {all
-                      ? 'Every licensee sees the sale and rental pages and can send requests.'
-                      : 'Only the licensees ticked below can order. The others no longer see the sale and rental pages; those with past requests keep "Mes demandes".'}
+                      ? 'Chaque licencié voit les pages de vente et de location et peut envoyer des demandes.'
+                      : 'Seuls les licenciés cochés ci-dessous peuvent commander. Les autres ne voient plus les pages de vente et de location ; ceux qui ont des demandes passées gardent « Mes demandes ».'}
                   </p>
                 </div>
                 <button
@@ -87,11 +87,11 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
               <div className={all ? 'opacity-50 pointer-events-none' : ''} aria-disabled={all}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <p className="text-sm font-medium text-slate-700">
-                    Licensees allowed to order <span className="text-slate-400 font-normal">({selected.size} selected)</span>
+                    Licenciés autorisés à commander <span className="text-slate-400 font-normal">({selected.size} {selected.size > 1 ? 'sélectionnés' : 'sélectionné'})</span>
                   </p>
                   <label className="inline-flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected(e.target.checked)} />
-                    Selected only
+                    Sélection uniquement
                   </label>
                 </div>
                 <div className="relative mb-2">
@@ -99,12 +99,12 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search by name or email"
+                    placeholder="Rechercher par nom ou e-mail"
                     className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm"
                   />
                 </div>
                 <ul className="max-h-[45vh] overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
-                  {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-500">No licensee.</li>}
+                  {shown.length === 0 && <li className="p-4 text-center text-sm text-slate-500">Aucun licencié.</li>}
                   {shown.map((c) => (
                     <li key={c.id}>
                       <label className="flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer">
@@ -118,7 +118,7 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
                   ))}
                 </ul>
                 {all && selected.size > 0 && (
-                  <p className="mt-2 text-xs text-slate-500">This list is kept and applies again if you switch "Open to all" off.</p>
+                  <p className="mt-2 text-xs text-slate-500">Cette liste est conservée et s&apos;applique de nouveau si vous désactivez « Ouvert à tous ».</p>
                 )}
               </div>
             </>
@@ -127,14 +127,14 @@ export function OrdersAccessModal({ onClose, onSaved }: { onClose: () => void; o
         </div>
 
         <div className="flex justify-end gap-2 p-5 border-t border-slate-200">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">Cancel</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">Annuler</button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || clients === null}
             className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-50"
           >
-            <Save className="w-4 h-4" />Save
+            <Save className="w-4 h-4" />Enregistrer
           </button>
         </div>
       </div>

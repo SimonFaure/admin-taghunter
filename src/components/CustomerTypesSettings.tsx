@@ -39,7 +39,7 @@ export function CustomerTypesSettings() {
       invalidateCustomerTypes();
     } catch (err) {
       setError(err instanceof CustomerTypesApiError && err.code === 'IN_USE'
-        ? 'This type is used by customers: deactivate it instead.'
+        ? 'Ce type est utilisé par des clients : désactivez-le plutôt.'
         : err instanceof Error ? err.message : String(err));
     }
     await load();
@@ -49,7 +49,7 @@ export function CustomerTypesSettings() {
     const v = value.trim();
     if ((t[key] ?? '') === v) return;
     if (key === 'label_fr' && !v) {
-      setError('The French label is required.');
+      setError('Le libellé FR est obligatoire.');
       return;
     }
     void run(() => customerTypesApi.update(t.code, { [key]: v || null }));
@@ -84,10 +84,10 @@ export function CustomerTypesSettings() {
           <Building2 className="w-6 h-6 text-emerald-600" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Customer types</h3>
+          <h3 className="text-lg font-bold text-slate-900">Types de clients</h3>
           <p className="text-sm text-slate-600">
-            The types licensees choose from for their own customers. EN / ES labels fall back to FR.
-            A type used by customers can only be deactivated (hidden from the list, kept on those customers).
+            Les types que les licenciés choisissent pour leurs propres clients. Les libellés EN / ES reprennent le FR par défaut.
+            Un type utilisé par des clients peut seulement être désactivé (masqué de la liste, conservé sur ces clients).
           </p>
         </div>
       </div>
@@ -100,10 +100,10 @@ export function CustomerTypesSettings() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold text-slate-500 uppercase">
-              <th className="py-2 w-16">Order</th>
+              <th className="py-2 w-16">Ordre</th>
               {LANGS.map((l) => <th key={l.key} className="py-2 px-1">{l.lang}{l.key === 'label_fr' ? ' *' : ''}</th>)}
-              <th className="py-2 px-1 text-right">Customers</th>
-              <th className="py-2 px-1 text-center">Active</th>
+              <th className="py-2 px-1 text-right">Clients</th>
+              <th className="py-2 px-1 text-center">Actif</th>
               <th className="py-2 w-10" />
             </tr>
           </thead>
@@ -112,10 +112,10 @@ export function CustomerTypesSettings() {
               <tr key={t.code} className={t.active ? '' : 'opacity-60'}>
                 <td className="py-2">
                   <div className="flex gap-1">
-                    <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" title="Move up">
+                    <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" title="Monter">
                       <ArrowUp className="w-4 h-4" />
                     </button>
-                    <button onClick={() => move(i, 1)} disabled={i === types.length - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" title="Move down">
+                    <button onClick={() => move(i, 1)} disabled={i === types.length - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" title="Descendre">
                       <ArrowDown className="w-4 h-4" />
                     </button>
                   </div>
@@ -138,9 +138,9 @@ export function CustomerTypesSettings() {
                 </td>
                 <td className="py-2 text-right">
                   <button
-                    onClick={() => { if (window.confirm(`Delete the type "${t.label_fr}"?`)) void run(() => customerTypesApi.remove(t.code)); }}
+                    onClick={() => { if (window.confirm(`Supprimer le type « ${t.label_fr} » ?`)) void run(() => customerTypesApi.remove(t.code)); }}
                     disabled={(t.in_use ?? 0) > 0}
-                    title={(t.in_use ?? 0) > 0 ? 'Used by customers - deactivate it instead' : 'Delete'}
+                    title={(t.in_use ?? 0) > 0 ? 'Utilisé par des clients - désactivez-le plutôt' : 'Supprimer'}
                     className="p-1.5 rounded text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -149,12 +149,12 @@ export function CustomerTypesSettings() {
               </tr>
             ))}
             <tr>
-              <td className="py-3 text-xs font-semibold text-slate-500 uppercase">New</td>
+              <td className="py-3 text-xs font-semibold text-slate-500 uppercase">Nouveau</td>
               {LANGS.map((l) => (
                 <td key={l.key} className="py-3 px-1">
                   <input
                     value={draft[l.key]}
-                    placeholder={l.key === 'label_fr' ? 'Libellé FR' : l.key === 'label_en' ? 'EN label' : 'Etiqueta ES'}
+                    placeholder={l.key === 'label_fr' ? 'Libellé FR' : l.key === 'label_en' ? 'Libellé EN' : 'Etiqueta ES'}
                     onChange={(e) => setDraft({ ...draft, [l.key]: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') void add(); }}
                     className={input}
@@ -164,7 +164,7 @@ export function CustomerTypesSettings() {
               <td colSpan={3} className="py-3 px-1 text-right">
                 <button onClick={() => void add()} disabled={adding || !draft.label_fr.trim()}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 disabled:opacity-50">
-                  <Plus className="w-4 h-4" />Add
+                  <Plus className="w-4 h-4" />Ajouter
                 </button>
               </td>
             </tr>

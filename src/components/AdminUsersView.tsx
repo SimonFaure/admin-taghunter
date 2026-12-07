@@ -81,11 +81,11 @@ export function AdminUsersView() {
 
   const handleDelete = async (id: string) => {
     if (user && id === String(user.user_id)) {
-      setError('Cannot delete your own account');
+      setError('Vous ne pouvez pas supprimer votre propre compte');
       return;
     }
 
-    if (!confirm('Are you sure you want to delete this admin user?')) return;
+    if (!confirm('Voulez-vous vraiment supprimer cet administrateur ?')) return;
 
     setError('');
     const { error } = await adminUsersApi.deleteAdminUser(id);
@@ -131,7 +131,7 @@ export function AdminUsersView() {
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
           <input
             type="text"
-            placeholder="Search admin users..."
+            placeholder="Rechercher un administrateur…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
@@ -142,7 +142,7 @@ export function AdminUsersView() {
           className="flex items-center space-x-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all"
         >
           <Plus className="w-5 h-5" />
-          <span>Add Admin User</span>
+          <span>Ajouter un administrateur</span>
         </button>
       </div>
 
@@ -163,13 +163,13 @@ export function AdminUsersView() {
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    Admin
+                    Administrateur
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    Email
+                    E-mail
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                    Created
+                    Créé le
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">
                     Actions
@@ -180,7 +180,7 @@ export function AdminUsersView() {
                 {filteredAdmins.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                      No admin users found
+                      Aucun administrateur trouvé
                     </td>
                   </tr>
                 ) : (
@@ -192,7 +192,7 @@ export function AdminUsersView() {
                             <Shield className="w-5 h-5 text-slate-600" />
                           </div>
                           <div>
-                            <p className="font-medium text-slate-900">{admin.name || 'N/A'}</p>
+                            <p className="font-medium text-slate-900">{admin.name || 'N/D'}</p>
                           </div>
                         </div>
                       </td>
@@ -201,7 +201,7 @@ export function AdminUsersView() {
                       </td>
                       <td className="px-6 py-4">
                         <p className="text-sm text-slate-600">
-                          {new Date(admin.created_at).toLocaleDateString()}
+                          {new Date(admin.created_at).toLocaleDateString('fr-FR')}
                         </p>
                       </td>
                       <td className="px-6 py-4">
@@ -209,14 +209,14 @@ export function AdminUsersView() {
                           <button
                             onClick={() => handleEdit(admin)}
                             className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
-                            title="Edit"
+                            title="Modifier"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(admin.id)}
                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title="Delete"
+                            title="Supprimer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -236,7 +236,7 @@ export function AdminUsersView() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h3 className="text-xl font-bold text-slate-900">
-                {editingAdmin ? 'Edit Admin User' : 'Add Admin User'}
+                {editingAdmin ? "Modifier l'administrateur" : 'Ajouter un administrateur'}
               </h3>
               <button
                 onClick={handleCloseModal}
@@ -255,7 +255,7 @@ export function AdminUsersView() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Email *
+                  E-mail *
                 </label>
                 <input
                   type="email"
@@ -269,21 +269,21 @@ export function AdminUsersView() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Name
+                  Nom
                 </label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                  placeholder="John Doe"
+                  placeholder="Jean Dupont"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Password {!editingAdmin && '*'}
-                  {editingAdmin && <span className="text-slate-500 font-normal ml-1">(leave blank to keep current)</span>}
+                  Mot de passe {!editingAdmin && '*'}
+                  {editingAdmin && <span className="text-slate-500 font-normal ml-1">(laisser vide pour conserver l'actuel)</span>}
                 </label>
                 <div className="relative">
                   <input
@@ -292,7 +292,7 @@ export function AdminUsersView() {
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg focus:ring-2 focus:ring-slate-900 focus:border-transparent"
-                    placeholder="Min. 8 characters"
+                    placeholder="8 caractères minimum"
                     minLength={8}
                   />
                   <button
@@ -311,14 +311,14 @@ export function AdminUsersView() {
                   onClick={handleCloseModal}
                   className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? 'Saving...' : (editingAdmin ? 'Update' : 'Create')}
+                  {submitting ? 'Enregistrement…' : (editingAdmin ? 'Mettre à jour' : 'Créer')}
                 </button>
               </div>
             </form>

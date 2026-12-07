@@ -64,5 +64,5 @@ export function resolveDocumentType(gameType: string, fileName: string, docType?
 }
 
 export function documentTypeLabel(gameType: string, id: string): string {
-  return requiredDocuments(gameType).find((d) => d.id === id)?.label ?? 'Other';
+  return requiredDocuments(gameType).find((d) => d.id === id)?.label ?? 'Autre';
 }

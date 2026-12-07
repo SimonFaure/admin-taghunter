@@ -35,7 +35,7 @@ export function CardsListView() {
       const rows = await adminCardsApi.listAllDb();
       setClients(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch cards list');
+      setError(err instanceof Error ? err.message : 'Impossible de charger la liste des puces');
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,7 @@ export function CardsListView() {
             className="flex items-center gap-2 text-slate-600 hover:text-slate-900 transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
-            <span className="font-medium">Back to all licensees</span>
+            <span className="font-medium">Retour à tous les licenciés</span>
           </button>
           <div className="h-6 w-px bg-slate-300"></div>
           <div>
@@ -91,16 +91,16 @@ export function CardsListView() {
         </div>
         <CardsRegistryEditor
           api={api}
-          title={`Cards · ${selectedClient.name}`}
-          description="Register, edit, delete, or bulk-import cards for this licensee."
+          title={`Puces · ${selectedClient.name}`}
+          description="Enregistrez, modifiez, supprimez ou importez en masse les puces de ce licencié."
         />
       </div>
     );
   }
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
+    if (!dateString) return 'N/D';
+    return new Date(dateString).toLocaleDateString('fr-FR', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -112,16 +112,16 @@ export function CardsListView() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <p className="text-slate-600">
-            All licensees and their registered cards
+            Tous les licenciés et leurs puces enregistrées
           </p>
           <div className="flex items-center gap-2">
-            <HelpButton chapter="cards" label="Help" className="mr-1 text-slate-500 hover:text-slate-800" />
+            <HelpButton chapter="cards" label="Aide" className="mr-1 text-slate-500 hover:text-slate-800" />
             <button
               onClick={() => setShowPoolModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors"
             >
               <Upload className="w-4 h-4" />
-              Manage On Demand Pool
+              Gérer la réserve de puces à la demande
             </button>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function CardsListView() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search by licensee name or email..."
+            placeholder="Rechercher par nom ou e-mail du licencié…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-10 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent"
@@ -158,10 +158,10 @@ export function CardsListView() {
         <div className="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center">
           <CreditCard className="w-16 h-16 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-slate-900 mb-2">
-            {searchQuery ? 'No results' : 'No licensees yet'}
+            {searchQuery ? 'Aucun résultat' : 'Aucun licencié pour le moment'}
           </h3>
           <p className="text-slate-600">
-            {searchQuery ? 'Try adjusting your search.' : 'Licensees will appear here once they have an account.'}
+            {searchQuery ? 'Modifiez votre recherche.' : "Les licenciés apparaîtront ici dès qu'ils auront un compte."}
           </p>
         </div>
       ) : (
@@ -171,16 +171,16 @@ export function CardsListView() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                    Licensee
+                    Licencié
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Version
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                    Cards
+                    Puces
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
-                    Last updated
+                    Mis à jour le
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Actions
@@ -228,17 +228,17 @@ export function CardsListView() {
                           onClick={() => setSelectedClient(client)}
                           className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
                         >
-                          <span>Manage</span>
+                          <span>Gérer</span>
                           <ChevronRight className="w-4 h-4" />
                         </button>
                         <span className="text-slate-200">|</span>
                         <button
                           onClick={() => setAssignClient(client)}
                           className="inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-                          title="On Demand Cards"
+                          title="Puces à la demande"
                         >
                           <Layers className="w-4 h-4" />
-                          <span>On Demand</span>
+                          <span>À la demande</span>
                         </button>
                       </div>
                     </td>

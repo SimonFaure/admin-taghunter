@@ -19,10 +19,10 @@ function timeAgo(dateString: string): string {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  return `${diffDays}d ago`;
+  if (diffMins < 1) return "à l'instant";
+  if (diffMins < 60) return `il y a ${diffMins} min`;
+  if (diffHours < 24) return `il y a ${diffHours} h`;
+  return `il y a ${diffDays} j`;
 }
 
 function NotificationIcon({ type }: { type: AdminNotification['type'] }) {
@@ -128,10 +128,10 @@ export function AdminNotificationsList({ onNavigate }: AdminNotificationsListPro
                   <button
                     onClick={handleMarkAllRead}
                     className="flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-md transition-all"
-                    title="Mark all as read"
+                    title="Tout marquer comme lu"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
-                    <span>All read</span>
+                    <span>Tout lu</span>
                   </button>
                 )}
                 <button
@@ -151,9 +151,9 @@ export function AdminNotificationsList({ onNavigate }: AdminNotificationsListPro
               ) : notifications.length === 0 ? (
                 <div className="p-8 text-center">
                   <Bell className="w-10 h-10 mx-auto mb-3 text-slate-200" />
-                  <p className="text-sm font-medium text-slate-500">No notifications yet</p>
+                  <p className="text-sm font-medium text-slate-500">Aucune notification pour le moment</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    You'll be notified when patterns or scenarios are created.
+                    Vous serez notifié à la création de modèles ou de scénarios.
                   </p>
                 </div>
               ) : (

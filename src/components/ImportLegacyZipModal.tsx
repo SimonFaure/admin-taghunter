@@ -59,7 +59,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
         setClients((body?.data as Client[]) || []);
         setClientsLoaded(true);
       } catch {
-        if (!cancelled) setError('Failed to load licensees');
+        if (!cancelled) setError('Impossible de charger les licenciés');
       } finally {
         if (!cancelled) setClientsLoading(false);
       }
@@ -73,11 +73,11 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
     setError(null);
     const ext = f.name.split('.').pop()?.toLowerCase();
     if (ext !== 'zip') {
-      setError('Only .zip files are accepted');
+      setError('Seuls les fichiers .zip sont acceptés');
       return;
     }
     if (f.size > MAX_BYTES) {
-      setError('ZIP exceeds 200 MB. Increase upload_max_filesize / post_max_size, or split the export.');
+      setError("Le ZIP dépasse 200 Mo. Augmentez upload_max_filesize / post_max_size, ou découpez l'export.");
       return;
     }
     setFile(f);
@@ -119,7 +119,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
         setResult(res.data);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Import failed');
+      setError(e instanceof Error ? e.message : "Échec de l'import");
     } finally {
       setSubmitting(false);
     }
@@ -141,8 +141,8 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
               <FileArchive className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Import legacy Taghunter ZIP</h2>
-              <p className="text-xs text-slate-500">Admin-only. Imports every <code>type=game</code> row in the ZIP.</p>
+              <h2 className="text-lg font-semibold text-slate-900">Importer un ZIP Taghunter (ancien format)</h2>
+              <p className="text-xs text-slate-500">Réservé aux administrateurs. Importe chaque ligne <code>type=game</code> du ZIP.</p>
             </div>
           </div>
           <button
@@ -158,10 +158,10 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
           {submitting && (
             <div className="flex flex-col items-center justify-center py-16">
               <Loader2 className="w-12 h-12 text-slate-700 animate-spin mb-4" />
-              <p className="font-semibold text-slate-900">Importing…</p>
+              <p className="font-semibold text-slate-900">Import en cours…</p>
               <p className="text-sm text-slate-500 mt-1 text-center">
-                This may take a few minutes for large ZIPs.<br />
-                Do not close this tab.
+                Cela peut prendre quelques minutes pour les gros ZIP.<br />
+                Ne fermez pas cet onglet.
               </p>
             </div>
           )}
@@ -200,19 +200,19 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                       <p className="font-semibold text-slate-900 break-all">{file.name}</p>
                     </div>
                     <p className="text-sm text-slate-500">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB · Click to change
+                      {(file.size / 1024 / 1024).toFixed(2)} Mo · Cliquez pour changer
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <p className="font-semibold text-slate-700 mb-1">Drop ZIP here</p>
-                    <p className="text-sm text-slate-400">or click to browse · max 200 MB</p>
+                    <p className="font-semibold text-slate-700 mb-1">Déposez le ZIP ici</p>
+                    <p className="text-sm text-slate-400">ou cliquez pour parcourir · 200 Mo max</p>
                   </div>
                 )}
               </div>
 
               <div className="mt-5">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Ownership</p>
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Propriétaire</p>
                 <div className="space-y-2">
                   <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
                     <input
@@ -224,8 +224,8 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                       className="mt-0.5"
                     />
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Import as product library</p>
-                      <p className="text-xs text-slate-500">All games become Taghunter product templates with no licensee owner.</p>
+                      <p className="text-sm font-medium text-slate-900">Importer dans la bibliothèque produit</p>
+                      <p className="text-xs text-slate-500">Tous les jeux deviennent des scénarios produit Taghunter, sans licencié propriétaire.</p>
                     </div>
                   </label>
                   <label className="flex items-start gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
@@ -238,8 +238,8 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                       className="mt-0.5"
                     />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-900">Assign to licensee</p>
-                      <p className="text-xs text-slate-500 mb-2">All games are stored as that licensee's custom scenarios.</p>
+                      <p className="text-sm font-medium text-slate-900">Attribuer à un licencié</p>
+                      <p className="text-xs text-slate-500 mb-2">Tous les jeux sont enregistrés comme scénarios personnalisés de ce licencié.</p>
                       {ownership === 'client' && (
                         <select
                           value={clientId ?? ''}
@@ -247,7 +247,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                           disabled={clientsLoading}
                           className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
                         >
-                          <option value="">{clientsLoading ? 'Loading licensees…' : 'Select a licensee…'}</option>
+                          <option value="">{clientsLoading ? 'Chargement des licenciés…' : 'Choisir un licencié…'}</option>
                           {clients.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.name || c.email} ({c.email})
@@ -262,10 +262,10 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
 
               <div className="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                 <p>
-                  <strong>Format:</strong> <code>main_export_file.csv</code> + <code>games/{'{slug}'}/csv/*.csv</code> + <code>games/{'{slug}'}/media/*</code>.
+                  <strong>Format :</strong> <code>main_export_file.csv</code> + <code>games/{'{slug}'}/csv/*.csv</code> + <code>games/{'{slug}'}/media/*</code>.
                 </p>
-                <p><strong>Game types:</strong> Mystery and Quest (survival rows are skipped).</p>
-                <p><strong>Conflicts:</strong> scenarios whose <code>uniqid</code> already exists are skipped - delete them first to re-import.</p>
+                <p><strong>Types de jeu :</strong> Mystery et Quest (les lignes survival sont ignorées).</p>
+                <p><strong>Conflits :</strong> les scénarios dont l'<code>uniqid</code> existe déjà sont ignorés - supprimez-les d'abord pour les réimporter.</p>
               </div>
             </>
           )}
@@ -275,27 +275,27 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
               <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-4">
                 <CheckCircle className="w-5 h-5 text-slate-700" />
                 <div className="flex-1">
-                  <p className="font-semibold text-slate-900">Import finished</p>
+                  <p className="font-semibold text-slate-900">Import terminé</p>
                   <p className="text-xs text-slate-500">
-                    {result.summary.created} created · {result.summary.skipped} skipped · {result.summary.failed} failed · {result.summary.total} total
+                    {result.summary.created} créé(s) · {result.summary.skipped} ignoré(s) · {result.summary.failed} en échec · {result.summary.total} au total
                   </p>
                 </div>
               </div>
 
               {result.created.length > 0 && (
-                <ResultSection title="Created" tone="success">
+                <ResultSection title="Créés" tone="success">
                   {result.created.map((row) => (
                     <li key={row.id} className="flex items-baseline justify-between gap-3">
                       <span className="font-medium text-slate-800 truncate">{row.title || row.slug}</span>
                       <span className="text-xs text-slate-500 whitespace-nowrap">
-                        {row.game_type} · {row.media_count} media
+                        {row.game_type} · {row.media_count} {row.media_count > 1 ? 'médias' : 'média'}
                       </span>
                     </li>
                   ))}
                 </ResultSection>
               )}
               {result.skipped.length > 0 && (
-                <ResultSection title="Skipped" tone="warn">
+                <ResultSection title="Ignorés" tone="warn">
                   {result.skipped.map((row, i) => (
                     <li key={`${row.slug}-${i}`} className="flex items-baseline justify-between gap-3">
                       <span className="text-slate-800 truncate">{row.slug}</span>
@@ -305,7 +305,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                 </ResultSection>
               )}
               {result.failed.length > 0 && (
-                <ResultSection title="Failed" tone="error">
+                <ResultSection title="En échec" tone="error">
                   {result.failed.map((row, i) => (
                     <li key={`${row.slug}-${i}`}>
                       <p className="font-medium text-slate-800">{row.slug}</p>
@@ -326,7 +326,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                   onClick={onClose}
                   className="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-700 hover:bg-white"
                 >
-                  Cancel
+                  Annuler
                 </button>
                 <button
                   onClick={handleImport}
@@ -334,7 +334,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                   className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Upload className="w-4 h-4" />
-                  Import
+                  Importer
                 </button>
               </>
             ) : (
@@ -342,7 +342,7 @@ export function ImportLegacyZipModal({ open, onClose, onSuccess }: ImportLegacyZ
                 onClick={handleDone}
                 className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700"
               >
-                Done
+                Terminé
               </button>
             )}
           </div>

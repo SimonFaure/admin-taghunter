@@ -38,6 +38,14 @@ const FILE_APPS: { id: FileApp; label: string }[] = [
   { id: 'spot', label: 'Spot' },
 ];
 
+/** Display labels for scenario status / scenario_type values (keys unchanged). */
+const STATUS_LABELS: Record<string, string> = { draft: 'Brouillon', published: 'Publié', archived: 'Archivé' };
+const SCENARIO_TYPE_LABELS: Record<string, string> = {
+  product: 'Produit',
+  custom: 'Personnalisé',
+  Uncategorized: 'Sans catégorie',
+};
+
 interface Scenario {
   id: number;
   title: string;
@@ -159,7 +167,8 @@ export function ScenariosView({
     () => Object.fromEntries(listRegisteredAdapters().map((a) => [a.kind, a.label])),
     [],
   );
-  const labelForGameType = (code?: string) => (code && gameTypeLabels[code]) || code || '';
+  const labelForGameType = (code?: string) =>
+    (code && (gameTypeLabels[code] || SCENARIO_TYPE_LABELS[code])) || code || '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedScenario, setSelectedScenario] = useState<Scenario | null>(null);
@@ -384,11 +393,11 @@ export function ScenariosView({
     if (gameVisualUrl) {
       console.log('Setting display image to game_visual');
       setDisplayImage(gameVisualUrl);
-      setImageLabel('Game Visual');
+      setImageLabel('Visuel du jeu');
     } else if (backgroundUrl) {
       console.log('Setting display image to backgroundImage');
       setDisplayImage(backgroundUrl);
-      setImageLabel('Background Image');
+      setImageLabel('Image de fond');
     } else {
       console.log('No images found in game_data');
     }
@@ -405,14 +414,14 @@ export function ScenariosView({
 
         if (selectedScenario.medias) {
           const medias = JSON.parse(selectedScenario.medias);
-          if (imageLabel === 'Game Visual' && medias.images?.background_image) {
+          if (imageLabel === 'Visuel du jeu' && medias.images?.background_image) {
             backgroundUrl = medias.images.background_image;
           }
         }
 
         if (!backgroundUrl && selectedScenario.game_data) {
           const gameData = JSON.parse(selectedScenario.game_data);
-          if (imageLabel === 'Game Visual') {
+          if (imageLabel === 'Visuel du jeu') {
             backgroundUrl = gameData.media?.images?.background_image ||
                            gameData.data?.game_meta?.background_image ||
                            gameData.game_meta?.background_image ||
@@ -427,7 +436,7 @@ export function ScenariosView({
             ? backgroundUrl
             : `${MEDIA_BASE_URL}/media/${selectedScenario.uniqid}/${backgroundUrl}`;
           setDisplayImage(fullUrl);
-          setImageLabel('Background Image');
+          setImageLabel('Image de fond');
           setImageError(false);
           return;
         }
@@ -447,7 +456,7 @@ export function ScenariosView({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch scenarios');
+        throw new Error('Impossible de charger les scénarios');
       }
 
       const data = await response.json();
@@ -459,7 +468,7 @@ export function ScenariosView({
         if (target) setSelectedScenario(target);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load scenarios');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les scénarios');
     } finally {
       setLoading(false);
     }
@@ -497,13 +506,13 @@ export function ScenariosView({
       });
       const data = await response.json();
       if (!response.ok || data.error) {
-        throw new Error(data.error || 'Failed to update status');
+        throw new Error(data.error || 'Impossible de modifier le statut');
       }
       const updated = { ...selectedScenario, status: newStatus };
       setSelectedScenario(updated);
       setScenarios(prev => prev.map(s => s.id === selectedScenario.id ? updated : s));
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : 'Failed to update status');
+      setStatusError(err instanceof Error ? err.message : 'Impossible de modifier le statut');
     } finally {
       setStatusUpdating(false);
     }
@@ -572,8 +581,8 @@ export function ScenariosView({
       body: formData,
     });
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(errorData.error || 'Failed to upload file');
+      const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+      throw new Error(errorData.error || 'Échec du téléversement du fichier');
     }
   };
 
@@ -594,7 +603,7 @@ export function ScenariosView({
         try {
           await postScenarioFile(p.file, variantParent.name, p.lang, variantParent.id);
         } catch (err) {
-          failed.push({ ...p, error: err instanceof Error ? err.message : 'Failed to upload file' });
+          failed.push({ ...p, error: err instanceof Error ? err.message : 'Échec du téléversement du fichier' });
         }
       }
       await fetchScenarioFiles(selectedScenario.id);
@@ -645,7 +654,7 @@ export function ScenariosView({
     }
 
     if (!uploadFile || !uploadFileName || !selectedScenario) {
-      alert('Please fill in all fields');
+      alert('Veuillez remplir tous les champs');
       return;
     }
 
@@ -668,7 +677,7 @@ export function ScenariosView({
         fileInput.value = '';
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to upload file');
+      alert(err instanceof Error ? err.message : 'Échec du téléversement du fichier');
     } finally {
       setUploadLoading(false);
     }
@@ -691,12 +700,12 @@ export function ScenariosView({
         },
       );
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to set language');
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible de définir la langue');
       }
     } catch (err) {
       setScenarioFiles(previous);
-      alert(err instanceof Error ? err.message : 'Failed to set language');
+      alert(err instanceof Error ? err.message : 'Impossible de définir la langue');
     }
   };
 
@@ -718,12 +727,12 @@ export function ScenariosView({
         },
       );
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to update the file');
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible de modifier le fichier');
       }
     } catch (err) {
       setScenarioFiles(previous);
-      alert(err instanceof Error ? err.message : 'Failed to update the file');
+      alert(err instanceof Error ? err.message : 'Impossible de modifier le fichier');
     }
   };
 
@@ -747,12 +756,12 @@ export function ScenariosView({
         },
       );
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to update the file');
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible de modifier le fichier');
       }
     } catch (err) {
       setScenarioFiles(previous);
-      alert(err instanceof Error ? err.message : 'Failed to update the file');
+      alert(err instanceof Error ? err.message : 'Impossible de modifier le fichier');
     }
   };
 
@@ -776,12 +785,12 @@ export function ScenariosView({
         },
       );
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to update the file');
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible de modifier le fichier');
       }
     } catch (err) {
       setScenarioFiles(previous);
-      alert(err instanceof Error ? err.message : 'Failed to update the file');
+      alert(err instanceof Error ? err.message : 'Impossible de modifier le fichier');
     }
   };
 
@@ -809,8 +818,8 @@ export function ScenariosView({
         { credentials: 'include' }
       );
       if (!response.ok) {
-        const err = await response.json().catch(() => ({ error: 'Failed to download zip' }));
-        throw new Error(err.error || 'Failed to download zip');
+        const err = await response.json().catch(() => ({ error: 'Échec du téléchargement du ZIP' }));
+        throw new Error(err.error || 'Échec du téléchargement du ZIP');
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -822,14 +831,14 @@ export function ScenariosView({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to download zip');
+      alert(err instanceof Error ? err.message : 'Échec du téléchargement du ZIP');
     } finally {
       setZipDownloading(false);
     }
   };
 
   const handleDeleteFile = async (fileId: number) => {
-    if (!confirm('Are you sure you want to delete this file?')) {
+    if (!confirm('Voulez-vous vraiment supprimer ce fichier ?')) {
       return;
     }
 
@@ -844,19 +853,19 @@ export function ScenariosView({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete file');
+        throw new Error('Impossible de supprimer le fichier');
       }
 
       setScenarioFiles(scenarioFiles.filter(f => f.id !== fileId));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete file');
+      alert(err instanceof Error ? err.message : 'Impossible de supprimer le fichier');
     }
   };
 
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return '0 octet';
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = ['octets', 'Ko', 'Mo', 'Go'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
   };
@@ -887,7 +896,7 @@ export function ScenariosView({
     if (ext) return ext.toUpperCase();
     const mime = file.mime_type || '';
     const sub = mime.split('/')[1];
-    return sub ? sub.toUpperCase() : 'FILE';
+    return sub ? sub.toUpperCase() : 'FICHIER';
   };
 
   const fileThumbnailUrl = (file: { file_path?: string }): string | null => {
@@ -911,7 +920,7 @@ export function ScenariosView({
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this scenario?')) {
+    if (!confirm('Voulez-vous vraiment supprimer ce scénario ?')) {
       return;
     }
 
@@ -926,7 +935,7 @@ export function ScenariosView({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete scenario');
+        throw new Error('Impossible de supprimer le scénario');
       }
 
       setScenarios(scenarios.filter(s => s.id !== id));
@@ -941,7 +950,7 @@ export function ScenariosView({
       setUploadFileName('');
       setUploadFile(null);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete scenario');
+      alert(err instanceof Error ? err.message : 'Impossible de supprimer le scénario');
     }
   };
 
@@ -1002,7 +1011,7 @@ export function ScenariosView({
             }}
             className="text-slate-600 hover:text-slate-900 font-medium"
           >
-            ← Back to scenarios
+            ← Retour aux scénarios
           </button>
           {selectedScenario.uniqid && (
             <div className="flex items-center gap-2">
@@ -1011,7 +1020,7 @@ export function ScenariosView({
                 className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-all inline-flex items-center gap-1.5 text-sm"
               >
                 <Pencil className="w-4 h-4" />
-                <span>Edit in Studio</span>
+                <span>Modifier dans le Studio</span>
               </button>
               {onOpenTranslations && (
                 <button
@@ -1019,7 +1028,7 @@ export function ScenariosView({
                   className="px-3 py-1.5 bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all inline-flex items-center gap-1.5 text-sm"
                 >
                   <Languages className="w-4 h-4" />
-                  <span>Translations</span>
+                  <span>Traductions</span>
                 </button>
               )}
               <button
@@ -1027,7 +1036,7 @@ export function ScenariosView({
                 className="px-3 py-1.5 bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-all inline-flex items-center gap-1.5 text-sm"
               >
                 <Copy className="w-4 h-4" />
-                <span>Duplicate</span>
+                <span>Dupliquer</span>
               </button>
             </div>
           )}
@@ -1054,7 +1063,7 @@ export function ScenariosView({
               {selectedScenario.scenario_type && (
                 <div className="flex items-center space-x-2">
                   <span className="px-2 py-1 bg-slate-100 rounded text-xs font-semibold text-slate-700 capitalize">
-                    {selectedScenario.scenario_type}
+                    {SCENARIO_TYPE_LABELS[selectedScenario.scenario_type] ?? selectedScenario.scenario_type}
                   </span>
                 </div>
               )}
@@ -1072,14 +1081,14 @@ export function ScenariosView({
                         : 'bg-amber-100 text-amber-700 border-amber-200 focus:ring-amber-400'
                     }`}
                   >
-                    <option value="draft">draft</option>
-                    <option value="published">published</option>
-                    <option value="archived">archived</option>
+                    <option value="draft">brouillon</option>
+                    <option value="published">publié</option>
+                    <option value="archived">archivé</option>
                   </select>
                   <ChevronDown className="w-3 h-3 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
                 </div>
                 {statusUpdating && (
-                  <span className="text-xs text-slate-400 animate-pulse">Saving...</span>
+                  <span className="text-xs text-slate-400 animate-pulse">Enregistrement…</span>
                 )}
                 {statusError && (
                   <span className="text-xs text-red-500">{statusError}</span>
@@ -1088,7 +1097,7 @@ export function ScenariosView({
               {selectedScenario.creator_name && (
                 <div className="flex items-center space-x-2">
                   <User className="w-4 h-4" />
-                  <span>Published by {selectedScenario.creator_name}</span>
+                  <span>Publié par {selectedScenario.creator_name}</span>
                 </div>
               )}
               {(detailBands.length > 0 || difficulty !== null || detailUnivers.length > 0) && (
@@ -1113,7 +1122,7 @@ export function ScenariosView({
               )}
               <div className="flex items-center space-x-2">
                 <Calendar className="w-4 h-4" />
-                <span>{new Date(selectedScenario.created_at).toLocaleDateString()}</span>
+                <span>{new Date(selectedScenario.created_at).toLocaleDateString('fr-FR')}</span>
               </div>
             </div>
 
@@ -1121,7 +1130,7 @@ export function ScenariosView({
               <div className="mt-4 flex items-start space-x-2">
                 <Globe className="w-4 h-4 text-slate-600 mt-0.5" />
                 <div>
-                  <span className="text-sm font-semibold text-slate-700 block mb-2">Available Languages</span>
+                  <span className="text-sm font-semibold text-slate-700 block mb-2">Langues disponibles</span>
                   <div className="flex flex-wrap gap-2">
                     {detectedLanguages.map((lang) => (
                       <span
@@ -1164,7 +1173,7 @@ export function ScenariosView({
 
             {selectedScenario.client_name && (
               <div className="mb-6">
-                <h4 className="text-sm font-semibold text-slate-700 mb-2">Licensee</h4>
+                <h4 className="text-sm font-semibold text-slate-700 mb-2">Licencié</h4>
                 <p className="text-slate-600">
                   {selectedScenario.client_name} ({selectedScenario.client_email})
                 </p>
@@ -1175,17 +1184,17 @@ export function ScenariosView({
               <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
                 <h4 className="text-sm font-semibold text-slate-700 flex items-center space-x-2">
                   <File className="w-4 h-4" />
-                  <span>Scenario Files</span>
+                  <span>Fichiers du scénario</span>
                 </h4>
                 {scenarioFiles.length > 0 && (
                   <button
                     onClick={handleDownloadZip}
                     disabled={zipDownloading}
                     className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                    title="Download all files as ZIP"
+                    title="Télécharger tous les fichiers en ZIP"
                   >
                     <FileArchive className="w-4 h-4" />
-                    <span>{zipDownloading ? 'Preparing ZIP…' : 'Download all (ZIP)'}</span>
+                    <span>{zipDownloading ? 'Préparation du ZIP…' : 'Tout télécharger (ZIP)'}</span>
                   </button>
                 )}
               </div>
@@ -1239,9 +1248,9 @@ export function ScenariosView({
                                 <span
                                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-medium flex-shrink-0"
                                   title={
-                                    `${textsCount} in-document string(s)` +
+                                    `${textsCount} ${textsCount > 1 ? 'textes' : 'texte'} dans le document` +
                                     (translatedLangs.length > 1
-                                      ? `, title translated to ${translatedLangs
+                                      ? `, titre traduit en ${translatedLangs
                                           .filter((l) => l !== file.language)
                                           .join(', ')
                                           .toUpperCase()}`
@@ -1249,7 +1258,7 @@ export function ScenariosView({
                                   }
                                 >
                                   <Languages className="w-3 h-3" />
-                                  {textsCount > 0 ? `${textsCount} strings` : 'translated'}
+                                  {textsCount > 0 ? `${textsCount} ${textsCount > 1 ? 'textes' : 'texte'}` : 'traduit'}
                                 </span>
                               )}
                             </div>
@@ -1261,7 +1270,7 @@ export function ScenariosView({
                                 value={file.language ?? ''}
                                 onChange={(e) => handleSetFileLanguage(file.id, e.target.value)}
                                 onClick={(e) => e.stopPropagation()}
-                                title="Which language this file is written in"
+                                title="Langue dans laquelle ce fichier est rédigé"
                                 className="px-1 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600 text-[11px] font-semibold uppercase"
                               >
                                 <option value="">—</option>
@@ -1273,18 +1282,18 @@ export function ScenariosView({
                               </select>
                               <span>
                                 {formatFileSize(file.file_size)} •{' '}
-                                {new Date(file.created_at).toLocaleDateString()}
+                                {new Date(file.created_at).toLocaleDateString('fr-FR')}
                               </span>
                               {!isVariant && requiredDocuments(selectedScenario?.game_type ?? '').length > 0 && (
                                 <select
                                   value={file.doc_type ?? ''}
                                   onChange={(e) => handleSetFileDocType(file.id, e.target.value)}
                                   onClick={(e) => e.stopPropagation()}
-                                  title="Which required document this file is (Scenario overview checklist)"
+                                  title="Document requis auquel correspond ce fichier (checklist de la vue d'ensemble des scénarios)"
                                   className="px-1 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600 text-[11px]"
                                 >
                                   <option value="">
-                                    Auto:{' '}
+                                    Auto :{' '}
                                     {documentTypeLabel(
                                       selectedScenario?.game_type ?? '',
                                       detectDocumentType(selectedScenario?.game_type ?? '', file.name),
@@ -1295,29 +1304,29 @@ export function ScenariosView({
                                       {d.label}
                                     </option>
                                   ))}
-                                  <option value={OTHER_DOC_TYPE}>Other</option>
+                                  <option value={OTHER_DOC_TYPE}>Autre</option>
                                 </select>
                               )}
                               {!isVariant && (
                                 <label
                                   className="inline-flex items-center gap-1 cursor-pointer select-none"
-                                  title="This document is the same in every language: the Scenario overview does not count it as left to translate"
+                                  title="Ce document est identique dans toutes les langues : la vue d'ensemble des scénarios ne le compte pas comme restant à traduire"
                                 >
                                   <input
                                     type="checkbox"
                                     checked={file.no_translation === true}
                                     onChange={(e) => handleSetFileNoTranslation(file.id, e.target.checked)}
                                   />
-                                  No translation needed
+                                  Pas de traduction nécessaire
                                 </label>
                               )}
                               {/* Only Mystery scenarios are played in Playground, GO and Spot. */}
                               {!isVariant && selectedScenario?.game_type === 'mystery' && (
                                 <span
                                   className="inline-flex items-center gap-2"
-                                  title="Apps this file is for: licensees who hold the scenario through none of them don't see it"
+                                  title="Applications concernées par ce fichier : les licenciés qui n'ont le scénario via aucune d'elles ne le voient pas"
                                 >
-                                  Apps:
+                                  Applications :
                                   {FILE_APPS.map(({ id, label }) => {
                                     const current: FileApp[] = Array.isArray(file.apps)
                                       ? file.apps
@@ -1362,7 +1371,7 @@ export function ScenariosView({
                                 setUploadLanguageFromName(false);
                               }}
                               className="p-2 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-all"
-                              title="Add a language version of this file"
+                              title="Ajouter une version linguistique de ce fichier"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
@@ -1370,14 +1379,14 @@ export function ScenariosView({
                           <button
                             onClick={() => handleDownloadFile(file)}
                             className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all"
-                            title="Download file"
+                            title="Télécharger le fichier"
                           >
                             <Download className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteFile(file.id)}
                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title="Delete file"
+                            title="Supprimer le fichier"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1387,17 +1396,17 @@ export function ScenariosView({
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-slate-500 text-center py-4">No files uploaded yet</p>
+                <p className="text-sm text-slate-500 text-center py-4">Aucun fichier téléversé pour le moment</p>
               )}
 
               <form onSubmit={handleFileUpload} className="mt-6 bg-slate-50 p-4 rounded-lg">
                 {variantParent && (
                   <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900 flex items-center justify-between gap-3">
                     <span>
-                      Adding language versions of{' '}
-                      <span className="font-medium">{variantParent.name}</span>. You can add
-                      several files at once; each one inherits the original&apos;s title, so
-                      licensees see it under the translated name.
+                      Ajout de versions linguistiques de{' '}
+                      <span className="font-medium">{variantParent.name}</span>. Vous pouvez
+                      ajouter plusieurs fichiers à la fois ; chacun reprend le titre de
+                      l&apos;original, les licenciés le voient donc sous le nom traduit.
                     </span>
                     <button
                       type="button"
@@ -1408,7 +1417,7 @@ export function ScenariosView({
                       }}
                       className="text-blue-700 hover:underline shrink-0"
                     >
-                      Cancel
+                      Annuler
                     </button>
                   </div>
                 )}
@@ -1427,18 +1436,18 @@ export function ScenariosView({
                     <p className="text-sm font-medium text-slate-700 mb-1">
                       {variantParent
                         ? variantFiles.length > 0
-                          ? `${variantFiles.length} file${variantFiles.length > 1 ? 's' : ''} queued - drop more to add them`
-                          : 'Drag and drop the translated files here (several at once)'
+                          ? `${variantFiles.length} fichier${variantFiles.length > 1 ? 's' : ''} en attente - déposez-en d'autres pour les ajouter`
+                          : 'Glissez-déposez les fichiers traduits ici (plusieurs à la fois)'
                         : uploadFile
                           ? uploadFile.name
-                          : 'Drag and drop your file here'}
+                          : 'Glissez-déposez votre fichier ici'}
                     </p>
-                    <p className="text-xs text-slate-500 mb-3">or</p>
+                    <p className="text-xs text-slate-500 mb-3">ou</p>
                     <label
                       htmlFor="file-upload"
                       className="inline-block px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-all"
                     >
-                      Browse Files
+                      Parcourir
                     </label>
                     <input
                       id="file-upload"
@@ -1495,7 +1504,7 @@ export function ScenariosView({
                                   !p.lang || duplicate ? 'border-red-400' : 'border-slate-300'
                                 }`}
                               >
-                                <option value="">Choose a language…</option>
+                                <option value="">Choisir une langue…</option>
                                 {SUPPORTED_LANGS.map((l) => (
                                   <option key={l} value={l}>
                                     {LANGUAGES[l].nativeName} ({l.toUpperCase()})
@@ -1507,7 +1516,7 @@ export function ScenariosView({
                                 onClick={() => setVariantFiles((cur) => cur.filter((x) => x.key !== p.key))}
                                 disabled={uploadLoading}
                                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
-                                title="Remove from the list"
+                                title="Retirer de la liste"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -1515,19 +1524,19 @@ export function ScenariosView({
                             {(p.detected || duplicate || exists || p.error) && (
                               <div className="mt-1 text-xs space-y-0.5">
                                 {p.detected && p.lang && !duplicate && (
-                                  <p className="text-blue-700">Language detected from the file name</p>
+                                  <p className="text-blue-700">Langue détectée à partir du nom du fichier</p>
                                 )}
                                 {duplicate && (
                                   <p className="text-red-600">
-                                    Several files are set to {p.lang.toUpperCase()}: keep one per language
+                                    Plusieurs fichiers sont en {p.lang.toUpperCase()} : gardez-en un par langue
                                   </p>
                                 )}
                                 {exists && !duplicate && (
                                   <p className="text-amber-700">
-                                    This document already has a {p.lang.toUpperCase()} version: this adds a second one
+                                    Ce document a déjà une version {p.lang.toUpperCase()} : celle-ci en ajoute une deuxième
                                   </p>
                                 )}
-                                {p.error && <p className="text-red-600">Upload failed: {p.error}</p>}
+                                {p.error && <p className="text-red-600">Échec du téléversement : {p.error}</p>}
                               </div>
                             )}
                           </li>
@@ -1541,19 +1550,19 @@ export function ScenariosView({
                 <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-slate-700 mb-2">
-                      File Display Name
+                      Nom affiché du fichier
                     </label>
                     <input
                       type="text"
                       value={uploadFileName}
                       onChange={(e) => setUploadFileName(e.target.value)}
-                      placeholder="Enter a name for this file"
+                      placeholder="Saisissez un nom pour ce fichier"
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Language</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Langue</label>
                     <select
                       value={uploadLanguage}
                       onChange={(e) => {
@@ -1562,7 +1571,7 @@ export function ScenariosView({
                       }}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">Scenario default</option>
+                      <option value="">Langue du scénario</option>
                       {SUPPORTED_LANGS.map((l) => (
                         <option key={l} value={l}>
                           {LANGUAGES[l].nativeName} ({l.toUpperCase()})
@@ -1570,7 +1579,7 @@ export function ScenariosView({
                       ))}
                     </select>
                     {uploadLanguageFromName && uploadLanguage && (
-                      <p className="mt-1 text-xs text-blue-700">Detected from the file name</p>
+                      <p className="mt-1 text-xs text-blue-700">Détectée à partir du nom du fichier</p>
                     )}
                   </div>
                 </div>
@@ -1592,13 +1601,13 @@ export function ScenariosView({
                   <span>
                     {uploadLoading
                       ? uploadProgress
-                        ? `Uploading ${uploadProgress.done + 1} / ${uploadProgress.total}...`
-                        : 'Uploading...'
+                        ? `Téléversement ${uploadProgress.done + 1} / ${uploadProgress.total}…`
+                        : 'Téléversement…'
                       : variantParent
                         ? variantFiles.length > 1
-                          ? `Upload ${variantFiles.length} language versions`
-                          : 'Upload language version'
-                        : 'Upload File'}
+                          ? `Téléverser ${variantFiles.length} versions linguistiques`
+                          : 'Téléverser la version linguistique'
+                        : 'Téléverser le fichier'}
                   </span>
                 </button>
               </form>
@@ -1608,7 +1617,7 @@ export function ScenariosView({
               <div className="mb-6">
                 <h4 className="text-sm font-semibold text-slate-700 mb-2 flex items-center space-x-2">
                   <FileJson className="w-4 h-4" />
-                  <span>Game Data (JSON)</span>
+                  <span>Données du jeu (JSON)</span>
                 </h4>
                 <div className="bg-slate-900 text-slate-100 rounded-lg p-4 overflow-x-auto">
                   <pre className="text-xs font-mono whitespace-pre-wrap break-words">
@@ -1624,7 +1633,7 @@ export function ScenariosView({
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all inline-flex items-center space-x-2"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>Delete Scenario</span>
+                <span>Supprimer le scénario</span>
               </button>
             </div>
           </div>
@@ -1825,12 +1834,12 @@ export function ScenariosView({
             )}
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-4 h-4 flex-shrink-0" />
-              <span>{new Date(scenario.created_at).toLocaleDateString()}</span>
+              <span>{new Date(scenario.created_at).toLocaleDateString('fr-FR')}</span>
             </span>
             {scenario.client_name && (
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <User className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">Licensee: {scenario.client_name}</span>
+                <span className="truncate">Licencié : {scenario.client_name}</span>
               </span>
             )}
           </div>
@@ -1888,7 +1897,7 @@ export function ScenariosView({
                   ? 'bg-slate-200 text-slate-600'
                   : 'bg-amber-100 text-amber-700'
               }`}>
-                {scenario.status}
+                {STATUS_LABELS[scenario.status] ?? scenario.status}
               </span>
             )}
           </div>
@@ -1899,7 +1908,7 @@ export function ScenariosView({
               className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all inline-flex items-center justify-center space-x-2"
             >
               <Eye className="w-4 h-4" />
-              <span>View Details</span>
+              <span>Voir le détail</span>
             </button>
             {scenario.uniqid && (
               <button
@@ -1908,10 +1917,10 @@ export function ScenariosView({
                   navigate(`/studio/scenarios/${scenario.uniqid}`);
                 }}
                 className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-all inline-flex items-center justify-center space-x-2"
-                title="Edit in Studio"
+                title="Modifier dans le Studio"
               >
                 <Pencil className="w-4 h-4" />
-                <span>Edit in Studio</span>
+                <span>Modifier</span>
               </button>
             )}
             <button
@@ -1920,7 +1929,7 @@ export function ScenariosView({
                 setDupSource(scenario);
               }}
               className="px-3 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-all inline-flex items-center justify-center"
-              title="Duplicate"
+              title="Dupliquer"
             >
               <Copy className="w-4 h-4" />
             </button>
@@ -1953,7 +1962,7 @@ export function ScenariosView({
         <td className="px-4 py-3">
           {scenario.scenario_type ? (
             <span className="px-2 py-0.5 rounded text-xs font-semibold text-slate-600 bg-slate-100 capitalize">
-              {scenario.scenario_type}
+              {SCENARIO_TYPE_LABELS[scenario.scenario_type] ?? scenario.scenario_type}
             </span>
           ) : (
             <span className="text-slate-300 text-xs">-</span>
@@ -2001,7 +2010,7 @@ export function ScenariosView({
                 ? 'bg-slate-200 text-slate-600'
                 : 'bg-amber-100 text-amber-700'
             }`}>
-              {scenario.status}
+              {STATUS_LABELS[scenario.status] ?? scenario.status}
             </span>
           ) : (
             <span className="text-slate-300 text-xs">-</span>
@@ -2015,14 +2024,14 @@ export function ScenariosView({
           )}
         </td>
         <td className="px-4 py-3 text-sm text-slate-500 whitespace-nowrap">
-          {new Date(scenario.created_at).toLocaleDateString()}
+          {new Date(scenario.created_at).toLocaleDateString('fr-FR')}
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center gap-1">
             <button
               onClick={(e) => { e.stopPropagation(); setSelectedScenario(scenario); }}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
-              title="View details"
+              title="Voir le détail"
             >
               <Eye className="w-4 h-4" />
             </button>
@@ -2030,7 +2039,7 @@ export function ScenariosView({
               <button
                 onClick={(e) => { e.stopPropagation(); navigate(`/studio/scenarios/${scenario.uniqid}`); }}
                 className="p-1.5 rounded-lg text-blue-500 hover:text-blue-700 hover:bg-blue-50 transition-all"
-                title="Edit in Studio"
+                title="Modifier dans le Studio"
               >
                 <Pencil className="w-4 h-4" />
               </button>
@@ -2038,7 +2047,7 @@ export function ScenariosView({
             <button
               onClick={(e) => { e.stopPropagation(); setDupSource(scenario); }}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
-              title="Duplicate"
+              title="Dupliquer"
             >
               <Copy className="w-4 h-4" />
             </button>
@@ -2053,8 +2062,8 @@ export function ScenariosView({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <p className="text-slate-600">
-            {filteredScenarios.length} {filteredScenarios.length === 1 ? 'scenario' : 'scenarios'}
-            {(filter !== 'all' || searchNeedle !== '') && ` (${scenarios.length} total)`}
+            {filteredScenarios.length} {filteredScenarios.length <= 1 ? 'scénario' : 'scénarios'}
+            {(filter !== 'all' || searchNeedle !== '') && ` (${scenarios.length} au total)`}
           </p>
           <HelpButton chapter="scenarios" className="text-slate-400 hover:text-slate-700" />
         </div>
@@ -2064,51 +2073,51 @@ export function ScenariosView({
           groupBy={groupBy}
           onGroupByChange={(v) => setGroupBy(v as 'scenario_type' | 'game_type')}
           groupOptions={[
-            { value: 'scenario_type', label: 'Scenario type' },
-            { value: 'game_type', label: 'Game type' },
+            { value: 'scenario_type', label: 'Type de scénario' },
+            { value: 'game_type', label: 'Type de jeu' },
           ]}
           extraActions={
             <>
               <button
                 onClick={() => navigate('/studio/scenarios/new')}
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors"
-                title="Create a new scenario"
+                title="Créer un nouveau scénario"
               >
                 <Plus className="w-4 h-4" />
-                Create scenario
+                Créer un scénario
               </button>
               <button
                 onClick={() => setShowImportModal(true)}
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
-                title="Import a legacy Taghunter ZIP"
+                title="Importer un ancien ZIP Taghunter"
               >
                 <FileArchive className="w-4 h-4" />
-                Import legacy ZIP
+                Importer un ancien ZIP
               </button>
               <button
                 onClick={() => setShowJsonImportModal(true)}
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
-                title="Import a Clash scenario from a scenario.json (or ZIP with media)"
+                title="Importer un scénario Clash depuis un scenario.json (ou un ZIP avec les médias)"
               >
                 <FileJson className="w-4 h-4" />
-                Import JSON
+                Importer un JSON
               </button>
               <button
                 onClick={() => setShowGameTypesModal(true)}
                 className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
-                title="Enable or disable game types"
+                title="Activer ou désactiver des types de jeu"
               >
                 <Gauge className="w-4 h-4" />
-                Manage game types
+                Gérer les types de jeu
               </button>
               {onOpenOverview && (
                 <button
                   onClick={onOpenOverview}
                   className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
-                  title="See what each scenario has and what is left to do"
+                  title="Voir ce que contient chaque scénario et ce qu'il reste à faire"
                 >
                   <ListChecks className="w-4 h-4" />
-                  Scenario overview
+                  Vue d&apos;ensemble des scénarios
                 </button>
               )}
             </>
@@ -2150,7 +2159,7 @@ export function ScenariosView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape') setSearchQuery(''); }}
-            placeholder="Search by name..."
+            placeholder="Rechercher par nom…"
             className="w-56 pl-8 pr-7 py-1.5 text-sm rounded-full border border-slate-200 bg-white text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 [&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery && (
@@ -2158,17 +2167,17 @@ export function ScenariosView({
               type="button"
               onClick={() => setSearchQuery('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              title="Clear search"
+              title="Effacer la recherche"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
         {([
-          { key: 'all', label: 'All' },
-          { key: 'products', label: 'Products' },
-          { key: 'client-authored', label: 'Licensee-authored' },
-          { key: 'drafts', label: 'Drafts' },
+          { key: 'all', label: 'Tous' },
+          { key: 'products', label: 'Produits' },
+          { key: 'client-authored', label: 'Créés par les licenciés' },
+          { key: 'drafts', label: 'Brouillons' },
         ] as const).map(({ key, label }) => (
           <button
             key={key}
@@ -2239,7 +2248,7 @@ export function ScenariosView({
       {/* Catalog metadata filters: age bands, difficulty stars, univers tags, and
           a difficulty sort toggle. AND across categories, OR within each. */}
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-1">Age</span>
+        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-1">Âge</span>
         {AUDIENCE_BANDS.map((b) => (
           <button
             key={b.value}
@@ -2256,7 +2265,7 @@ export function ScenariosView({
         ))}
 
         <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
-        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-1">Difficulty</span>
+        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide mr-1">Difficulté</span>
         {DIFFICULTY_LEVELS.map((level) => (
           <button
             key={level}
@@ -2280,10 +2289,10 @@ export function ScenariosView({
               ? 'bg-slate-900 text-white border-slate-900'
               : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
           }`}
-          title="Sort by difficulty"
+          title="Trier par difficulté"
         >
           <Gauge className="w-3.5 h-3.5" />
-          {difficultySort === 'asc' ? '↑' : difficultySort === 'desc' ? '↓' : 'Sort'}
+          {difficultySort === 'asc' ? '↑' : difficultySort === 'desc' ? '↓' : 'Trier'}
         </button>
 
         {universPool.length > 0 && (
@@ -2321,7 +2330,7 @@ export function ScenariosView({
             }}
             className="ml-1 px-2.5 py-1 text-sm rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
           >
-            Clear
+            Effacer
           </button>
         )}
       </div>
@@ -2331,15 +2340,15 @@ export function ScenariosView({
           <Film className="w-12 h-12 text-slate-400 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-slate-900 mb-2">
             {scenarios.length === 0
-              ? 'No scenarios yet'
+              ? 'Aucun scénario pour le moment'
               : searchNeedle !== ''
-                ? `No scenarios match "${searchQuery.trim()}"`
-                : 'No scenarios match this filter'}
+                ? `Aucun scénario ne correspond à « ${searchQuery.trim()} »`
+                : 'Aucun scénario ne correspond à ce filtre'}
           </h3>
           <p className="text-slate-600">
             {scenarios.length === 0
-              ? 'Scenarios will appear here once they are created.'
-              : 'Try a different filter or switch to All.'}
+              ? 'Les scénarios apparaîtront ici une fois créés.'
+              : 'Essayez un autre filtre ou revenez à « Tous ».'}
           </p>
         </div>
       ) : viewMode === 'grid' ? (
@@ -2365,15 +2374,15 @@ export function ScenariosView({
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Title</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Game Type</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Titre</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Type de jeu</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Type</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Audience</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Difficulty</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Public</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Difficulté</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Version</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Licensee</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Created</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Statut</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Licencié</th>
+                  <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Créé le</th>
                   <th className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide w-10"></th>
                 </tr>
               </thead>

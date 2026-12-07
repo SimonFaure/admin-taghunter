@@ -19,7 +19,7 @@ type WhenFilter = 'all' | 'upcoming' | 'past' | 'undated';
 const FILTERS_KEY = 'studioAdminEventsFilters';
 
 const eur = (c: number) => formatCents(c, 'fr-FR');
-const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function dateRange(e: AdminEventRow): string {
   if (!e.first_slot_at) return '—';
@@ -45,13 +45,13 @@ function loadFilters(): { status: StatusFilter; period: WhenFilter; clientId: nu
 
 function StatusCell({ e }: { e: AdminEventRow }) {
   const tone = e.status === 'published' ? 'bg-emerald-100 text-emerald-800' : e.status === 'archived' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800';
-  const label = e.status === 'published' ? 'Published' : e.status === 'archived' ? 'Archived' : 'Draft';
+  const label = e.status === 'published' ? 'Publié' : e.status === 'archived' ? 'Archivé' : 'Brouillon';
   return (
     <div className="flex flex-wrap gap-1">
       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${tone}`}>{label}</span>
-      {e.cancelled_at && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-800">Cancelled</span>}
-      {e.sales_paused && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-orange-100 text-orange-800">Sales paused</span>}
-      {e.status === 'published' && !e.listed && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-slate-100 text-slate-600">Unlisted</span>}
+      {e.cancelled_at && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-800">Annulé</span>}
+      {e.sales_paused && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-orange-100 text-orange-800">Ventes suspendues</span>}
+      {e.status === 'published' && !e.listed && <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-slate-100 text-slate-600">Non listé</span>}
     </div>
   );
 }
@@ -81,9 +81,9 @@ function AdminEventEditor({ row, onBack }: { row: AdminEventRow; onBack: () => v
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-600 bg-slate-100 rounded-lg px-3 py-2">
-        Editing as admin on behalf of <span className="font-semibold text-slate-900">{row.licensee}</span>. Changes apply to the licensee&apos;s live event.
+        Modification en tant qu&apos;admin pour le compte de <span className="font-semibold text-slate-900">{row.licensee}</span>. Les changements s&apos;appliquent à l&apos;événement en ligne du licencié.
       </p>
-      <EventEditorView admin={{ eventId: row.id, tab, onTab: setTab, onBack, backLabel: 'All events' }} />
+      <EventEditorView admin={{ eventId: row.id, tab, onTab: setTab, onBack, backLabel: 'Tous les événements' }} />
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function EventsListView() {
     fees: a.fees + r.fees_cents,
   }), { events: 0, published: 0, bookings: 0, tickets: 0, revenue: 0, fees: 0 }), [filtered]);
 
-  if (error === 'events_unavailable') return <p className="text-red-600">Events migrations not applied on this database.</p>;
+  if (error === 'events_unavailable') return <p className="text-red-600">Migrations des événements non appliquées sur cette base de données.</p>;
 
   return (
     <>
@@ -155,11 +155,11 @@ export function EventsListView() {
       <div className={`space-y-6 ${open ? 'hidden' : ''}`}>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {[
-            ['Events', `${totals.events}`, `${totals.published} published`],
-            ['Bookings', `${totals.bookings}`, 'confirmed'],
-            ['Tickets sold', `${totals.tickets}`, 'confirmed'],
-            ['Licensee revenue', eur(totals.revenue), 'net of fees & refunds'],
-            ['Taghunter fees', eur(totals.fees), 'net of fee refunds'],
+            ['Événements', `${totals.events}`, `${totals.published} ${totals.published > 1 ? 'publiés' : 'publié'}`],
+            ['Réservations', `${totals.bookings}`, 'confirmées'],
+            ['Billets vendus', `${totals.tickets}`, 'confirmés'],
+            ["Chiffre d'affaires licenciés", eur(totals.revenue), 'net des frais et remboursements'],
+            ['Frais Taghunter', eur(totals.fees), 'net des frais remboursés'],
           ].map(([label, value, hint]) => (
             <div key={label} className={`${card} p-4`}>
               <div className="text-xs font-medium text-slate-500">{label}</div>
@@ -171,39 +171,39 @@ export function EventsListView() {
 
         <div className={`${card} p-4 flex flex-wrap items-end gap-3`}>
           <label className="flex-1 min-w-[200px]">
-            <span className="block text-xs text-slate-600 mb-0.5">Search</span>
+            <span className="block text-xs text-slate-600 mb-0.5">Rechercher</span>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input className={`${inputCls} w-full pl-8`} value={q} placeholder="Title, slug, licensee, city…" onChange={(e) => setQ(e.target.value)} />
+              <input className={`${inputCls} w-full pl-8`} value={q} placeholder="Titre, slug, licencié, ville…" onChange={(e) => setQ(e.target.value)} />
             </div>
           </label>
           <label>
-            <span className="block text-xs text-slate-600 mb-0.5">Licensee</span>
+            <span className="block text-xs text-slate-600 mb-0.5">Licencié</span>
             <select className={`${inputCls} max-w-[240px]`} value={activeClientId} onChange={(e) => setClientId(Number(e.target.value))}>
-              <option value={0}>All licensees</option>
+              <option value={0}>Tous les licenciés</option>
               {licensees.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.n})</option>)}
             </select>
           </label>
           <label>
-            <span className="block text-xs text-slate-600 mb-0.5">Status</span>
+            <span className="block text-xs text-slate-600 mb-0.5">Statut</span>
             <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
-              <option value="active">Draft + published</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-              <option value="archived">Archived</option>
-              <option value="all">All</option>
+              <option value="active">Brouillon + publié</option>
+              <option value="published">Publié</option>
+              <option value="draft">Brouillon</option>
+              <option value="archived">Archivé</option>
+              <option value="all">Tous</option>
             </select>
           </label>
           <label>
-            <span className="block text-xs text-slate-600 mb-0.5">When</span>
+            <span className="block text-xs text-slate-600 mb-0.5">Quand</span>
             <select className={inputCls} value={period} onChange={(e) => setPeriod(e.target.value as WhenFilter)}>
-              <option value="all">Any date</option>
-              <option value="upcoming">Upcoming / ongoing</option>
-              <option value="past">Past</option>
-              <option value="undated">No session yet</option>
+              <option value="all">Toutes dates</option>
+              <option value="upcoming">À venir / en cours</option>
+              <option value="past">Passés</option>
+              <option value="undated">Sans session</option>
             </select>
           </label>
-          <button className={`${btnSmall} py-2`} onClick={load} disabled={loading} title="Refresh">
+          <button className={`${btnSmall} py-2`} onClick={load} disabled={loading} title="Actualiser">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
@@ -211,22 +211,22 @@ export function EventsListView() {
         <div className={card}>
           {error && <p className="text-sm text-red-600 p-4">{error}</p>}
           {!rows && !error ? (
-            <div className="flex items-center gap-2 text-slate-500 p-6"><Loader2 className="w-4 h-4 animate-spin" />Loading…</div>
+            <div className="flex items-center gap-2 text-slate-500 p-6"><Loader2 className="w-4 h-4 animate-spin" />Chargement…</div>
           ) : rows && filtered.length === 0 ? (
-            <p className="text-sm text-slate-500 p-6">{rows.length === 0 ? 'No licensee has created an event yet.' : 'No event matches these filters.'}</p>
+            <p className="text-sm text-slate-500 p-6">{rows.length === 0 ? "Aucun licencié n'a encore créé d'événement." : 'Aucun événement ne correspond à ces filtres.'}</p>
           ) : rows && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-slate-500 border-b border-slate-200">
-                    <th className="py-2.5 px-4">Event</th>
-                    <th className="py-2.5 pr-3">Licensee</th>
-                    <th className="py-2.5 pr-3">Status</th>
+                    <th className="py-2.5 px-4">Événement</th>
+                    <th className="py-2.5 pr-3">Licencié</th>
+                    <th className="py-2.5 pr-3">Statut</th>
                     <th className="py-2.5 pr-3">Dates</th>
                     <th className="py-2.5 pr-3 text-right">Sessions</th>
-                    <th className="py-2.5 pr-3">Tickets</th>
-                    <th className="py-2.5 pr-3 text-right">Revenue</th>
-                    <th className="py-2.5 pr-3 text-right">Fees</th>
+                    <th className="py-2.5 pr-3">Billets</th>
+                    <th className="py-2.5 pr-3 text-right">Chiffre d&apos;affaires</th>
+                    <th className="py-2.5 pr-3 text-right">Frais</th>
                     <th className="py-2.5 pr-4" />
                   </tr>
                 </thead>
@@ -246,8 +246,8 @@ export function EventsListView() {
                         </button>
                       </td>
                       <td className="py-2.5 pr-3">
-                        <button className="text-left hover:underline" onClick={() => setClientId(e.client_id)} title="Show only this licensee">{e.licensee}</button>
-                        {!e.licensee_events_enabled && <div className="text-xs text-amber-700">Ticketing switched off</div>}
+                        <button className="text-left hover:underline" onClick={() => setClientId(e.client_id)} title="Afficher uniquement ce licencié">{e.licensee}</button>
+                        {!e.licensee_events_enabled && <div className="text-xs text-amber-700">Billetterie désactivée</div>}
                       </td>
                       <td className="py-2.5 pr-3"><StatusCell e={e} /></td>
                       <td className="py-2.5 pr-3 whitespace-nowrap text-slate-700">{dateRange(e)}</td>
@@ -256,9 +256,9 @@ export function EventsListView() {
                       <td className="py-2.5 pr-3 text-right whitespace-nowrap">{eur(e.revenue_cents)}</td>
                       <td className="py-2.5 pr-3 text-right whitespace-nowrap text-slate-600">{eur(e.fees_cents)}</td>
                       <td className="py-2.5 pr-4 whitespace-nowrap text-right">
-                        <button className={btnSmall} onClick={() => setOpen(e)}>Open</button>{' '}
+                        <button className={btnSmall} onClick={() => setOpen(e)}>Ouvrir</button>{' '}
                         {e.status === 'published' && (
-                          <a className={btnSmall} href={e.public_url} target="_blank" rel="noreferrer" title="Public page"><ExternalLink className="w-3 h-3" /></a>
+                          <a className={btnSmall} href={e.public_url} target="_blank" rel="noreferrer" title="Page publique"><ExternalLink className="w-3 h-3" /></a>
                         )}
                       </td>
                     </tr>

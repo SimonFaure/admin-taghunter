@@ -60,7 +60,7 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
       }
       if (metaRes.error) setError(metaRes.error);
     } catch {
-      setError('Failed to load pool');
+      setError('Impossible de charger la réserve');
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
     setUploadSuccess(null);
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext !== 'csv') {
-      setUploadError('Only CSV files are allowed');
+      setUploadError('Seuls les fichiers CSV sont acceptés');
       return;
     }
     setSelectedFile(file);
@@ -114,15 +114,15 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
         setActiveTab('pool');
       }
     } catch {
-      setUploadError('Upload failed. Please try again.');
+      setUploadError('Échec du téléversement. Veuillez réessayer.');
     } finally {
       setUploading(false);
     }
   };
 
   const formatDate = (d: string | null) => {
-    if (!d) return 'N/A';
-    return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    if (!d) return 'N/D';
+    return new Date(d).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
   return (
@@ -135,10 +135,10 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
               <CreditCard className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">On Demand Cards Pool</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Réserve de puces à la demande</h2>
               {poolMeta && poolMeta.current_version > 0 && (
                 <p className="text-xs text-slate-500">
-                  v{poolMeta.current_version} &middot; {poolMeta.card_count} cards &middot; Updated {formatDate(poolMeta.updated_at)}
+                  v{poolMeta.current_version} &middot; {poolMeta.card_count} {poolMeta.card_count > 1 ? 'puces' : 'puce'} &middot; Mise à jour le {formatDate(poolMeta.updated_at)}
                 </p>
               )}
             </div>
@@ -162,7 +162,7 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              {tab === 'pool' ? 'View Pool' : 'Upload New Pool'}
+              {tab === 'pool' ? 'Voir la réserve' : 'Téléverser une nouvelle réserve'}
             </button>
           ))}
         </div>
@@ -182,14 +182,14 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
               ) : poolCards.length === 0 ? (
                 <div className="text-center py-16">
                   <CreditCard className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-700 mb-2">No pool uploaded yet</h3>
-                  <p className="text-slate-500 mb-4">Upload a CSV file to create your on-demand cards pool</p>
+                  <h3 className="text-lg font-semibold text-slate-700 mb-2">Aucune réserve téléversée pour le moment</h3>
+                  <p className="text-slate-500 mb-4">Téléversez un fichier CSV pour créer la réserve de puces à la demande</p>
                   <button
                     onClick={() => setActiveTab('upload')}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors"
                   >
                     <Upload className="w-4 h-4" />
-                    Upload Pool
+                    Téléverser la réserve
                   </button>
                 </div>
               ) : (
@@ -199,7 +199,7 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Search cards..."
+                        placeholder="Rechercher des puces…"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
@@ -208,12 +208,12 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                     <button
                       onClick={fetchPool}
                       className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors"
-                      title="Refresh"
+                      title="Actualiser"
                     >
                       <RefreshCw className="w-4 h-4" />
                     </button>
                     <span className="text-sm text-slate-500 whitespace-nowrap">
-                      {filteredCards.length} / {poolCards.length} cards
+                      {filteredCards.length} / {poolCards.length} {poolCards.length > 1 ? 'puces' : 'puce'}
                     </span>
                   </div>
                   <div className="border border-slate-200 rounded-xl overflow-hidden">
@@ -223,7 +223,7 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                           <tr>
                             {['key_name', 'color', 'key_number', 'id'].map((h) => (
                               <th key={h} className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                {h.replace('_', ' ')}
+                                {({ key_name: 'Nom', color: 'Couleur', key_number: 'N° de clé', id: 'ID de puce' } as Record<string, string>)[h] ?? h}
                               </th>
                             ))}
                           </tr>
@@ -260,8 +260,8 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                 <div className="mb-5 flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3">
                   <CheckCircle className="w-5 h-5 flex-shrink-0" />
                   <div>
-                    <p className="font-medium">Pool uploaded successfully</p>
-                    <p className="text-sm">Version {uploadSuccess.version} &middot; {uploadSuccess.count} cards</p>
+                    <p className="font-medium">Réserve téléversée</p>
+                    <p className="text-sm">Version {uploadSuccess.version} &middot; {uploadSuccess.count} {uploadSuccess.count > 1 ? 'puces' : 'puce'}</p>
                   </div>
                 </div>
               )}
@@ -298,20 +298,20 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                       <FileText className="w-4 h-4 text-slate-600" />
                       <p className="font-semibold text-slate-900">{selectedFile.name}</p>
                     </div>
-                    <p className="text-sm text-slate-500">{(selectedFile.size / 1024).toFixed(1)} KB &middot; Click to change</p>
+                    <p className="text-sm text-slate-500">{(selectedFile.size / 1024).toFixed(1)} Ko &middot; Cliquez pour changer</p>
                   </div>
                 ) : (
                   <div>
-                    <p className="font-semibold text-slate-700 mb-1">Drop CSV file here</p>
-                    <p className="text-sm text-slate-400">or click to browse</p>
+                    <p className="font-semibold text-slate-700 mb-1">Déposez le fichier CSV ici</p>
+                    <p className="text-sm text-slate-400">ou cliquez pour parcourir</p>
                   </div>
                 )}
               </div>
 
               <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Required CSV Format</p>
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Format CSV requis</p>
                 <p className="text-xs text-slate-500 font-mono">key_name, color, key_number, id</p>
-                <p className="text-xs text-slate-400 mt-1">Uploading a new pool creates a new version and does not replace the previous pool</p>
+                <p className="text-xs text-slate-400 mt-1">Téléverser une nouvelle réserve crée une nouvelle version sans remplacer la réserve précédente</p>
               </div>
 
               <button
@@ -322,12 +322,12 @@ export function OnDemandPoolModal({ onClose }: OnDemandPoolModalProps) {
                 {uploading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Uploading...
+                    Téléversement…
                   </>
                 ) : (
                   <>
                     <Upload className="w-4 h-4" />
-                    Upload Pool
+                    Téléverser la réserve
                   </>
                 )}
               </button>

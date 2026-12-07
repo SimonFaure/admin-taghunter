@@ -43,7 +43,7 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
         const currentType = (scBody?.data?.scenario_type ?? null) as 'custom' | 'product' | null;
         setScenarioType(currentType || 'custom');
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load admin controls');
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Impossible de charger les réglages administrateur');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -71,11 +71,11 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
       });
       const body = await res.json();
       if (!res.ok || body?.error) {
-        throw new Error(body?.error?.message || body?.error || 'Failed to update scenario type');
+        throw new Error(body?.error?.message || body?.error || 'Impossible de modifier le type de scénario');
       }
       setScenarioType(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      setError(err instanceof Error ? err.message : 'Échec de la mise à jour');
     } finally {
       setSaving(false);
     }
@@ -84,7 +84,7 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
   if (loading) {
     return (
       <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-        <div className="text-sm text-amber-900">Loading admin controls…</div>
+        <div className="text-sm text-amber-900">Chargement des réglages administrateur…</div>
       </section>
     );
   }
@@ -97,8 +97,8 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
         className="flex items-center gap-2 text-amber-900 font-semibold"
       >
         <Shield className="w-5 h-5" />
-        Admin-only settings
-        <span className="text-xs font-normal text-amber-700">(not visible to licensees)</span>
+        Réglages réservés aux administrateurs
+        <span className="text-xs font-normal text-amber-700">(invisibles pour les licenciés)</span>
       </button>
 
       {expanded && (
@@ -116,10 +116,10 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
                 onChange={(e) => toggleProduct(e.target.checked)}
                 className="h-4 w-4"
               />
-              <span className="text-sm text-slate-900 font-medium">Publish as Taghunter product template</span>
+              <span className="text-sm text-slate-900 font-medium">Publier comme modèle de produit Taghunter</span>
             </label>
             <p className="ml-6 mt-1 text-xs text-slate-600">
-              Products have <code>client_id = NULL</code>. Once published, a product is available to every Taghunter client.
+              Les produits ont <code>client_id = NULL</code>. Une fois publié, un produit est disponible pour tous les licenciés Taghunter.
             </p>
           </div>
 
@@ -127,8 +127,9 @@ export function ScenarioAdminControls({ scenarioId }: ScenarioAdminControlsProps
             <div className="flex items-start gap-2 rounded border border-slate-200 bg-white p-3 text-sm text-slate-700">
               <Users className="w-4 h-4 mt-0.5 flex-shrink-0" />
               <p>
-                All licensees get this scenario in the Playground as soon as it is published. Tag Hunter GO / Spot
-                access is never automatic: grant it per licensee from the admin licensee page.
+                Tous les licenciés reçoivent ce scénario dans le Playground dès sa publication. L&apos;accès Tag Hunter
+                GO / Spot n&apos;est jamais automatique : accordez-le licencié par licencié depuis la fiche licencié de
+                l&apos;admin.
               </p>
             </div>
           )}

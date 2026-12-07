@@ -40,7 +40,7 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
       const json = await res.json();
       setTypes((json.game_types || []) as GameTypeRow[]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load game types');
+      setError(e instanceof Error ? e.message : 'Impossible de charger les types de jeu');
     } finally {
       setLoading(false);
     }
@@ -53,12 +53,12 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
   const setEnabled = async (code: string, enabled: boolean) => {
     // Confirm high-impact global disables with a live count of what's affected.
     if (!enabled) {
-      let msg = `Disable "${code}" globally?\n\nLicensees that inherit the global default won't see or be able to create this game type, and its scenarios stop syncing to playground (removed on next online sync). Licensees explicitly enabled for this type keep access.`;
+      let msg = `Désactiver « ${code} » globalement ?\n\nLes licenciés qui suivent le réglage global ne verront plus ce type de jeu et ne pourront plus en créer, et ses scénarios ne seront plus synchronisés vers le Playground (retirés à la prochaine synchronisation en ligne). Les licenciés explicitement autorisés pour ce type gardent l'accès.`;
       try {
         const imp = await authFetch(`${API_BASE_URL}/game_types.php?action=admin_disable_impact&code=${encodeURIComponent(code)}`);
         if (imp.ok) {
           const j = await imp.json();
-          msg = `Disable "${code}" globally?\n\nUp to ${j.scenario_count} published scenario(s) across ${j.client_count} licensee(s) are affected - those will stop syncing and be removed on the next online sync. Licensees with an explicit per-licensee override for this type keep access.\n\nAlready-downloaded copies on offline devices remain until they reconnect.`;
+          msg = `Désactiver « ${code} » globalement ?\n\nJusqu'à ${j.scenario_count} scénario(s) publié(s) chez ${j.client_count} licencié(s) sont concernés - ils ne seront plus synchronisés et seront retirés à la prochaine synchronisation en ligne. Les licenciés disposant d'un réglage propre explicite pour ce type gardent l'accès.\n\nLes copies déjà téléchargées sur les appareils hors ligne restent présentes jusqu'à leur reconnexion.`;
         }
       } catch {
         /* fall back to the generic message */
@@ -78,7 +78,7 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
       setTypes((prev) => prev.map((t) => (t.code === code ? { ...t, enabled } : t)));
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update game type');
+      setError(e instanceof Error ? e.message : 'Impossible de mettre à jour le type de jeu');
     } finally {
       setBusyCode(null);
     }
@@ -93,7 +93,7 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">Manage game types</h2>
+          <h2 className="text-lg font-semibold text-slate-900">Gérer les types de jeu</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-700">
             <X className="h-5 w-5" />
           </button>
@@ -101,10 +101,11 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
 
         <div className="px-5 py-4">
           <p className="mb-4 text-sm text-slate-500">
-            This is the global default. Disabling a type hides it from licensees, blocks
-            creation, and stops syncing its scenarios to playground. Admins can still
-            author disabled types here in Studio. Per-licensee overrides on each licensee's
-            detail page take precedence - you can grant a disabled type to a specific licensee.
+            Ceci est le réglage global. Désactiver un type le masque aux licenciés, bloque
+            la création et arrête la synchronisation de ses scénarios vers le Playground. Les
+            administrateurs peuvent toujours créer des types désactivés ici dans Studio. Les réglages
+            propres à chaque licencié (sur sa page de détail) sont prioritaires - vous pouvez
+            accorder un type désactivé à un licencié précis.
           </p>
 
           {error && (
@@ -127,7 +128,7 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
                     <div>
                       <div className="font-medium capitalize text-slate-900">{t.name || t.code}</div>
                       <div className="text-xs text-slate-400">
-                        {t.enabled ? 'Available to licensees' : 'Disabled platform-wide'}
+                        {t.enabled ? 'Disponible pour les licenciés' : 'Désactivé sur toute la plateforme'}
                       </div>
                     </div>
                   </div>
@@ -139,7 +140,7 @@ export function ManageGameTypesModal({ open, onClose, onChanged }: Props) {
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                       t.enabled ? 'bg-emerald-500' : 'bg-slate-300'
                     } ${busyCode === t.code ? 'opacity-50' : ''}`}
-                    title={t.enabled ? 'Disable globally' : 'Enable globally'}
+                    title={t.enabled ? 'Désactiver globalement' : 'Activer globalement'}
                   >
                     <span
                       className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${

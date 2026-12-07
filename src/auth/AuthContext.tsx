@@ -98,6 +98,15 @@ function buildUserFromPayload(payload: any, fallbackToken: string): AuthUser {
   };
 }
 
+// Licensees run the UI in their account language. The admin side is French
+// only: its pages are written in French, and forcing `fr` keeps the shared
+// (i18n) views consistent even if a licensee logged in on this browser before
+// with another language.
+function applyUserLanguage(built: AuthUser): void {
+  if (built.user_type === 'admin') applyClientLanguage('fr');
+  else if (built.user_type === 'client' && built.language) applyClientLanguage(built.language);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = (await secureAuth.validateToken(token)) as any;
       if (result?.valid && result.user_id) {
         const built = buildUserFromPayload(result, token);
-        if (built.user_type === 'client' && built.language) applyClientLanguage(built.language);
+        applyUserLanguage(built);
         persistUser(built);
         setUser(built);
       } else {
@@ -146,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         payload = result.data;
       }
       const built = buildUserFromPayload(payload, secureAuth.getStoredToken() || '');
-      if (built.user_type === 'client' && built.language) applyClientLanguage(built.language);
+      applyUserLanguage(built);
       persistUser(built);
       setUser(built);
       return { success: true };

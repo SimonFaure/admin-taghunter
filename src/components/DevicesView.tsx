@@ -108,7 +108,7 @@ async function renameDeviceAdmin(deviceId: number, displayName: string | null): 
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error(json.error || 'Failed to rename device');
+    throw new Error(json.error || "Impossible de renommer l'appareil");
   }
 }
 
@@ -117,10 +117,10 @@ function formatRelative(iso: string | null): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return iso;
   const diff = Date.now() - then;
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return `${Math.floor(diff / 86_400_000)}d ago`;
+  if (diff < 60_000) return "à l'instant";
+  if (diff < 3_600_000) return `il y a ${Math.floor(diff / 60_000)} min`;
+  if (diff < 86_400_000) return `il y a ${Math.floor(diff / 3_600_000)} h`;
+  return `il y a ${Math.floor(diff / 86_400_000)} j`;
 }
 
 export function DevicesView() {
@@ -174,11 +174,11 @@ export function DevicesView() {
       const res = await authFetch(`${API_BASE_URL}/telemetry_admin.php?action=list_devices`, {
         credentials: 'include',
       });
-      if (!res.ok) throw new Error('Failed to fetch devices');
+      if (!res.ok) throw new Error('Impossible de récupérer les appareils');
       const json = await res.json();
       setDevices(json.data || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load devices');
+      setError(err instanceof Error ? err.message : 'Impossible de charger les appareils');
     } finally {
       setLoading(false);
     }
@@ -203,7 +203,7 @@ export function DevicesView() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <p className="text-sm text-slate-600">
-            {devices.length} device{devices.length === 1 ? '' : 's'}, sorted by most-recent activity.
+            {devices.length} appareil{devices.length > 1 ? 's' : ''}, triés par activité la plus récente.
           </p>
           <HelpButton chapter="devices" className="text-slate-400 hover:text-slate-700" />
         </div>
@@ -212,7 +212,7 @@ export function DevicesView() {
           className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
-          <span className="text-sm font-medium">Refresh</span>
+          <span className="text-sm font-medium">Actualiser</span>
         </button>
       </div>
 
@@ -229,20 +229,20 @@ export function DevicesView() {
       ) : devices.length === 0 ? (
         <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
           <Monitor className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-          <p className="text-slate-500">No devices have reported in yet.</p>
+          <p className="text-slate-500">Aucun appareil ne s'est encore manifesté.</p>
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <SortHeader label="Device" sortKey="device" sort={sort} onSort={toggleSort} />
-                <SortHeader label="Licensee" sortKey="client" sort={sort} onSort={toggleSort} />
-                <th className="text-left px-4 py-3 font-medium">App version</th>
+                <SortHeader label="Appareil" sortKey="device" sort={sort} onSort={toggleSort} />
+                <SortHeader label="Licencié" sortKey="client" sort={sort} onSort={toggleSort} />
+                <th className="text-left px-4 py-3 font-medium">Version de l'app</th>
                 <th className="text-left px-4 py-3 font-medium">OS</th>
-                <SortHeader label="Last seen" sortKey="last_seen" sort={sort} onSort={toggleSort} />
-                <SortHeader label="Errors (7d)" sortKey="errors" sort={sort} onSort={toggleSort} />
-                <SortHeader label="Sync issues" sortKey="sync" sort={sort} onSort={toggleSort} />
+                <SortHeader label="Vu pour la dernière fois" sortKey="last_seen" sort={sort} onSort={toggleSort} />
+                <SortHeader label="Erreurs (7 j)" sortKey="errors" sort={sort} onSort={toggleSort} />
+                <SortHeader label="Problèmes de synchro" sortKey="sync" sort={sort} onSort={toggleSort} />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -254,10 +254,10 @@ export function DevicesView() {
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-slate-900">{deviceName(d) || '(unnamed)'}</span>
+                      <span className="font-medium text-slate-900">{deviceName(d) || '(sans nom)'}</span>
                       {Boolean(d.operator_only) && (
                         <span className="inline-flex items-center px-1.5 py-0.5 bg-blue-50 text-blue-700 text-[10px] font-medium rounded uppercase tracking-wide">
-                          Operator-only
+                          Opérateur seul
                         </span>
                       )}
                     </div>
@@ -333,7 +333,7 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
     if (!data) return;
     const trimmed = draft.trim();
     if (trimmed.length > MAX_DISPLAY_NAME) {
-      setError(`Name must be ${MAX_DISPLAY_NAME} characters or fewer`);
+      setError(`Le nom ne doit pas dépasser ${MAX_DISPLAY_NAME} caractères`);
       return;
     }
     const next = trimmed === '' ? null : trimmed;
@@ -346,7 +346,7 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
       setEditing(false);
       setDraft('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to rename device');
+      setError(err instanceof Error ? err.message : "Impossible de renommer l'appareil");
     } finally {
       setSaving(false);
     }
@@ -362,11 +362,11 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
           `${API_BASE_URL}/telemetry_admin.php?action=device_detail&device_id=${deviceId}`,
           { credentials: 'include' }
         );
-        if (!res.ok) throw new Error('Failed to load device');
+        if (!res.ok) throw new Error("Impossible de charger l'appareil");
         const json = await res.json();
         if (!cancelled) setData(json.data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load device');
+        if (!cancelled) setError(err instanceof Error ? err.message : "Impossible de charger l'appareil");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -383,7 +383,7 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
         className="flex items-center gap-2 mb-6 text-sm text-slate-600 hover:text-slate-900 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to all devices
+        Retour à tous les appareils
       </button>
 
       {error && (
@@ -418,14 +418,14 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
                         }
                       }}
                       maxLength={MAX_DISPLAY_NAME + 1}
-                      placeholder={data.device.device_label ?? 'Device name'}
+                      placeholder={data.device.device_label ?? "Nom de l'appareil"}
                       className="border border-slate-300 rounded px-2 py-1 text-lg font-bold text-slate-900 w-64"
                     />
                     <button
                       type="button"
                       onClick={() => void saveEdit()}
                       disabled={saving}
-                      title="Save"
+                      title="Enregistrer"
                       className="p-1.5 rounded hover:bg-green-50 text-green-600 disabled:opacity-50"
                     >
                       <Check className="w-4 h-4" />
@@ -434,7 +434,7 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
                       type="button"
                       onClick={cancelEdit}
                       disabled={saving}
-                      title="Cancel"
+                      title="Annuler"
                       className="p-1.5 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
@@ -443,12 +443,12 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
                 ) : (
                   <div className="flex items-center gap-2 group">
                     <h3 className="text-xl font-bold text-slate-900">
-                      {deviceName(data.device) || '(unnamed device)'}
+                      {deviceName(data.device) || '(appareil sans nom)'}
                     </h3>
                     <button
                       type="button"
                       onClick={startEdit}
-                      title="Rename device"
+                      title="Renommer l'appareil"
                       className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-100 transition-opacity"
                     >
                       <Pencil className="w-4 h-4" />
@@ -463,7 +463,7 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
               <div className="text-right text-sm">
                 <div className="flex items-center gap-1 text-slate-500 justify-end">
                   <Calendar className="w-3 h-3" />
-                  Last seen {formatRelative(data.device.last_seen_at)}
+                  Vu {formatRelative(data.device.last_seen_at)}
                 </div>
                 <div className="text-xs text-slate-400 mt-1">v{data.device.app_version || '-'}</div>
               </div>
@@ -472,33 +472,33 @@ function DeviceDetail({ deviceId, onBack, onRenamed }: DeviceDetailProps) {
 
           <div className="flex gap-2 mb-4 border-b border-slate-200">
             <TabButton current={tab} value="info" onClick={() => setTab('info')}>
-              Info
+              Infos
             </TabButton>
             <TabButton current={tab} value="errors" onClick={() => setTab('errors')}>
-              Errors ({data.errors.length})
+              Erreurs ({data.errors.length})
             </TabButton>
             <TabButton current={tab} value="launches" onClick={() => setTab('launches')}>
-              Games launched ({data.launches.length})
+              Parties lancées ({data.launches.length})
             </TabButton>
             <TabButton current={tab} value="sync" onClick={() => setTab('sync')}>
-              Sync failures ({data.sync_failures.filter((s) => s.status === 'failed').length})
+              Échecs de synchro ({data.sync_failures.filter((s) => s.status === 'failed').length})
             </TabButton>
           </div>
 
           {tab === 'info' && (
             <div className="bg-white rounded-xl border border-slate-200 p-6">
               <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
-                <Detail label="Display name" value={data.device.display_name} />
-                <Detail label="Device label (OS hostname)" value={data.device.device_label} />
-                <Detail label="Device UUID" value={data.device.device_uniq} mono />
+                <Detail label="Nom affiché" value={data.device.display_name} />
+                <Detail label="Libellé de l'appareil (nom d'hôte)" value={data.device.device_label} />
+                <Detail label="UUID de l'appareil" value={data.device.device_uniq} mono />
                 <Detail label="OS" value={data.device.os} />
-                <Detail label="OS version" value={data.device.os_version} />
-                <Detail label="App version" value={data.device.app_version} mono />
-                <Detail label="Device role" value={data.device.operator_only ? 'Operator-only (manage, never plays)' : 'Plays games'} />
-                <Detail label="Cards file version" value={String(data.device.cards_file_version ?? '-')} />
-                <Detail label="Licensee" value={data.device.client_name || data.device.client_email} />
-                <Detail label="Last seen" value={data.device.last_seen_at} />
-                <Detail label="First registered" value={data.device.created_at} />
+                <Detail label="Version de l'OS" value={data.device.os_version} />
+                <Detail label="Version de l'app" value={data.device.app_version} mono />
+                <Detail label="Rôle de l'appareil" value={data.device.operator_only ? 'Opérateur seul (gère, ne joue jamais)' : 'Joue les parties'} />
+                <Detail label="Version du fichier de puces" value={String(data.device.cards_file_version ?? '-')} />
+                <Detail label="Licencié" value={data.device.client_name || data.device.client_email} />
+                <Detail label="Vu pour la dernière fois" value={data.device.last_seen_at} />
+                <Detail label="Premier enregistrement" value={data.device.created_at} />
               </dl>
             </div>
           )}
@@ -604,7 +604,7 @@ function ErrorList({ errors }: { errors: DeviceErrorGroup[] }) {
     return (
       <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
         <Activity className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-        <p className="text-slate-500">No errors recorded.</p>
+        <p className="text-slate-500">Aucune erreur enregistrée.</p>
       </div>
     );
   }
@@ -647,19 +647,19 @@ function ErrorList({ errors }: { errors: DeviceErrorGroup[] }) {
 // Plain-English reason from the structured error (studio admin is internal).
 function syncReason(f: SyncFailure): string {
   if (f.http_status !== null) {
-    if (f.http_status >= 500) return `Server error (${f.http_status})`;
-    if (f.http_status === 403) return 'Access denied - content not assigned to this licensee';
-    if (f.http_status === 404) return 'File not found on server';
-    if (f.http_status === 408) return 'Network timeout';
-    return `Request failed (${f.http_status})`;
+    if (f.http_status >= 500) return `Erreur serveur (${f.http_status})`;
+    if (f.http_status === 403) return 'Accès refusé - contenu non attribué à ce licencié';
+    if (f.http_status === 404) return 'Fichier introuvable sur le serveur';
+    if (f.http_status === 408) return "Délai réseau dépassé";
+    return `Échec de la requête (${f.http_status})`;
   }
   const type = f.error_type ?? '';
   const msg = (f.error_message ?? '').toLowerCase();
-  if (type === 'TimeoutError' || msg.includes('timed out') || msg.includes('timeout')) return 'Network timeout';
-  if (type === 'TypeError' || msg.includes('network') || msg.includes('fetch')) return 'Network problem';
-  if (msg.includes('disk') || msg.includes('space') || msg.includes('os error')) return 'Could not save to disk';
-  if (type === 'SyntaxError' || msg.includes('json') || msg.includes('parse')) return 'Corrupted response';
-  return f.error_message || 'Unknown error';
+  if (type === 'TimeoutError' || msg.includes('timed out') || msg.includes('timeout')) return "Délai réseau dépassé";
+  if (type === 'TypeError' || msg.includes('network') || msg.includes('fetch')) return 'Problème réseau';
+  if (msg.includes('disk') || msg.includes('space') || msg.includes('os error')) return "Impossible d'enregistrer sur le disque";
+  if (type === 'SyntaxError' || msg.includes('json') || msg.includes('parse')) return 'Réponse corrompue';
+  return f.error_message || 'Erreur inconnue';
 }
 
 function SyncFailureList({ failures }: { failures: SyncFailure[] }) {
@@ -675,7 +675,7 @@ function SyncFailureList({ failures }: { failures: SyncFailure[] }) {
     return (
       <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
         <RefreshCw className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-        <p className="text-slate-500">No sync failures recorded.</p>
+        <p className="text-slate-500">Aucun échec de synchro enregistré.</p>
       </div>
     );
   }
@@ -702,12 +702,12 @@ function SyncFailureList({ failures }: { failures: SyncFailure[] }) {
                 {isResolved ? (
                   <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] uppercase tracking-wide rounded">
                     <Check className="w-3 h-3" />
-                    {f.resolution === 'removed' ? 'Removed' : 'Recovered'}
+                    {f.resolution === 'removed' ? 'Retiré' : 'Récupéré'}
                   </span>
                 ) : (
                   <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-50 text-amber-700 text-[10px] uppercase tracking-wide rounded">
                     <AlertTriangle className="w-3 h-3" />
-                    Failing
+                    En échec
                   </span>
                 )}
               </div>
@@ -723,14 +723,14 @@ function SyncFailureList({ failures }: { failures: SyncFailure[] }) {
         {open && (
           <div className="px-5 pb-4 border-t border-slate-100">
             <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-xs mt-3">
-              <Detail label="Kind" value={f.kind} />
+              <Detail label="Type" value={f.kind} />
               <Detail label="Version" value={f.version != null ? String(f.version) : null} />
-              <Detail label="Error type" value={f.error_type} />
-              <Detail label="HTTP status" value={f.http_status != null ? String(f.http_status) : null} />
-              <Detail label="First failed" value={f.first_failed_at} />
-              <Detail label="Last failed" value={f.last_failed_at} />
-              {isResolved && <Detail label="Resolved at" value={f.resolved_at} />}
-              {isResolved && <Detail label="Resolution" value={f.resolution} />}
+              <Detail label="Type d'erreur" value={f.error_type} />
+              <Detail label="Statut HTTP" value={f.http_status != null ? String(f.http_status) : null} />
+              <Detail label="Premier échec" value={f.first_failed_at} />
+              <Detail label="Dernier échec" value={f.last_failed_at} />
+              {isResolved && <Detail label="Résolu le" value={f.resolved_at} />}
+              {isResolved && <Detail label="Résolution" value={f.resolution} />}
             </dl>
             {f.error_message && (
               <pre className="text-xs text-slate-700 bg-slate-50 p-3 rounded overflow-x-auto whitespace-pre-wrap break-all mt-3">
@@ -747,7 +747,7 @@ function SyncFailureList({ failures }: { failures: SyncFailure[] }) {
     <div className="space-y-3">
       {active.map(renderRow)}
       {resolved.length > 0 && (
-        <p className="text-xs uppercase tracking-wide text-slate-400 pt-2">Recently resolved</p>
+        <p className="text-xs uppercase tracking-wide text-slate-400 pt-2">Résolus récemment</p>
       )}
       {resolved.map(renderRow)}
     </div>
@@ -758,7 +758,7 @@ function LaunchList({ launches }: { launches: DeviceLaunch[] }) {
   if (launches.length === 0) {
     return (
       <div className="bg-white p-12 rounded-xl border border-slate-200 text-center">
-        <p className="text-slate-500">No game launches recorded yet.</p>
+        <p className="text-slate-500">Aucune partie lancée pour le moment.</p>
       </div>
     );
   }
@@ -768,10 +768,10 @@ function LaunchList({ launches }: { launches: DeviceLaunch[] }) {
       <table className="w-full">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500">
           <tr>
-            <th className="text-left px-4 py-3 font-medium">Scenario</th>
-            <th className="text-left px-4 py-3 font-medium">Teams</th>
-            <th className="text-left px-4 py-3 font-medium">Duration</th>
-            <th className="text-left px-4 py-3 font-medium">Started</th>
+            <th className="text-left px-4 py-3 font-medium">Scénario</th>
+            <th className="text-left px-4 py-3 font-medium">Équipes</th>
+            <th className="text-left px-4 py-3 font-medium">Durée</th>
+            <th className="text-left px-4 py-3 font-medium">Début</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -779,7 +779,7 @@ function LaunchList({ launches }: { launches: DeviceLaunch[] }) {
             <tr key={l.id}>
               <td className="px-4 py-3 text-sm font-mono">{l.scenario_uniqid || '-'}</td>
               <td className="px-4 py-3 text-sm">{l.teams_count ?? '-'}</td>
-              <td className="px-4 py-3 text-sm">{l.duration_seconds != null ? `${l.duration_seconds}s` : '-'}</td>
+              <td className="px-4 py-3 text-sm">{l.duration_seconds != null ? `${l.duration_seconds} s` : '-'}</td>
               <td className="px-4 py-3 text-sm text-slate-600">{formatRelative(l.started_at)}</td>
             </tr>
           ))}

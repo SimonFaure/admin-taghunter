@@ -17,6 +17,8 @@
  * label (`bandsToCatalogGroup`), never stored.
  */
 
+import i18n from '../i18n';
+
 /* -------------------------------------------------------------------------- */
 /* Name-pool tier - the legacy trio (kept)                                    */
 /* -------------------------------------------------------------------------- */
@@ -46,14 +48,16 @@ export function normalizeAudience(raw: string): string {
 }
 
 /**
- * Human label for a name-pool tier value, normalising first. Pass a `t`
- * (i18next TFunction) to localize via the `taxonomy:audience.*` keys.
+ * Human label for a name-pool tier value, normalising first. Localized via the
+ * `taxonomy:audience.*` keys, with the passed `t` or else the app's i18next
+ * instance (current UI language), so callers without a `t` (admin pages) are
+ * localized too.
  */
 export function getAudienceLabel(raw: string, t?: (key: string) => string): string {
   if (!raw) return '';
   const normalized = normalizeAudience(raw);
   const match = AUDIENCE_OPTIONS.find((o) => o.value === normalized);
-  if (match) return t ? t(`taxonomy:audience.${normalized}`) : match.label;
+  if (match) return (t ?? ((key: string) => i18n.t(key)))(`taxonomy:audience.${normalized}`);
   return raw.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
