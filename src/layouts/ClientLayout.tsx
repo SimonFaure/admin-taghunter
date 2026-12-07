@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   LogOut, Home, Film, LayoutGrid, Smartphone, Gamepad2, BarChart3, FileText, Building2, Ticket, Wallet,
-  ShoppingCart, Video, Download, Calculator, HelpCircle, ChevronDown,
+  ShoppingCart, Video, Download, HelpCircle, ChevronDown,
 } from 'lucide-react';
 import { GUIDES_OPEN } from '../creation-guides/release';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -74,6 +74,8 @@ const NAV: NavSection[] = [
           { to: '/my/patterns', labelKey: 'nav.patterns', show: playground },
           { to: '/my/cards', labelKey: 'nav.cards', show: playground },
           { to: '/my/team-names', labelKey: 'nav.teamNames', show: playground },
+          // Mystery scoring defaults (by age + per scenario), applied by the playground.
+          { to: '/my/mystery-scoring', labelKey: 'nav.mysteryScoring', show: playground },
           { to: '/my/devices', labelKey: 'nav.devices', show: playground },
           { to: '/my/releases', labelKey: 'nav.releases', show: playground },
         ],
@@ -133,8 +135,6 @@ const NAV: NavSection[] = [
       { to: '/my/game-types', labelKey: 'nav.gameTypes', icon: Video, show: playground },
       // Download-only Tag Hunter default tutorial videos (mp4 + .vtt).
       { to: '/my/tutorial-downloads', labelKey: 'nav.tutorialDownloads', icon: Download, show: playground },
-      // Mystery scoring defaults (by age + per scenario), applied by the playground.
-      { to: '/my/mystery-scoring', labelKey: 'nav.mysteryScoring', icon: Calculator, show: playground },
       // Scenario creation guides, hidden until a game type is released (creation-guides/release.ts).
       { to: '/my/guides', labelKey: 'nav.guides', icon: BookOpen, show: (a) => GUIDES_OPEN && anyScenarioApp(a) },
       { to: '/my/help', labelKey: 'nav.help', icon: HelpCircle, show: always },
