@@ -55,6 +55,7 @@
     "wrongAnswerImage2": "Image de mauvaise réponse 2 (GO)",
     "wrongAnswerImage3": "Image de mauvaise réponse 3 (GO)",
     "unknownStation": "Balise inconnue",
+    "stationBadge": "Balise {{number}}",
     "spotQuestion": "Question Spot ({{lang}})",
     "spotQuestionPlaceholder": "Question affichée au-dessus des images",
     "difficulty": "Difficulté (Spot)",

@@ -55,6 +55,7 @@
     "wrongAnswerImage2": "Wrong answer image 2 (GO)",
     "wrongAnswerImage3": "Wrong answer image 3 (GO)",
     "unknownStation": "Unknown station",
+    "stationBadge": "Station {{number}}",
     "spotQuestion": "Spot question ({{lang}})",
     "spotQuestionPlaceholder": "Question shown above the images",
     "difficulty": "Difficulty (Spot)",

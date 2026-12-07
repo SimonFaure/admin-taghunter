@@ -47,15 +47,25 @@ function normalizeShortCode(raw: string): string {
     .slice(0, 6);
 }
 
-/** Shows the station/balise a given answer image is mapped to by the default pattern. */
-function StationHint({ station }: { station?: SlotStation }) {
+/**
+ * Shows the station/balise a given answer image is mapped to by the default
+ * pattern, as a coloured badge (green = good answer, red = wrong answer) so the
+ * number stands out under each image (TACHES D-043).
+ */
+function StationHint({ station, tone }: { station?: SlotStation; tone: 'good' | 'wrong' }) {
   const { t } = useTranslation();
   if (!station || station.stationId == null) return null;
+  const toneCls =
+    tone === 'good'
+      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+      : 'bg-rose-50 border-rose-300 text-rose-800';
   return (
-    <span className="mt-1 flex items-center gap-1 text-[11px] text-gray-500">
-      <MapPin className="w-3 h-3 flex-shrink-0 text-gray-400" />
-      <span className="font-mono text-gray-600">#{station.stationId}</span>
-      <span className="truncate">{station.stationName ?? t('editorMystery:enigmas.unknownStation')}</span>
+    <span className={`mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm ${toneCls}`}>
+      <MapPin className="w-4 h-4 flex-shrink-0" />
+      <span className="font-bold whitespace-nowrap">
+        {t('editorMystery:enigmas.stationBadge', { number: station.stationId })}
+      </span>
+      {station.stationName && <span className="truncate opacity-80">· {station.stationName}</span>}
     </span>
   );
 }
@@ -375,7 +385,7 @@ export function EnigmasSection() {
                         onChange={(filename) => updateEnigma(i, { good_answer_image: filename })}
                         previewSize="lg"
                       />
-                      <StationHint station={stations?.good_answer_station} />
+                      <StationHint station={stations?.good_answer_station} tone="good" />
                     </div>
                     <div>
                       <AssetUploadField
@@ -384,7 +394,7 @@ export function EnigmasSection() {
                         onChange={(filename) => updateEnigma(i, { wrong_answer_image: filename })}
                         previewSize="lg"
                       />
-                      <StationHint station={stations?.wrong_answer_station} />
+                      <StationHint station={stations?.wrong_answer_station} tone="wrong" />
                     </div>
                     {fourAnswers && (
                       <>
