@@ -165,18 +165,19 @@
     "ticketHint": "Scannez le QR code, ou saisissez ce code dans le jeu."
   },
   "trusted": {
-    "title": "Mes téléphones",
-    "hint": "Les téléphones de votre équipe n'ont jamais besoin de code, quel que soit le scénario. Cliquez sur « Enregistrer un téléphone », puis scannez le QR code avec ce téléphone.",
-    "unnamed": "Téléphone sans nom",
+    "title": "Mes téléphones / tablettes",
+    "hint": "Les téléphones et tablettes de votre équipe n'ont jamais besoin de code, quel que soit le scénario. Cliquez sur « Enregistrer un appareil », puis scannez le QR code avec ce téléphone ou cette tablette.",
+    "unnamed": "Appareil sans nom",
     "lastSeen": "Dernière utilisation : {{date}}",
     "pending": "En attente du scan (QR valable jusqu'au {{date}})",
     "revoke": "Retirer",
     "cancel": "Annuler",
-    "revokeConfirm": "Retirer « {{name}} » ? Ce téléphone devra de nouveau saisir un code.",
-    "labelPlaceholder": "Nom du téléphone (ex. : Accueil)",
-    "add": "Enregistrer un téléphone",
-    "qrTitle": "Scannez avec le téléphone à enregistrer",
-    "qrHint": "Ce QR code ne sert qu'une fois. Ouvrez-le dans le navigateur habituel du téléphone : en navigation privée, l'enregistrement est perdu à la fermeture.",
+    "revokeConfirm": "Retirer « {{name}} » ? Cet appareil devra de nouveau saisir un code.",
+    "labelPlaceholder": "Nom de l'appareil (ex. : Accueil)",
+    "add": "Enregistrer un appareil",
+    "qrTitle": "Scannez avec le téléphone ou la tablette à enregistrer",
+    "qrHint": "Ce QR code ne sert qu'une fois. Ouvrez-le dans le navigateur habituel de l'appareil.",
+    "qrPrivateWarning": "Pas de navigation privée : l'enregistrement serait perdu à la fermeture de l'onglet, et l'appareil redemanderait un code.",
     "qrExpires": "Valable jusqu'au {{date}}"
   }
 }

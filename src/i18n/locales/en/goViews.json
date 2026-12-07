@@ -165,18 +165,19 @@
     "ticketHint": "Scan the QR code, or type this code in the game."
   },
   "trusted": {
-    "title": "My phones",
-    "hint": "Your team's phones never need a code, whatever the scenario. Click “Register a phone”, then scan the QR code with that phone.",
-    "unnamed": "Unnamed phone",
+    "title": "My phones / tablets",
+    "hint": "Your team's phones and tablets never need a code, whatever the scenario. Click “Register a device”, then scan the QR code with that phone or tablet.",
+    "unnamed": "Unnamed device",
     "lastSeen": "Last used: {{date}}",
     "pending": "Waiting to be scanned (QR valid until {{date}})",
     "revoke": "Remove",
     "cancel": "Cancel",
-    "revokeConfirm": "Remove “{{name}}”? This phone will need a code again.",
-    "labelPlaceholder": "Phone name (e.g. Front desk)",
-    "add": "Register a phone",
-    "qrTitle": "Scan with the phone to register",
-    "qrHint": "This QR code works once. Open it in the phone's usual browser: in a private tab, the registration is lost when the tab closes.",
+    "revokeConfirm": "Remove “{{name}}”? This device will need a code again.",
+    "labelPlaceholder": "Device name (e.g. Front desk)",
+    "add": "Register a device",
+    "qrTitle": "Scan with the phone or tablet to register",
+    "qrHint": "This QR code works once. Open it in the device's usual browser.",
+    "qrPrivateWarning": "No private browsing: the registration would be lost when the tab closes, and the device would ask for a code again.",
     "qrExpires": "Valid until {{date}}"
   }
 }

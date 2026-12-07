@@ -165,18 +165,19 @@
     "ticketHint": "Escanee el código QR o introduzca este código en el juego."
   },
   "trusted": {
-    "title": "Mis teléfonos",
-    "hint": "Los teléfonos de su equipo nunca necesitan código, sea cual sea el escenario. Haga clic en «Registrar un teléfono» y escanee el código QR con ese teléfono.",
-    "unnamed": "Teléfono sin nombre",
+    "title": "Mis teléfonos / tabletas",
+    "hint": "Los teléfonos y tabletas de su equipo nunca necesitan código, sea cual sea el escenario. Haga clic en «Registrar un dispositivo» y escanee el código QR con ese teléfono o tableta.",
+    "unnamed": "Dispositivo sin nombre",
     "lastSeen": "Último uso: {{date}}",
     "pending": "Pendiente de escaneo (QR válido hasta el {{date}})",
     "revoke": "Quitar",
     "cancel": "Cancelar",
-    "revokeConfirm": "¿Quitar «{{name}}»? Este teléfono tendrá que volver a introducir un código.",
-    "labelPlaceholder": "Nombre del teléfono (p. ej.: Recepción)",
-    "add": "Registrar un teléfono",
-    "qrTitle": "Escanee con el teléfono que desea registrar",
-    "qrHint": "Este código QR sirve una sola vez. Ábralo en el navegador habitual del teléfono: en navegación privada, el registro se pierde al cerrarla.",
+    "revokeConfirm": "¿Quitar «{{name}}»? Este dispositivo tendrá que volver a introducir un código.",
+    "labelPlaceholder": "Nombre del dispositivo (p. ej.: Recepción)",
+    "add": "Registrar un dispositivo",
+    "qrTitle": "Escanee con el teléfono o la tableta que desea registrar",
+    "qrHint": "Este código QR sirve una sola vez. Ábralo en el navegador habitual del dispositivo.",
+    "qrPrivateWarning": "Sin navegación privada: el registro se perdería al cerrar la pestaña y el dispositivo volvería a pedir un código.",
     "qrExpires": "Válido hasta el {{date}}"
   }
 }

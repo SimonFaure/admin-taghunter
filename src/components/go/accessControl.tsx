@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  AlertTriangle,
   Check,
   KeyRound,
   Loader2,
@@ -794,7 +795,15 @@ export function TrustedDevicesCard({
               <QRCodeSVG value={enroll.url} size={220} level="M" marginSize={2} />
             </div>
             <p className="mt-4 text-sm text-slate-600">{t('goViews:trusted.qrHint')}</p>
-            <p className="mt-1 text-xs text-slate-400">{t('goViews:trusted.qrExpires', { date: fmt(enroll.expires) })}</p>
+            {/* D-051: the private-browsing trap gets its own, unmissable alert. */}
+            <div
+              role="alert"
+              className="mt-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-left text-sm font-medium text-amber-900"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <span>{t('goViews:trusted.qrPrivateWarning')}</span>
+            </div>
+            <p className="mt-3 text-xs text-slate-400">{t('goViews:trusted.qrExpires', { date: fmt(enroll.expires) })}</p>
             <button
               type="button"
               onClick={() => setEnroll(null)}
