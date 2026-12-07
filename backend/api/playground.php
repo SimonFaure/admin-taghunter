@@ -13,6 +13,7 @@ require_once __DIR__ . '/../utils/EventsSettings.php';
 require_once __DIR__ . '/../utils/EventsCheckin.php';
 require_once __DIR__ . '/../utils/LicenseeCustomers.php';
 require_once __DIR__ . '/../utils/MysteryScoring.php';
+require_once __DIR__ . '/../utils/StationVisuals.php';
 
 SecurityHeaders::setHeaders();
 setCorsHeaders();
@@ -1196,6 +1197,23 @@ try {
         // scenarios' own values.
         $mysteryScoring = MysteryScoring::load($db, $userId);
 
+        // D-049: the scenarios played with one set of printed station visuals
+        // per language ("Visuels balises" document in several languages), with
+        // those languages. Absent uniqid = the same visuals in every language.
+        // In the manifest rather than game_data: it follows the scenario FILES,
+        // which no content hash covers, and the manifest is fetched every cycle
+        // and relayed to LAN peers as-is. Never allowed to break the sync.
+        try {
+            $stationVisuals = StationVisuals::manifestMap(
+                $db,
+                array_merge(array_column($customScenarios, 'uniqid'), array_column($productScenarios, 'uniqid')),
+                $userId
+            );
+        } catch (Throwable $e) {
+            error_log('playground station_visuals: ' . $e->getMessage());
+            $stationVisuals = [];
+        }
+
         // Licensee customers (add_licensee_customers.sql). The KEY's presence
         // tells the playground this studio supports customers - it hides the
         // feature (and never pushes customer events) when absent.
@@ -1249,6 +1267,9 @@ try {
             'client_game_type_overrides' => $overrides,
             'client_preferences' => $clientPrefs,
         ] + ($mysteryScoring !== null ? ['mystery_scoring' => MysteryScoring::forJson($mysteryScoring)] : []) + [
+            // Always an object, even empty, so the playground can tell "no
+            // scenario needs per-language visuals" from an older studio.
+            'station_visuals' => $stationVisuals ?: new stdClass(),
             // Snapshot time (ms). Devices pass manifests to each other over the
             // LAN when offline; this orders them so only a strictly newer cloud
             // snapshot can delete content on a peer.

@@ -25,6 +25,7 @@ import {
   detectDocumentType,
   documentTypeLabel,
   requiredDocuments,
+  stationVisualsLanguages,
 } from '../scenarios/documentTypes';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
@@ -1198,6 +1199,36 @@ export function ScenariosView({
                   </button>
                 )}
               </div>
+
+              {/* D-049: one set of station visuals per language, or one for all.
+                  Automatic, from the languages of the "Visuels balises"
+                  document below; Playground shows the same thing. */}
+              {requiredDocuments(selectedScenario?.game_type ?? '').some((d) => d.id === 'visuels_balises') &&
+                (() => {
+                  const visualLangs = stationVisualsLanguages(
+                    selectedScenario?.game_type ?? '',
+                    scenarioFiles,
+                    (typeof parsedGameData?.default_language === 'string' && parsedGameData.default_language) || 'fr',
+                  );
+                  return visualLangs.length > 0 ? (
+                    <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                      <span>
+                        <strong>Visuels balises : un jeu par langue</strong> ({visualLangs.map((l) => l.toUpperCase()).join(', ')}).
+                        Le document « Visuels balises » existe en plusieurs langues : on installe sur le terrain les visuels de la
+                        langue de la partie. Playground l'indique au lancement.
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mb-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                      <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                      <span>
+                        <strong>Visuels balises : les mêmes pour toutes les langues.</strong> Ajoutez une version dans une autre
+                        langue au document « Visuels balises » si ce scénario demande des visuels différents par langue.
+                      </span>
+                    </div>
+                  );
+                })()}
 
               {scenarioFiles.length > 0 ? (
                 <div className="space-y-2">

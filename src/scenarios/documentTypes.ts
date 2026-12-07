@@ -63,6 +63,62 @@ export function resolveDocumentType(gameType: string, fileName: string, docType?
   return docType || detectDocumentType(gameType, fileName);
 }
 
+/** The scenario file fields stationVisualsLanguages() reads. */
+export interface StationVisualsFile {
+  id: number;
+  name: string;
+  language?: string | null;
+  parent_file_id?: number | null;
+  doc_type?: string | null;
+  no_translation?: boolean;
+}
+
+/**
+ * A station visuals document recognised by NAME for D-049. Stricter than the
+ * checklist's VISUELS_BALISES, whose bare "balise" branch also catches
+ * documents such as "Correspondance cônes / balises".
+ */
+const STATION_VISUALS_NAME = /visuels?\s+(de\s+|des\s+)?balises?/;
+
+/**
+ * Station visuals per language (D-049): the languages the "Visuels balises"
+ * document exists in when there are at least two of them, i.e. the scenario is
+ * played with one set of printed visuals per language. Empty = one set for
+ * every language (or no visuals document). A primary file without a language
+ * is in the scenario's default language; a document ticked "Pas de traduction
+ * nécessaire" never counts.
+ *
+ * Mirrored server-side by backend/utils/StationVisuals.php (what Playground
+ * gets) - KEEP IN SYNC.
+ */
+export function stationVisualsLanguages(
+  gameType: string,
+  files: readonly StationVisualsFile[],
+  defaultLang: string,
+): string[] {
+  if (!requiredDocuments(gameType).some((d) => d.id === 'visuels_balises')) return [];
+  const isVisuals = (f: StationVisualsFile) =>
+    f.doc_type ? f.doc_type === 'visuels_balises' : STATION_VISUALS_NAME.test(normalize(f.name));
+  const groups = new Map<number, StationVisualsFile[]>();
+  for (const f of files) {
+    const key = f.parent_file_id ?? f.id;
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
+  const langs = new Set<string>();
+  for (const members of groups.values()) {
+    const primary = members.find((m) => m.parent_file_id == null);
+    if (!primary || primary.no_translation) continue;
+    if (!isVisuals(primary)) continue;
+    const docLangs = new Set(
+      members
+        .map((m) => m.language || (m.parent_file_id == null ? defaultLang : ''))
+        .filter((l): l is string => !!l),
+    );
+    if (docLangs.size >= 2) docLangs.forEach((l) => langs.add(l));
+  }
+  return [...langs].sort();
+}
+
 export function documentTypeLabel(gameType: string, id: string): string {
   return requiredDocuments(gameType).find((d) => d.id === id)?.label ?? 'Autre';
 }
