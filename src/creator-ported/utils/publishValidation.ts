@@ -12,6 +12,12 @@ export interface ValidationIssue {
 /** One rule that was evaluated, whether it passed or not. */
 export interface ValidationCheck extends ValidationIssue {
   ok: boolean;
+  /**
+   * A guard against an inconsistent or over-limit setup (not something to fill
+   * in): only meaningful when it fails, so the Scenario overview hides it once
+   * it passes.
+   */
+  guard?: boolean;
 }
 
 export interface ValidationResult {
@@ -28,6 +34,10 @@ function check(issues: ValidationCheck[], condition: boolean, field: string, mes
   issues.push({ field, message, severity, ok: condition });
 }
 
+function guard(issues: ValidationCheck[], condition: boolean, field: string, message: string, severity: ValidationSeverity) {
+  issues.push({ field, message, severity, ok: condition, guard: true });
+}
+
 function result(checks: ValidationCheck[]): ValidationResult {
   const failed = checks.filter((c) => !c.ok).map(({ field, message, severity }) => ({ field, message, severity }));
   return {
@@ -41,31 +51,31 @@ function result(checks: ValidationCheck[]): ValidationResult {
 export function validateTagquestConfig(config: any, scenarioTitle: string, scenarioDescription: string): ValidationResult {
   const issues: ValidationCheck[] = [];
 
-  check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
-  check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
-  check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
+  check(issues, !!scenarioTitle?.trim(), 'title', 'Titre du scénario requis', 'error');
+  check(issues, !!scenarioDescription?.trim(), 'description', 'Description du scénario requise', 'warning');
+  check(issues, !!config.background_image, 'background_image', 'Image de fond requise', 'error');
   if (config.use_default_template === false) {
-    check(issues, !!config.custom_template, 'custom_template', 'Custom template is required when "Use default template" is off', 'error');
+    check(issues, !!config.custom_template, 'custom_template', 'Modèle personnalisé requis quand « Utiliser le modèle par défaut » est désactivé', 'error');
   }
 
   const questCount = config.quests?.length ?? 0;
-  check(issues, questCount > 0, 'quests', 'At least one quest is required', 'error');
-  check(issues, questCount <= 6, 'quests', 'Quest supports at most 6 quests', 'error');
+  check(issues, questCount > 0, 'quests', 'Au moins une quête requise', 'error');
+  guard(issues, questCount <= 6, 'quests', 'Quest accepte 6 quêtes au maximum', 'error');
 
   if (questCount > 0) {
     config.quests.forEach((q: any, i: number) => {
-      check(issues, !!q.main_image, `quests[${i}].main_image`, `Quest ${i + 1}: main image is required`, 'error');
-      check(issues, !!q.image_1, `quests[${i}].image_1`, `Quest ${i + 1}: top-left piece is required`, 'error');
-      check(issues, !!q.image_2, `quests[${i}].image_2`, `Quest ${i + 1}: top-right piece is required`, 'error');
-      check(issues, !!q.image_3, `quests[${i}].image_3`, `Quest ${i + 1}: bottom-left piece is required`, 'error');
-      check(issues, !!q.image_4, `quests[${i}].image_4`, `Quest ${i + 1}: bottom-right piece is required`, 'error');
-      check(issues, !!q.name, `quests[${i}].name`, `Quest ${i + 1}: name is required`, 'warning');
-      check(issues, !!q.points && q.points !== '0', `quests[${i}].points`, `Quest ${i + 1}: points should be greater than 0`, 'warning');
+      check(issues, !!q.main_image, `quests[${i}].main_image`, `Quête ${i + 1} : image principale requise`, 'error');
+      check(issues, !!q.image_1, `quests[${i}].image_1`, `Quête ${i + 1} : pièce en haut à gauche requise`, 'error');
+      check(issues, !!q.image_2, `quests[${i}].image_2`, `Quête ${i + 1} : pièce en haut à droite requise`, 'error');
+      check(issues, !!q.image_3, `quests[${i}].image_3`, `Quête ${i + 1} : pièce en bas à gauche requise`, 'error');
+      check(issues, !!q.image_4, `quests[${i}].image_4`, `Quête ${i + 1} : pièce en bas à droite requise`, 'error');
+      check(issues, !!q.name, `quests[${i}].name`, `Quête ${i + 1} : nom requis`, 'warning');
+      check(issues, !!q.points && q.points !== '0', `quests[${i}].points`, `Quête ${i + 1} : les points doivent être supérieurs à 0`, 'warning');
     });
   }
 
   const levelCount = Object.keys(config.levels ?? {}).length;
-  check(issues, levelCount > 0, 'levels', 'At least one level is required', 'warning');
+  check(issues, levelCount > 0, 'levels', 'Au moins un niveau requis', 'warning');
 
   // Malus station: the trap balise whose every punch costs `malus_points`.
   // Points without a station (or the reverse) is always an authoring oversight
@@ -75,11 +85,11 @@ export function validateTagquestConfig(config: any, scenarioTitle: string, scena
   // Signed or not: the editor asks for a negative value, older scenarios are positive.
   const malusPoints = Math.abs(parseInt(String(config.malus_points ?? '0'), 10) || 0);
   const malusStation = config.malus_station ?? null;
-  check(issues, !(malusPoints > 0 && malusStation == null), 'malus_station', 'Malus points are set but no malus station is selected - no punch will ever trigger the malus', 'warning');
-  check(issues, !(malusStation != null && malusPoints <= 0), 'malus_points', 'A malus station is selected but malus points are 0 - punching it will cost nothing', 'warning');
+  guard(issues, !(malusPoints > 0 && malusStation == null), 'malus_station', "Des points de malus sont définis mais aucune balise malus n'est choisie : aucun bip ne déclenchera le malus", 'warning');
+  guard(issues, !(malusStation != null && malusPoints <= 0), 'malus_points', 'Une balise malus est choisie mais les points de malus sont à 0 : la biper ne coûtera rien', 'warning');
 
-  check(issues, !!config.end_station && config.end_station !== '0', 'end_station', 'End station number should be set', 'warning');
-  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'Default game time should be greater than 0', 'warning');
+  check(issues, !!config.end_station && config.end_station !== '0', 'end_station', 'Le numéro de la balise de fin doit être renseigné', 'warning');
+  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'La durée de jeu par défaut doit être supérieure à 0', 'warning');
 
   return result(issues);
 }
@@ -87,31 +97,31 @@ export function validateTagquestConfig(config: any, scenarioTitle: string, scena
 export function validateMysteryConfig(config: any, scenarioTitle: string, scenarioDescription: string): ValidationResult {
   const issues: ValidationCheck[] = [];
 
-  check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
-  check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
-  check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
-  check(issues, !!config.levels_gauge_image, 'levels_gauge_image', 'Levels gauge image is required', 'warning');
-  check(issues, !!config.levels_gauge_image_with_content, 'levels_gauge_image_with_content', 'Levels gauge with content image is required', 'warning');
-  check(issues, !!config.time_background_image, 'time_background_image', 'Time background image is required', 'warning');
-  check(issues, !!config.score_background_image, 'score_background_image', 'Score background image is required', 'warning');
-  check(issues, !!config.enigmas_header_image, 'enigmas_header_image', 'Enigmas header image is required', 'warning');
+  check(issues, !!scenarioTitle?.trim(), 'title', 'Titre du scénario requis', 'error');
+  check(issues, !!scenarioDescription?.trim(), 'description', 'Description du scénario requise', 'warning');
+  check(issues, !!config.background_image, 'background_image', 'Image de fond requise', 'error');
+  check(issues, !!config.levels_gauge_image, 'levels_gauge_image', 'Jauge vide, fond requise', 'warning');
+  check(issues, !!config.levels_gauge_image_with_content, 'levels_gauge_image_with_content', 'Jauge vide, cadre requise', 'warning');
+  check(issues, !!config.time_background_image, 'time_background_image', 'Fond du temps requis', 'warning');
+  check(issues, !!config.score_background_image, 'score_background_image', 'Fond du score requis', 'warning');
+  check(issues, !!config.enigmas_header_image, 'enigmas_header_image', 'En-tête des énigmes requis', 'warning');
 
   const enigmaCount = config.enigmas?.length ?? 0;
-  check(issues, enigmaCount > 0, 'enigmas', 'At least one enigma is required', 'error');
+  check(issues, enigmaCount > 0, 'enigmas', 'Au moins une énigme requise', 'error');
 
   if (enigmaCount > 0) {
     config.enigmas.forEach((e: any, i: number) => {
-      check(issues, !!e.good_answer_image, `enigmas[${i}].good_answer_image`, `Enigma ${i + 1}: good answer image is required`, 'error');
-      check(issues, !!e.text, `enigmas[${i}].text`, `Enigma ${i + 1}: text/question is required`, 'warning');
-      check(issues, !!e.good_answer_points && e.good_answer_points !== '0', `enigmas[${i}].good_answer_points`, `Enigma ${i + 1}: good answer points should be greater than 0`, 'warning');
+      check(issues, !!e.good_answer_image, `enigmas[${i}].good_answer_image`, `Énigme ${i + 1} : image de la bonne réponse requise`, 'error');
+      check(issues, !!e.text, `enigmas[${i}].text`, `Énigme ${i + 1} : question / texte requis`, 'warning');
+      check(issues, !!e.good_answer_points && e.good_answer_points !== '0', `enigmas[${i}].good_answer_points`, `Énigme ${i + 1} : les points de bonne réponse doivent être supérieurs à 0`, 'warning');
     });
   }
 
   const levelCount = Object.keys(config.levels ?? {}).length;
-  check(issues, levelCount > 0, 'levels', 'At least one level is required', 'warning');
+  check(issues, levelCount > 0, 'levels', 'Au moins un niveau requis', 'warning');
 
-  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'Default game time should be greater than 0', 'warning');
-  check(issues, !!config.score_full_game && config.score_full_game !== '0', 'score_full_game', 'Full game score should be greater than 0', 'warning');
+  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'La durée de jeu par défaut doit être supérieure à 0', 'warning');
+  check(issues, !!config.score_full_game && config.score_full_game !== '0', 'score_full_game', 'Le score pour remplir la jauge doit être supérieur à 0', 'warning');
 
   return result(issues);
 }
@@ -120,25 +130,25 @@ export function validateMysteryConfig(config: any, scenarioTitle: string, scenar
 export function validateClashConfig(config: any, scenarioTitle: string, scenarioDescription: string): ValidationResult {
   const issues: ValidationCheck[] = [];
 
-  check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
-  check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
-  check(issues, !!config.map_image, 'map_image', 'Territory map image is required', 'error');
+  check(issues, !!scenarioTitle?.trim(), 'title', 'Titre du scénario requis', 'error');
+  check(issues, !!scenarioDescription?.trim(), 'description', 'Description du scénario requise', 'warning');
+  check(issues, !!config.map_image, 'map_image', 'Carte des territoires requise', 'error');
 
   const clans = config.clans ?? [];
-  check(issues, clans.length >= 2, 'clans', 'At least 2 clans are required', 'error');
-  check(issues, clans.length <= 4, 'clans', 'Clash supports at most 4 clans', 'error');
+  check(issues, clans.length >= 2, 'clans', 'Au moins 2 clans requis', 'error');
+  guard(issues, clans.length <= 4, 'clans', 'Clash accepte 4 clans au maximum', 'error');
   clans.forEach((clan: any, i: number) => {
-    check(issues, !!clan.banner, `clans[${i}].banner`, `Clan ${i + 1}: banner image is required`, 'error');
-    check(issues, !!clan.logo, `clans[${i}].logo`, `Clan ${i + 1}: logo/emblem image is required`, 'error');
-    check(issues, !!clan.name, `clans[${i}].name`, `Clan ${i + 1}: default name is required`, 'warning');
+    check(issues, !!clan.banner, `clans[${i}].banner`, `Clan ${i + 1} : bannière requise`, 'error');
+    check(issues, !!clan.logo, `clans[${i}].logo`, `Clan ${i + 1} : logo / emblème requis`, 'error');
+    check(issues, !!clan.name, `clans[${i}].name`, `Clan ${i + 1} : nom par défaut requis`, 'warning');
   });
 
   const territories = config.territories ?? [];
-  check(issues, territories.length >= 2, 'territories', 'Clash requires at least 2 territories', 'error');
+  check(issues, territories.length >= 2, 'territories', 'Au moins 2 territoires requis', 'error');
   territories.forEach((t: any, ti: number) => {
     const balises = Array.isArray(t.balises) ? t.balises : [];
-    check(issues, balises.length > 0, `territories[${ti}].balises`, `Territory ${ti + 1}: at least one balise station is required`, 'error');
-    check(issues, !!t.points && t.points !== '0', `territories[${ti}].points`, `Territory ${ti + 1}: points/minute should be greater than 0`, 'warning');
+    check(issues, balises.length > 0, `territories[${ti}].balises`, `Territoire ${ti + 1} : au moins une balise requise`, 'error');
+    check(issues, !!t.points && t.points !== '0', `territories[${ti}].points`, `Territoire ${ti + 1} : les points par minute doivent être supérieurs à 0`, 'warning');
   });
 
   // A balise belongs to at most one territory - the playground's validation
@@ -148,7 +158,7 @@ export function validateClashConfig(config: any, scenarioTitle: string, scenario
   territories.forEach((t: { balises?: unknown }, ti: number) => {
     (Array.isArray(t.balises) ? t.balises : []).forEach((n: number) => {
       if (baliseOwner.has(n)) {
-        check(issues, false, `territories[${ti}].balises`, `Territory ${ti + 1}: balise ${n} is already used by territory ${baliseOwner.get(n)! + 1} - a balise can belong to only one territory`, 'error');
+        guard(issues, false, `territories[${ti}].balises`, `Territoire ${ti + 1} : la balise ${n} est déjà utilisée par le territoire ${baliseOwner.get(n)! + 1} (une balise ne peut appartenir qu'à un seul territoire)`, 'error');
       } else {
         baliseOwner.set(n, ti);
       }
@@ -157,7 +167,7 @@ export function validateClashConfig(config: any, scenarioTitle: string, scenario
 
   // The Purge media is optional (no image ⇒ feature disabled at launch), but a
   // sound without an image will never play - flag the likely oversight.
-  check(issues, !(config.purge_sound && !config.purge_image), 'purge_sound', 'Purge sound is set but there is no purge image - the purge is disabled (and the sound never plays) until an image is uploaded', 'warning');
+  guard(issues, !(config.purge_sound && !config.purge_image), 'purge_sound', "Un son de purge est défini mais il n'y a pas d'image de purge : la purge reste désactivée (et le son ne joue jamais) tant qu'aucune image n'est téléversée", 'warning');
 
   // The purge station can never double as a territory balise: the same physical
   // punch cannot both validate a territory and fire a purge, and the playground
@@ -166,16 +176,16 @@ export function validateClashConfig(config: any, scenarioTitle: string, scenario
   const purgeStation = Number(config.purge_station ?? DEFAULT_CLASH_PURGE_STATION);
   territories.forEach((t: { balises?: unknown }, ti: number) => {
     const balises = Array.isArray(t.balises) ? t.balises : [];
-    check(
+    guard(
       issues,
       !balises.includes(purgeStation),
       `territories[${ti}].balises`,
-      `Territory ${ti + 1}: balise ${purgeStation} is the Purge station - a station cannot both validate a territory and fire a purge. Remove it here, or change the purge station in "The Purge".`,
+      `Territoire ${ti + 1} : la balise ${purgeStation} est la balise de purge. Une balise ne peut pas à la fois valider un territoire et déclencher une purge : retirez-la ici, ou changez la balise de purge dans « La Purge ».`,
       'error',
     );
   });
 
-  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'Default game time should be greater than 0', 'warning');
+  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'La durée de jeu par défaut doit être supérieure à 0', 'warning');
 
   return result(issues);
 }
@@ -184,55 +194,55 @@ export function validateClashConfig(config: any, scenarioTitle: string, scenario
 export function validateTracksConfig(config: any, scenarioTitle: string, scenarioDescription: string): ValidationResult {
   const issues: ValidationCheck[] = [];
 
-  check(issues, !!scenarioTitle?.trim(), 'title', 'Scenario title is required', 'error');
-  check(issues, !!scenarioDescription?.trim(), 'description', 'Scenario description is required', 'warning');
-  check(issues, !!config.background_image, 'background_image', 'Background image is required', 'error');
-  check(issues, !!config.map_image, 'map_image', 'Map image is required', 'error');
-  check(issues, !!config.team_name_background_image, 'team_name_background_image', 'Team name frame is required', 'warning');
-  check(issues, !!config.timer_background_image, 'timer_background_image', 'Timer frame is required', 'warning');
-  check(issues, !!config.score_background_image, 'score_background_image', 'Score frame is required', 'warning');
+  check(issues, !!scenarioTitle?.trim(), 'title', 'Titre du scénario requis', 'error');
+  check(issues, !!scenarioDescription?.trim(), 'description', 'Description du scénario requise', 'warning');
+  check(issues, !!config.background_image, 'background_image', 'Image de fond requise', 'error');
+  check(issues, !!config.map_image, 'map_image', 'Image de la carte requise', 'error');
+  check(issues, !!config.team_name_background_image, 'team_name_background_image', "Cadre du nom d'équipe requis", 'warning');
+  check(issues, !!config.timer_background_image, 'timer_background_image', 'Cadre du chronomètre requis', 'warning');
+  check(issues, !!config.score_background_image, 'score_background_image', 'Cadre du score requis', 'warning');
 
   const checkpointCount = config.checkpoints?.length ?? 0;
-  check(issues, checkpointCount > 0, 'checkpoints', 'At least one checkpoint is required', 'error');
+  check(issues, checkpointCount > 0, 'checkpoints', 'Au moins un point de contrôle requis', 'error');
   // Hard cap (retours point 48) - blocks publishing a course over the limit
   // instead of quietly cutting it down. The editor also refuses to add past it.
-  check(
+  guard(
     issues,
     checkpointCount <= TRACKS_MAX_CHECKPOINTS,
     'checkpoints',
-    `A Track scenario cannot exceed ${TRACKS_MAX_CHECKPOINTS} checkpoints (this one has ${checkpointCount}) - remove the extra ones`,
+    `Un scénario Track ne peut pas dépasser ${TRACKS_MAX_CHECKPOINTS} points de contrôle (celui-ci en a ${checkpointCount}) : supprimez ceux en trop`,
     'error',
   );
 
   if (checkpointCount > 0 && config.checkpoints_unique_image !== true) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     config.checkpoints.forEach((c: any, i: number) => {
-      check(issues, !!c.image, `checkpoints[${i}].image`, `Checkpoint ${i + 1}: image is required when per-checkpoint icons are on`, 'warning');
+      check(issues, !!c.image, `checkpoints[${i}].image`, `Point de contrôle ${i + 1} : image requise quand chaque point de contrôle a sa propre icône`, 'warning');
     });
   }
   if (checkpointCount > 0 && config.checkpoints_unique_image === true) {
-    check(issues, !!config.checkpoints_unique_image_id, 'checkpoints_unique_image_id', 'Common checkpoint icon is required when common-icon mode is on', 'error');
+    check(issues, !!config.checkpoints_unique_image_id, 'checkpoints_unique_image_id', 'Icône de point de contrôle commune requise quand le mode icône commune est activé', 'error');
   }
 
   const routes = config.routes ?? {};
   const anyRoute = Object.values(routes).some((r) => (r as { enabled?: boolean })?.enabled);
-  check(issues, anyRoute, 'routes', 'At least one route must be enabled', 'error');
+  check(issues, anyRoute, 'routes', 'Au moins un parcours doit être activé', 'error');
 
   const displays = config.displays ?? {};
   const anyDisplay = Object.values(displays).some((d) => (d as { enabled?: boolean })?.enabled);
-  check(issues, anyDisplay, 'displays', 'At least one display mode must be enabled', 'error');
+  check(issues, anyDisplay, 'displays', "Au moins un mode d'affichage doit être activé", 'error');
 
   const playModes = config.play_modes ?? {};
   const anyPlayMode = Object.values(playModes).some((p) => (p as { enabled?: boolean })?.enabled);
-  check(issues, anyPlayMode, 'play_modes', 'At least one play mode must be enabled', 'error');
+  check(issues, anyPlayMode, 'play_modes', 'Au moins un mode de jeu doit être activé', 'error');
 
   const scoreTypes = config.score_types ?? {};
   const enabledScores = Object.entries(scoreTypes).filter(([, v]) => (v as { enabled?: boolean })?.enabled);
-  check(issues, enabledScores.length > 0, 'score_types', 'At least one score type must be enabled', 'error');
+  check(issues, enabledScores.length > 0, 'score_types', 'Au moins un type de score doit être activé', 'error');
   const hasDefault = enabledScores.some(([, v]) => (v as { default?: boolean })?.default);
-  check(issues, enabledScores.length === 0 || hasDefault, 'score_types', 'One enabled score type must be marked as default', 'warning');
+  check(issues, enabledScores.length === 0 || hasDefault, 'score_types', 'Un des types de score activés doit être marqué par défaut', 'warning');
 
-  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'Default game time should be greater than 0', 'warning');
+  check(issues, !!config.default_time && config.default_time !== '0', 'default_time', 'La durée de jeu par défaut doit être supérieure à 0', 'warning');
 
   return result(issues);
 }

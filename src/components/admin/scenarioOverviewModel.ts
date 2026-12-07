@@ -204,9 +204,6 @@ function forValidation(node: unknown, lang: Lang, missing: Set<string>, key?: st
   return node;
 }
 
-/** Validator checks that only exist to catch a mistake: listed when they fail, never as "done". */
-const GUARD_RE = /is set but|is selected but|is the Purge station|is already used|supports at most|cannot exceed/;
-
 function groupOfField(field: string): ChecklistGroup {
   if (/image|template|banner|logo|game_visual/.test(field)) return 'media';
   if (field === 'title' || field === 'description' || /\.(name|text)$/.test(field)) return 'texts';
@@ -387,7 +384,8 @@ export function buildOverview(scenario: OverviewScenario): ScenarioOverview {
     const description = ownText(raw.description, sourceLang);
     for (const c of adapter.validator(meta as never, title, description).checks) {
       checkedFields.add(c.field);
-      if (c.ok && GUARD_RE.test(c.message)) continue;
+      // Guards only exist to catch a mistake: listed when they fail, never as "done".
+      if (c.ok && c.guard) continue;
       items.push({ group: groupOfField(c.field), label: c.message, ok: c.ok, critical: c.severity === 'error' });
     }
   }
