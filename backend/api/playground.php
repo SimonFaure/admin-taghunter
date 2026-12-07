@@ -710,6 +710,19 @@ try {
         }
         unset($f);
 
+        // GO / Spot-only images (title images, Spot extra wrong answers) are
+        // never shown by the playground: leave them out of both file lists. The
+        // content_hash still covers them, so changing one only costs a
+        // metadata re-check, no download. A LAN mother serves from this same
+        // list, so its children skip them too.
+        $goOnly = playgroundGoOnlyMediaFiles($scenario);
+        if ($goOnly) {
+            $files = array_values(array_filter($files, function ($f) use ($goOnly) {
+                return !in_array($f['rel_path'] ?? '', $goOnly, true);
+            }));
+            $medias = array_values(array_diff($medias, $goOnly));
+        }
+
         Logger::log('playground', $method, 'get_scenario_game_data', $userId, ['uniqid' => $uniqid], ['success' => true, 'media_count' => count($medias), 'file_count' => count($files)], 200, 'playground');
         jsonResponseWithAuthState($db, $userId, [
             'scenario' => [
@@ -1719,6 +1732,42 @@ try {
         'error' => 'Internal server error',
         'message' => $e->getMessage(),
     ], 500);
+}
+
+// Media files of a scenario that only GO / Spot use, so the playground never
+// downloads them (TACHES D-045): the per-language title images
+// (`medias.images.go_title_image_<lang>`) and the Spot 4-tile extra wrong
+// answers (`wrong_answer_image_2` / `_3`, in `medias.enigmas[]`). The playground
+// itself shows two answer images per enigma, good_answer_image and
+// wrong_answer_image. A file also referenced by any other field, in `medias`,
+// `data` or `scenario_layout`, is kept. Returns basenames.
+function playgroundGoOnlyMediaFiles(array $scenario): array {
+    $isGoOnlyKey = function ($key): bool {
+        return is_string($key) && (
+            strpos($key, 'go_title_image_') === 0
+            || $key === 'wrong_answer_image_2'
+            || $key === 'wrong_answer_image_3'
+        );
+    };
+    $goOnly = [];
+    $used = [];
+    $walk = function ($value, bool $goOnlyBranch) use (&$walk, $isGoOnlyKey, &$goOnly, &$used) {
+        if (is_string($value)) {
+            $name = basename(trim($value));
+            if ($name === '') return;
+            if ($goOnlyBranch) $goOnly[$name] = true; else $used[$name] = true;
+            return;
+        }
+        if (!is_array($value)) return;
+        foreach ($value as $k => $child) {
+            $walk($child, $goOnlyBranch || $isGoOnlyKey($k));
+        }
+    };
+    foreach (['medias', 'data', 'scenario_layout'] as $col) {
+        $decoded = !empty($scenario[$col]) ? json_decode($scenario[$col], true) : null;
+        if (is_array($decoded)) $walk($decoded, false);
+    }
+    return array_keys(array_diff_key($goOnly, $used));
 }
 
 // Shared scenario-access check used by get_scenario_game_data, get_media,
