@@ -10,7 +10,7 @@
     "sectionTitle": "Checkpoints ({{count}})",
     "addCheckpoint": "Add checkpoint",
     "maxCheckpointsTitle": "Maximum {{max}} checkpoints",
-    "patternRowMismatch": "The bound pattern has {{rows}} row(s) for {{checkpoints}} checkpoint(s). The binding is positional (row 1 = checkpoint 1): while the two counts differ, checkpoints point at the wrong stations and the game scores them as missed. Fix the pattern before publishing.",
+    "patternRowMismatch": "The bound pattern has only {{rows}} row(s) for {{checkpoints}} checkpoint(s). The binding is positional (row 1 = checkpoint 1): checkpoints without a row have no station and the game will always score them as missed. Choose a pattern with at least as many rows as checkpoints (the shared patterns have 24).",
     "atCapNotice": "Limit reached: a Track scenario cannot exceed {{max}} checkpoints. Remove one before adding another.",
     "overCapWarning_one": "This scenario has {{total}} checkpoints, but Track allows at most {{max}}. Remove {{count}} checkpoint - publishing stays blocked while the limit is exceeded.",
     "overCapWarning_other": "This scenario has {{total}} checkpoints, but Track allows at most {{max}}. Remove {{count}} checkpoints - publishing stays blocked while the limit is exceeded.",
@@ -157,10 +157,6 @@
   },
   "sounds": {
     "sectionTitle": "Sounds"
-  },
-  "rankRewards": {
-    "sectionTitle": "Rank rewards — optional",
-    "hint": "Full-screen image and sound played at the end of a run when the team lands in the top 1, top 3 or top 10. Leave a field empty to play nothing. Scenarios imported from the legacy software often arrive with a sound already loaded here."
   },
   "typography": {
     "overrideOn": "Override on - element wins",

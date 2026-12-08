@@ -578,9 +578,8 @@ export function ZipImport({ onBack, onSuccess }: ZipImportProps) {
             'malus': 'malus_sound',
             'error': 'cheating_sound',
             'success': 'success_sound',
-            'top_1': 'top_1_sound',
-            'top_3': 'top_3_sound',
-            'top_10': 'top_10_sound'
+            // No top_1 / top_3 / top_10: rank-reward media are not used
+            // anywhere (2026-12-08), so they are neither mapped nor uploaded.
           };
 
           soundsData.forEach((sound) => {
@@ -588,6 +587,8 @@ export function ZipImport({ onBack, onSuccess }: ZipImportProps) {
             const soundId = sound.sound_id;
 
             if (!soundId) return;
+            // Rank-reward sounds (top_1 / top_3 / top_10): not used, skipped.
+            if (/^top_\d+$/.test(imageNumber)) return;
 
             // Check if image_number is a numeric quest_index
             if (/^\d+$/.test(imageNumber)) {
@@ -721,7 +722,6 @@ export function ZipImport({ onBack, onSuccess }: ZipImportProps) {
         // Collect all media IDs from game_meta fields
         const tagquestMediaFields = [
           'background_image', 'malus_container', 'malus_image', 'late_malus_image',
-          'top_1_image', 'top_3_image', 'top_10_image'
         ];
 
         tagquestMediaFields.forEach(field => {
@@ -954,7 +954,6 @@ export function ZipImport({ onBack, onSuccess }: ZipImportProps) {
         'game_refresh_button_image', 'game_refresh_button_hover_image',
         'steps_container_image', 'enigmas_header_image',
         'time_background_image', 'score_background_image',
-        'top_1_image', 'top_3_image', 'top_10_image',
         'team_name_background_image', 'levels_gauge_image',
         'levels_gauge_image_with_content', 'levels_gauge_player_icon_image',
         'levels_gauge_level_icon_image', 'malus_container', 'malus_image', 'late_malus_image'
@@ -968,7 +967,7 @@ export function ZipImport({ onBack, onSuccess }: ZipImportProps) {
 
       const soundFields = [
         'enigma_success', 'enigma_error', 'enigma_no_answer',
-        'top_1_sound', 'top_3_sound', 'top_10_sound', 'final_image_sound'
+        'final_image_sound'
       ];
 
       soundFields.forEach(field => {

@@ -44,11 +44,5 @@
   "tracks_checkpoints_unique_image_id": "Common checkpoint icon",
   "tracks_checkpoint_success": "Checkpoint success sound",
   "tracks_checkpoint_error": "Checkpoint error sound",
-  "tracks_checkpoint_no_answer": "Checkpoint no-answer sound",
-  "tracks_top_1_image": "Top 1 image",
-  "tracks_top_3_image": "Top 3 image",
-  "tracks_top_10_image": "Top 10 image",
-  "tracks_top_1_sound": "Top 1 sound",
-  "tracks_top_3_sound": "Top 3 sound",
-  "tracks_top_10_sound": "Top 10 sound"
+  "tracks_checkpoint_no_answer": "Checkpoint no-answer sound"
 }

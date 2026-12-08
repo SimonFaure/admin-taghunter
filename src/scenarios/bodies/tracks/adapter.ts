@@ -13,7 +13,7 @@ import { synthesizeLegacyTranslations, flattenToDefault } from '../../i18n/synth
 import type { Lang } from '../../i18n/types';
 import type { ScenarioAdapter, MediasColumn, EnumeratedMedia, ZipPayloadContext } from '../../types';
 import { TracksBody } from './TracksBody';
-import { tracksMediaSlots, tracksImageFields, tracksSoundFields } from './mediaSlots';
+import { tracksMediaSlots, tracksImageFields, tracksSoundFields, TRACKS_DROPPED_MEDIA_FIELDS } from './mediaSlots';
 import { defaultTracksGameMeta } from './defaults';
 
 const ALL_IMAGE_FIELDS: readonly string[] = tracksImageFields;
@@ -63,6 +63,8 @@ function cleanGameMetaForData(gameMeta: TracksGameMeta): Record<string, unknown>
   const copy: Record<string, unknown> = { ...(gameMeta as unknown as Record<string, unknown>) };
   for (const field of ALL_IMAGE_FIELDS) delete copy[field];
   for (const field of ALL_SOUND_FIELDS) delete copy[field];
+  // Rank rewards are no longer used: drop any legacy top_* value for good.
+  for (const field of TRACKS_DROPPED_MEDIA_FIELDS) delete copy[field];
   delete copy.scenario_video;
 
   if (Array.isArray(copy.checkpoints)) {

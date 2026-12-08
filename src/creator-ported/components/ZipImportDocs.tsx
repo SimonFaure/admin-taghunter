@@ -313,21 +313,6 @@ image_overscore_step_1,bronze.png`}
                       <td className="py-2 px-3">Instructions screen</td>
                     </tr>
                     <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_1_image</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.images.top_1_image</code></td>
-                      <td className="py-2 px-3">First place badge</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_3_image</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.images.top_3_image</code></td>
-                      <td className="py-2 px-3">Top 3 badge</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_10_image</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.images.top_10_image</code></td>
-                      <td className="py-2 px-3">Top 10 badge</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
                       <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">levels_gauge_image</code></td>
                       <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.images.levels_gauge_image</code></td>
                       <td className="py-2 px-3">Progress gauge</td>
@@ -378,21 +363,6 @@ image_overscore_step_1,bronze.png`}
                       <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">enigma_no_answer</code></td>
                       <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.sounds.enigma_no_answer</code></td>
                       <td className="py-2 px-3">No answer sound</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_1_sound</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.sounds.top_1_sound</code></td>
-                      <td className="py-2 px-3">First place fanfare</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_3_sound</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.sounds.top_3_sound</code></td>
-                      <td className="py-2 px-3">Top 3 sound</td>
-                    </tr>
-                    <tr className="border-b border-slate-800">
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">top_10_sound</code></td>
-                      <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-green-400">media.sounds.top_10_sound</code></td>
-                      <td className="py-2 px-3">Top 10 sound</td>
                     </tr>
                     <tr className="border-b border-slate-800">
                       <td className="py-2 px-3"><code className="bg-slate-800 px-2 py-1 rounded text-blue-400">final_image_sound</code></td>

@@ -44,11 +44,5 @@
   "tracks_checkpoints_unique_image_id": "Icône de point de contrôle commune",
   "tracks_checkpoint_success": "Son de réussite de point de contrôle",
   "tracks_checkpoint_error": "Son d'erreur de point de contrôle",
-  "tracks_checkpoint_no_answer": "Son d'absence de réponse de point de contrôle",
-  "tracks_top_1_image": "Image top 1",
-  "tracks_top_3_image": "Image top 3",
-  "tracks_top_10_image": "Image top 10",
-  "tracks_top_1_sound": "Son top 1",
-  "tracks_top_3_sound": "Son top 3",
-  "tracks_top_10_sound": "Son top 10"
+  "tracks_checkpoint_no_answer": "Son d'absence de réponse de point de contrôle"
 }

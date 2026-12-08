@@ -36,15 +36,24 @@ export const tracksMediaSlots: readonly MediaSlot[] = [
   { key: 'checkpoint_error', kind: 'sound', required: false, scope: 'type', label: 'Checkpoint error sound', labelKey: 'tracks_checkpoint_error' },
   { key: 'checkpoint_no_answer', kind: 'sound', required: false, scope: 'type', label: 'Checkpoint no-answer sound', labelKey: 'tracks_checkpoint_no_answer' },
 
-  // Rank rewards - shown/played at the end of a run when the team lands in the
-  // top 1 / 3 / 10. The runtime has always used these (legacy maximus assets
-  // travel in on import); they became authorable 2026-09-07, retours point 94.
-  { key: 'top_1_image', kind: 'image', required: false, scope: 'type', label: 'Top 1 image', labelKey: 'tracks_top_1_image' },
-  { key: 'top_3_image', kind: 'image', required: false, scope: 'type', label: 'Top 3 image', labelKey: 'tracks_top_3_image' },
-  { key: 'top_10_image', kind: 'image', required: false, scope: 'type', label: 'Top 10 image', labelKey: 'tracks_top_10_image' },
-  { key: 'top_1_sound', kind: 'sound', required: false, scope: 'type', label: 'Top 1 sound', labelKey: 'tracks_top_1_sound' },
-  { key: 'top_3_sound', kind: 'sound', required: false, scope: 'type', label: 'Top 3 sound', labelKey: 'tracks_top_3_sound' },
-  { key: 'top_10_sound', kind: 'sound', required: false, scope: 'type', label: 'Top 10 sound', labelKey: 'tracks_top_10_sound' },
+  // No rank rewards: the top 1 / top 3 / top 10 image + sound slots were
+  // dropped 2026-12-08 (see TRACKS_DROPPED_MEDIA_FIELDS below).
+] as const;
+
+/**
+ * Legacy rank-reward fields (top 1 / top 3 / top 10, image + sound). Track no
+ * longer uses them (2026-12-08): not editable, not published in `medias`, not
+ * shipped in ZIPs, and stripped from `game_data` on save, so an old scenario
+ * (often imported from maximus with an applause already loaded) loses them
+ * the next time it is saved. The Playground ignores them in any case.
+ */
+export const TRACKS_DROPPED_MEDIA_FIELDS = [
+  'top_1_image',
+  'top_3_image',
+  'top_10_image',
+  'top_1_sound',
+  'top_3_sound',
+  'top_10_sound',
 ] as const;
 
 /**
@@ -63,18 +72,12 @@ export const tracksImageFields = [
   'wrong_order_image',
   'missing_checkpoint_image',
   'checkpoints_unique_image_id',
-  'top_1_image',
-  'top_3_image',
-  'top_10_image',
 ] as const;
 
 export const tracksSoundFields = [
   'checkpoint_success',
   'checkpoint_error',
   'checkpoint_no_answer',
-  'top_1_sound',
-  'top_3_sound',
-  'top_10_sound',
   'final_image_sound',
   ...scenarioVideoSubtitleFields,
 ];

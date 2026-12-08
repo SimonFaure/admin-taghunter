@@ -10,7 +10,7 @@
     "sectionTitle": "Points de contrôle ({{count}})",
     "addCheckpoint": "Ajouter un point de contrôle",
     "maxCheckpointsTitle": "Maximum {{max}} points de contrôle",
-    "patternRowMismatch": "Le modèle associé compte {{rows}} ligne(s) pour {{checkpoints}} point(s) de contrôle. La correspondance est positionnelle (ligne 1 = point de contrôle 1) : tant que les deux nombres diffèrent, les points de contrôle sont reliés aux mauvaises balises et le jeu les comptera comme manqués. Corrigez le modèle avant de publier.",
+    "patternRowMismatch": "Le modèle associé ne compte que {{rows}} ligne(s) pour {{checkpoints}} point(s) de contrôle. La correspondance est positionnelle (ligne 1 = point de contrôle 1) : les points de contrôle sans ligne n'ont pas de balise et le jeu les comptera toujours comme manqués. Choisissez un modèle qui a au moins autant de lignes que de points de contrôle (les modèles fournis en ont 24).",
     "atCapNotice": "Limite atteinte : un scénario Track ne peut pas dépasser {{max}} points de contrôle. Supprimez-en un pour pouvoir en ajouter un autre.",
     "overCapWarning_one": "Ce scénario comporte {{total}} points de contrôle, alors que Track en accepte au maximum {{max}}. Supprimez {{count}} point de contrôle : la publication est bloquée tant que la limite est dépassée.",
     "overCapWarning_other": "Ce scénario comporte {{total}} points de contrôle, alors que Track en accepte au maximum {{max}}. Supprimez {{count}} points de contrôle : la publication est bloquée tant que la limite est dépassée.",
@@ -157,10 +157,6 @@
   },
   "sounds": {
     "sectionTitle": "Sons"
-  },
-  "rankRewards": {
-    "sectionTitle": "Récompenses de classement (optionnel)",
-    "hint": "Image plein écran et son joués à la fin d'un parcours quand l'équipe entre dans le top 1, le top 3 ou le top 10. Laissez un champ vide pour ne rien jouer. Les scénarios importés depuis l'ancien logiciel arrivent souvent avec un son déjà chargé ici."
   },
   "typography": {
     "overrideOn": "Remplacement activé - l'élément l'emporte",

@@ -17,7 +17,6 @@ import { HudFramesSection } from './sections/HudFramesSection';
 import { TextElementsSection } from './sections/TextElementsSection';
 import { FeedbackImagesSection } from './sections/FeedbackImagesSection';
 import { SoundsSection } from './sections/SoundsSection';
-import { RankRewardsSection } from './sections/RankRewardsSection';
 import { PatternSection } from './sections/PatternSection';
 
 export function TracksBody() {
@@ -35,7 +34,8 @@ export function TracksBody() {
       <TextElementsSection />
       <FeedbackImagesSection />
       <SoundsSection />
-      <RankRewardsSection />
+      {/* No rank rewards (top 1 / top 3 / top 10 image + sound): dropped
+          2026-12-08, the Playground no longer shows or plays them. */}
     </>
   );
 }

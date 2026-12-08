@@ -412,8 +412,9 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
         }
         // Mystery sounds live in game_sounds.csv (rows where `image_number` is
         // the legacy slot name + `sound_id` is the legacy media id). Modern
-        // gameMeta keys differ slightly (top_1 → top_1_sound, full_image →
-        // final_image_sound); rename to the new schema as we ingest.
+        // gameMeta keys differ slightly (full_image → final_image_sound);
+        // rename to the new schema as we ingest. Legacy top_1/top_3/top_10
+        // rank-reward sounds are NOT imported: no game uses them (2026-12-08).
         $soundsPath = ti_find_game_file($tempDir, $slug, 'game_sounds.csv');
         if ($soundsPath) {
             $mysterySoundMap = [
@@ -421,9 +422,6 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
                 'enigma_error' => 'enigma_error',
                 'enigma_no_answer' => 'enigma_no_answer',
                 'full_image' => 'final_image_sound',
-                'top_1' => 'top_1_sound',
-                'top_3' => 'top_3_sound',
-                'top_10' => 'top_10_sound',
             ];
             foreach (ti_parse_csv_file($soundsPath) as $s) {
                 $slot = $s['image_number'] ?? '';
@@ -478,14 +476,13 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
                 'malus' => 'malus_sound',
                 'error' => 'cheating_sound',
                 'success' => 'success_sound',
-                'top_1' => 'top_1_sound',
-                'top_3' => 'top_3_sound',
-                'top_10' => 'top_10_sound',
             ];
             foreach (ti_parse_csv_file($soundsPath) as $s) {
                 $imageNumber = $s['image_number'] ?? '';
                 $soundId = $s['sound_id'] ?? '';
                 if ($soundId === '') continue;
+                // Rank-reward sounds (top_1 / top_3 / top_10): not used, not copied.
+                if (preg_match('/^top_\d+$/', $imageNumber)) continue;
                 if (preg_match('/^\d+$/', $imageNumber)) {
                     foreach ($quests as &$q) {
                         if ($q['quest_index'] === $imageNumber) {
@@ -505,12 +502,11 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
         // Tagquest also references some images/sounds via meta keys (collect their ids).
         foreach ([
             'background_image', 'malus_container', 'malus_image', 'late_malus_image',
-            'top_1_image', 'top_3_image', 'top_10_image',
             // Sound meta keys - without these, the corresponding files in
             // media/{id}/ folders never get copied and the references
             // are silently dropped from $medias['sounds'].
             'enigma_success', 'enigma_error', 'enigma_no_answer',
-            'top_1_sound', 'top_3_sound', 'top_10_sound', 'final_image_sound',
+            'final_image_sound',
         ] as $f) {
             if (!empty($meta[$f])) $mediaIds[$meta[$f]] = true;
         }
@@ -547,17 +543,15 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
             }
         }
         // Tracks sounds: legacy file uses enigma_success/error/no_answer keys
-        // (misleading names that we rename here to checkpoint_*). top_X sounds
-        // use the shared `top_X_sound` fields. See plan §7 (sound-slot table).
+        // (misleading names that we rename here to checkpoint_*). Legacy top_X
+        // rank-reward sounds/images are dropped: Track no longer uses rank
+        // rewards (2026-12-08). See plan §7 (sound-slot table).
         $soundsPath = ti_find_game_file($tempDir, $slug, 'game_sounds.csv');
         if ($soundsPath) {
             $tracksSoundMap = [
                 'enigma_success' => 'checkpoint_success',
                 'enigma_error' => 'checkpoint_error',
                 'enigma_no_answer' => 'checkpoint_no_answer',
-                'top_1' => 'top_1_sound',
-                'top_3' => 'top_3_sound',
-                'top_10' => 'top_10_sound',
             ];
             foreach (ti_parse_csv_file($soundsPath) as $s) {
                 $slot = $s['image_number'] ?? '';
@@ -719,7 +713,6 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
             'game_refresh_button_image', 'game_refresh_button_hover_image',
             'steps_container_image', 'enigmas_header_image',
             'time_background_image', 'score_background_image',
-            'top_1_image', 'top_3_image', 'top_10_image',
             'team_name_background_image', 'timer_background_image',
             'levels_gauge_image',
             'levels_gauge_image_with_content', 'levels_gauge_player_icon_image',
@@ -741,7 +734,7 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
 
         $soundFields = [
             'enigma_success', 'enigma_error', 'enigma_no_answer',
-            'top_1_sound', 'top_3_sound', 'top_10_sound', 'final_image_sound',
+            'final_image_sound',
         ];
         $soundsOut = [];
         foreach ($soundFields as $f) {
@@ -751,7 +744,7 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
         }
 
         // Tagquest game_sounds.csv special rows (late_malus / malus / error /
-        // success / top_1 / top_3 / top_10) carry legacy ids - remap to
+        // success) carry legacy ids - remap to
         // sanitized filenames now that $mediaMapping is built. Also surface
         // them in $medias['sounds'] so the runtime can locate the file.
         $soundFieldMappingsMapped = [];
@@ -825,7 +818,6 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
                 'game_refresh_button_image', 'game_refresh_button_hover_image',
                 'time_background_image', 'score_background_image', 'enigmas_header_image',
                 'steps_container_image',
-                'top_1_image', 'top_3_image', 'top_10_image',
                 'team_name_background_image',
                 'levels_gauge_image', 'levels_gauge_image_with_content',
                 'levels_gauge_player_icon_image', 'levels_gauge_level_icon_image',
@@ -1018,7 +1010,6 @@ function ti_import_game($pdo, $tempDir, $game, $ownership, $clientId, $createdBy
                 'background_image', 'game_visual',
                 'team_name_background_image', 'timer_background_image',
                 'score_background_image', 'time_background_image',
-                'top_1_image', 'top_3_image', 'top_10_image',
                 'checkpoints_unique_image_id',
                 // Feedback cue image kept under its legacy name.
                 'wrong_order_image',

@@ -72,12 +72,14 @@ export function CheckpointsSection() {
   const overCap = checkpoints.length > TRACKS_MAX_CHECKPOINTS;
 
   // The pattern binds one row per checkpoint, POSITIONALLY (row N ↔ checkpoint
-  // N). A row-count mismatch therefore shifts every checkpoint after the gap
-  // onto the wrong station and the game scores the course as missed - which is
-  // what retours #87/#89 looked like from the field. Surface it here, where the
-  // course is authored, not only in the launch modal.
+  // N). A pattern SHORTER than the course leaves the last checkpoints without a
+  // station, so the game always scores them as missed - which is what retours
+  // #87/#89 looked like from the field. A LONGER pattern is fine: the game looks
+  // each checkpoint up by its number and never reads the extra rows (the shared
+  // 24-row patterns serve every course up to 24 checkpoints). Surface the short
+  // case here, where the course is authored, not only in the launch modal.
   const patternRowMismatch =
-    !!patternUniqid && patternStations.length > 0 && patternStations.length !== checkpoints.length;
+    !!patternUniqid && patternStations.length > 0 && patternStations.length < checkpoints.length;
 
   function addCheckpoint() {
     if (atCap) return;

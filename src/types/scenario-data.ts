@@ -516,17 +516,9 @@ export const TracksGameMetaSchema = BaseGameMetaSchema.extend({
   checkpoint_error: z.string().optional(),
   checkpoint_no_answer: z.string().optional(),
 
-  // Rank rewards - the full-screen image + sound played when a team lands in
-  // the top 1 / 3 / 10 at the end of its run. Legacy `maximus` shipped these
-  // and the playground runtime has always played them; they only became
-  // AUTHORABLE on 2026-09-07 (retours point 94: an unexplained applause on an
-  // imported scenario, with no field in the editor to find or clear it).
-  top_1_image: z.string().optional(),
-  top_3_image: z.string().optional(),
-  top_10_image: z.string().optional(),
-  top_1_sound: z.string().optional(),
-  top_3_sound: z.string().optional(),
-  top_10_sound: z.string().optional(),
+  // No rank rewards: the legacy top_1/3/10 image + sound fields were dropped
+  // 2026-12-08 (not editable, not played; stripped on save, see
+  // TRACKS_DROPPED_MEDIA_FIELDS). The schema is loose, so old data still parses.
 
   // Pattern inheritance (theme bundle: ado_adultes / kids / mini_kids).
   // Renamed from legacy `game_default_pattern`.

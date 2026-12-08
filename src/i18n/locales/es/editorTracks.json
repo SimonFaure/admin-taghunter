@@ -10,7 +10,7 @@
     "sectionTitle": "Puntos de control ({{count}})",
     "addCheckpoint": "Añadir punto de control",
     "maxCheckpointsTitle": "Máximo {{max}} puntos de control",
-    "patternRowMismatch": "El modelo asociado tiene {{rows}} fila(s) para {{checkpoints}} punto(s) de control. La correspondencia es posicional (fila 1 = punto de control 1): mientras los dos números difieran, los puntos de control apuntan a las balizas equivocadas y el juego los contará como fallados. Corrige el modelo antes de publicar.",
+    "patternRowMismatch": "El modelo asociado solo tiene {{rows}} fila(s) para {{checkpoints}} punto(s) de control. La correspondencia es posicional (fila 1 = punto de control 1): los puntos de control sin fila no tienen baliza y el juego siempre los contará como fallados. Elige un modelo con al menos tantas filas como puntos de control (los modelos proporcionados tienen 24).",
     "atCapNotice": "Límite alcanzado: un escenario Track no puede superar {{max}} puntos de control. Elimine uno antes de añadir otro.",
     "overCapWarning_one": "Este escenario tiene {{total}} puntos de control, pero Track admite como máximo {{max}}. Elimine {{count}} punto de control: la publicación queda bloqueada mientras se supere el límite.",
     "overCapWarning_other": "Este escenario tiene {{total}} puntos de control, pero Track admite como máximo {{max}}. Elimine {{count}} puntos de control: la publicación queda bloqueada mientras se supere el límite.",
@@ -157,10 +157,6 @@
   },
   "sounds": {
     "sectionTitle": "Sonidos"
-  },
-  "rankRewards": {
-    "sectionTitle": "Recompensas de clasificación — opcional",
-    "hint": "Imagen a pantalla completa y sonido reproducidos al final de un recorrido cuando el equipo entra en el top 1, el top 3 o el top 10. Deja un campo vacío para no reproducir nada. Los escenarios importados del software antiguo suelen llegar con un sonido ya cargado aquí."
   },
   "typography": {
     "overrideOn": "Anulación activada - el elemento prevalece",

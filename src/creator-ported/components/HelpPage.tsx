@@ -419,12 +419,6 @@ overscore_step_1,100`}
                         <li><code className="text-blue-300">background_image</code> - Background image file ID</li>
                         <li><code className="text-blue-300">malus_image</code> - Time penalty image file ID</li>
                         <li><code className="text-blue-300">late_malus_image</code> - Late penalty image file ID</li>
-                        <li><code className="text-blue-300">top_1_image</code> - 1st place image file ID</li>
-                        <li><code className="text-blue-300">top_3_image</code> - Top 3 image file ID</li>
-                        <li><code className="text-blue-300">top_10_image</code> - Top 10 image file ID</li>
-                        <li><code className="text-blue-300">top_1_sound</code> - 1st place sound file ID</li>
-                        <li><code className="text-blue-300">top_3_sound</code> - Top 3 sound file ID</li>
-                        <li><code className="text-blue-300">top_10_sound</code> - Top 10 sound file ID</li>
                         <li><code className="text-blue-300">final_image_sound</code> - Completion sound file ID</li>
                       </ul>
                     </div>
@@ -445,9 +439,6 @@ overscore_step_1,100`}
                         <li><code className="text-blue-300">malus</code> → <code className="text-green-300">malus_sound</code></li>
                         <li><code className="text-blue-300">error</code> → <code className="text-green-300">cheating_sound</code></li>
                         <li><code className="text-blue-300">success</code> → <code className="text-green-300">success_sound</code></li>
-                        <li><code className="text-blue-300">top_1</code> → <code className="text-green-300">top_1_sound</code></li>
-                        <li><code className="text-blue-300">top_3</code> → <code className="text-green-300">top_3_sound</code></li>
-                        <li><code className="text-blue-300">top_10</code> → <code className="text-green-300">top_10_sound</code></li>
                       </ul>
                     </div>
                     <div>
@@ -604,12 +595,6 @@ overscore_step_1,100`}
                           <li><code className="text-blue-300">background_image</code> - Background image for game screen</li>
                           <li><code className="text-blue-300">malus_image</code> - Image for time penalty</li>
                           <li><code className="text-blue-300">late_malus_image</code> - Image for late penalty</li>
-                          <li><code className="text-blue-300">top_1_image</code> - Image for 1st place</li>
-                          <li><code className="text-blue-300">top_3_image</code> - Image for top 3</li>
-                          <li><code className="text-blue-300">top_10_image</code> - Image for top 10</li>
-                          <li><code className="text-blue-300">top_1_sound</code> - Sound for 1st place</li>
-                          <li><code className="text-blue-300">top_3_sound</code> - Sound for top 3</li>
-                          <li><code className="text-blue-300">top_10_sound</code> - Sound for top 10</li>
                           <li><code className="text-blue-300">final_image_sound</code> - Sound for completion</li>
                         </ul>
                       </div>
