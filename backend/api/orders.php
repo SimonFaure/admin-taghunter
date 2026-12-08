@@ -6,6 +6,9 @@
 //   GET  catalog                          -> {categories, products, profile, scenarios}
 //        scenarios = the licensee's own [{id, title, type, type_code}], filled only when a product asks for them;
 //        a product with scenario_types only takes those type codes (scenario_type_names = their names)
+//   GET  scenario_products&uniqid         -> {scenario:{id,title,type,type_code}|null, apps, products}
+//        products ticked scenario_page whose apps meet the apps this scenario plays in for the licensee
+//        (OrdersScenarios::appsFor) and whose scenario_types accept its game type
 //   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}], pieces?}], rent_start?, rent_end?, pickup_mode?, return_mode?,
 //        scenarios: exactly one per line on products with scenario_choice (else scenario_required / scenario_single);
 //        pieces (products with set_size, required): {mode:"set"} | {mode:"pieces", visuals:[1..set_size]};
@@ -177,6 +180,10 @@ function productSave($db, array $d): array {
         ));
         $cols .= ', scenario_types = ?';
         $vals[] = $types ? json_encode($types) : null;
+    }
+    if (array_key_exists('scenario_page', $d)) {
+        $cols .= ', scenario_page = ?';
+        $vals[] = !empty($d['scenario_page']) ? 1 : 0;
     }
     if (array_key_exists('set_size', $d)) {
         $n = (int)($d['set_size'] ?? 0);
@@ -426,13 +433,13 @@ try {
     $action = $_GET['action'] ?? '';
     $method = $_SERVER['REQUEST_METHOD'];
     $data = ($method === 'POST' && $action !== 'product_upload') ? getRequestData() : [];
-    $adminOnly = !in_array($action, ['catalog', 'submit', 'my_requests', 'my_request', 'cancel'], true);
+    $adminOnly = !in_array($action, ['catalog', 'scenario_products', 'submit', 'my_requests', 'my_request', 'cancel'], true);
     if ($adminOnly && !$isAdmin) fail('Forbidden', 403);
     if (!$adminOnly && $isAdmin) fail('Forbidden', 403);
     $uiLang = Orders::lang($_GET['lang'] ?? null);
     // Ordering switched off for this licensee: no catalogue, no new request. Past
     // requests ("Mes demandes", cancel) stay available.
-    if (!$isAdmin && in_array($action, ['catalog', 'submit'], true) && !OrdersAccess::clientEnabled($db, $ctx['id'])) {
+    if (!$isAdmin && in_array($action, ['catalog', 'scenario_products', 'submit'], true) && !OrdersAccess::clientEnabled($db, $ctx['id'])) {
         fail('orders_disabled', 403);
     }
 
@@ -454,6 +461,29 @@ try {
                 // Delivery prefill: the account's shipping address, else its main address.
                 'profile' => ClientAddresses::delivery($c) + ['contact_email' => ($c['legal_email'] ?? null) ?: $c['email']],
             ]);
+        }
+        case 'scenario_products': {
+            // Scenario details page: the products ticked "page du scénario" that fit
+            // this scenario. The scenario must be one of the licensee's own (else no
+            // products, and nothing about it is returned).
+            $c = clientRow($db, $ctx['id']);
+            $uniqid = str($_GET['uniqid'] ?? null, 64);
+            $sid = $uniqid ? (int)($db->fetch('SELECT id FROM scenarios WHERE uniqid = ?', [$uniqid])['id'] ?? 0) : 0;
+            $scenario = null;
+            foreach ($sid ? OrdersScenarios::forClient($db, $c) : [] as $s) {
+                if ($s['id'] === $sid) { $scenario = $s; break; }
+            }
+            if (!$scenario) jsonResponse(['scenario' => null, 'apps' => [], 'products' => []]);
+            $apps = OrdersScenarios::appsFor($db, $c, $sid);
+            $products = array_values(array_filter(
+                Orders::catalogForClient($db, $c),
+                fn($p) => $p['scenario_page']
+                    // Playground / GO / Spot specific: only for a scenario playable in one of those apps.
+                    && (!$p['apps'] || array_intersect($p['apps'], $apps))
+                    // Game-type limit of the scenario choice applies here too.
+                    && (!$p['scenario_types'] || in_array($scenario['type_code'], $p['scenario_types'], true))
+            ));
+            jsonResponse(['scenario' => $scenario, 'apps' => $apps, 'products' => $products]);
         }
         case 'submit': {
             if ($method !== 'POST') fail('Method not allowed', 405);

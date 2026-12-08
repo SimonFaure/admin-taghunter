@@ -2,7 +2,7 @@
 // are split server-side by token type.
 import { authFetch } from './authFetch';
 import type {
-  AdminLineInput, OrderCategory, OrderGameType, OrderKind, OrderProduct, OrderProfile, OrderRequestDetail,
+  AdminLineInput, OrderApp, OrderCategory, OrderGameType, OrderKind, OrderProduct, OrderProfile, OrderRequestDetail,
   OrderRequestSummary, OrderScenarioOption, OrderStatus, OrderSubmitInput, OrderVariant,
 } from '../types/orders';
 
@@ -36,6 +36,9 @@ async function call<T>(u: string, body?: unknown): Promise<T> {
 export const ordersApi = {
   // Licensee
   catalog: () => call<{ categories: OrderCategory[]; products: OrderProduct[]; profile: OrderProfile; scenarios?: OrderScenarioOption[] }>(url('catalog')),
+  /** Products for one scenario's details page; scenario null = not one of the licensee's. */
+  scenarioProducts: (uniqid: string) =>
+    call<{ scenario: OrderScenarioOption | null; apps: OrderApp[]; products: OrderProduct[] }>(url('scenario_products', { uniqid })),
   submit: (input: OrderSubmitInput) => call<{ request: OrderRequestDetail }>(url('submit'), input).then((r) => r.request),
   myRequests: (lang: string) => call<{ requests: OrderRequestSummary[] }>(url('my_requests', { lang })).then((r) => r.requests),
   myRequest: (id: number, lang: string) => call<{ request: OrderRequestDetail }>(url('my_request', { id, lang })).then((r) => r.request),

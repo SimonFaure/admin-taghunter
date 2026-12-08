@@ -136,6 +136,8 @@ class Orders {
             'scenario_types' => is_array($scenarioTypes) ? array_values(array_filter($scenarioTypes, 'is_string')) : [],
             // D-033: pieces in a full set (orderable as the set, or by the piece with visual numbers 1..N); null = normal.
             'set_size' => !empty($r['set_size']) && (int)$r['set_size'] > 1 ? (int)$r['set_size'] : null,
+            // Also offered on the licensee's scenario details page (filtered by the scenario's apps + game type).
+            'scenario_page' => (int)($r['scenario_page'] ?? 0) === 1,
             'rent_enabled' => (int)$r['rent_enabled'] === 1,
             'rent_price_cents_per_day' => $r['rent_price_cents_per_day'] !== null ? (int)$r['rent_price_cents_per_day'] : null,
             'rent_description_i18n' => self::decodeI18n($r['rent_description_i18n']),

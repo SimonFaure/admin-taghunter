@@ -149,6 +149,7 @@ export function OrderProductsView() {
                         {p.variants.length > 0 && ` · ${p.variants.length} ${p.variants.length > 1 ? 'variantes' : 'variante'}`}
                         {p.scenario_choice && ` · demande le scénario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} uniquement)` : ''}`}
                         {p.set_size && ` · jeu de ${p.set_size} ou au détail`}
+                        {p.scenario_page && ' · page du scénario'}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
@@ -237,6 +238,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
   const [scenarioChoice, setScenarioChoice] = useState(product?.scenario_choice ?? false);
   const [scenarioTypes, setScenarioTypes] = useState<string[]>(product?.scenario_types ?? []);
   const [setSize, setSetSize] = useState(product?.set_size ? String(product.set_size) : '');
+  const [scenarioPage, setScenarioPage] = useState(product?.scenario_page ?? false);
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
@@ -325,7 +327,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         ...(product ? { id: product.id } : {}),
         name_i18n: name, sale_description_i18n: saleDesc, rent_description_i18n: rentDesc,
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
-        scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN,
+        scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN, scenario_page: scenarioPage,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
         apps, visible, images, variants: vars,
       });
@@ -387,6 +389,18 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                 </label>
               ))}
             </div>
+          </div>
+
+          <div>
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={scenarioPage} onChange={(e) => setScenarioPage(e.target.checked)} className="mt-0.5" />
+              <span>
+                <span className="font-medium">Visible sur la page du scénario</span>
+                <span className="block text-xs text-slate-500">
+                  Le licencié peut aussi commander l&apos;article depuis la page de détails de ses scénarios (rubrique « Matériel pour ce scénario »), pour ce scénario. Seulement si le scénario est jouable dans une des applis cochées ci-dessus (ex. un article GO n&apos;apparaît que sur les scénarios que le licencié joue en GO), et du bon type de jeu si « Demander le scénario » en limite les types.
+                </span>
+              </span>
+            </label>
           </div>
 
           <div>

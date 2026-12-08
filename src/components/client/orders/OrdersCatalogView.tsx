@@ -3,37 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ImageOff, Minus, Package, Plus, ShoppingCart, Trash2, Truck, X } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
-import { clampQty, formatMoney, isoDayFromNow, mediaUrl, parsePiecesSig, pickText, piecesSig, piecesStep, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
-import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderPiecesChoice, OrderProduct, OrderProfile, OrderScenarioOption, OrderVariant } from '../../../types/orders';
+import { clampQty, formatMoney, isoDayFromNow, mediaUrl, parsePiecesSig, pickText, piecesStep, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
+import { EMPTY_BASKET, fromPrice, lineKey, loadBasket, offersFor, parseKey, saveBasket, type Basket, type Offer } from '../../../lib/ordersBasket';
+import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderPiecesChoice, OrderProduct, OrderProfile, OrderScenarioOption } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
 import { PiecesChoice, PiecesLineButton } from './PiecesPicker';
 import { ScenarioPicker } from './ScenarioPicker';
 
 // /my/orders/equipment (kind=sale) and /my/orders/rental (kind=rent).
 // Memory: project_studio_commandes_equipment_orders.
-
-// Basket lines are keyed "productId:variantId" (variant 0 = product without variants),
-// plus ":<scenarios>" when the product asks for them: sorted ids, then a typed-in
-// title as "~<encoded>", e.g. "40:12:5" or "40:12:~Mon%20jeu". One scenario per line
-// (since 08/12): 10 cards for A and 5 for B are two lines. An older key listing
-// several scenarios loses them and asks again.
-// Older baskets keyed by product id alone still parse as variant 0.
-// D-033: products with set_size add ":set" or ":v3.7" (full set / visual numbers),
-// e.g. "28:0:5:set" or "28:0::v3.7". Quantities are in pieces (×12 for a set of 12).
-type Basket = { qty: Record<string, number>; start: string; end: string };
-const EMPTY_BASKET: Basket = { qty: {}, start: '', end: '' };
-const storageKey = (kind: OrderKind) => `th_orders_basket_${kind}`;
-const lineKey = (productId: number, variantId: number | null, scenarios: OrderLineScenario[] = [], pieces: OrderPiecesChoice | null = null) => {
-  const ids = scenarios.flatMap((s) => (s.id != null ? [s.id] : [])).sort((a, b) => a - b);
-  const typed = scenarios.filter((s) => s.id == null).map((s) => `~${encodeURIComponent(s.title)}`);
-  const sig = [...ids, ...typed].join(',');
-  const pc = piecesSig(pieces);
-  return `${productId}:${variantId ?? 0}${sig || pc ? `:${sig}` : ''}${pc ? `:${pc}` : ''}`;
-};
-const parseKey = (k: string) => {
-  const [p, v, sig = '', pc = ''] = k.split(':');
-  return { productId: Number(p), variantId: Number(v) || null, sig, pc };
-};
+// Basket key format and storage: lib/ordersBasket.ts (shared with the scenario
+// details page, which adds lines for its own scenario).
 /**
  * Scenario of a basket key, as a 0/1-item list; ids no longer in the licensee's list,
  * or not of the product's game types, are dropped. Several (older baskets) = none.
@@ -50,36 +30,6 @@ const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, Or
 type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[]; pieces: OrderPiecesChoice | null };
 const lineStep = (r: BasketLine) => piecesStep(r.pieces, r.product.set_size);
 
-function loadBasket(kind: OrderKind): Basket {
-  try {
-    const raw = localStorage.getItem(storageKey(kind));
-    const v = raw ? JSON.parse(raw) : null;
-    if (v && typeof v === 'object' && v.qty) return { ...EMPTY_BASKET, ...v };
-  } catch {
-    /* storage unavailable */
-  }
-  return EMPTY_BASKET;
-}
-
-function saveBasket(kind: OrderKind, b: Basket) {
-  try {
-    localStorage.setItem(storageKey(kind), JSON.stringify(b));
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-const priceField = (kind: OrderKind): 'rent_price_cents_per_day' | 'sale_price_cents' => (kind === 'rent' ? 'rent_price_cents_per_day' : 'sale_price_cents');
-
-/** What can be ordered for this kind: the priced variants, or the product itself. */
-type Offer = { variant: OrderVariant | null; price: number };
-function offersFor(p: OrderProduct, kind: OrderKind): Offer[] {
-  const f = priceField(kind);
-  if (!(kind === 'rent' ? p.rent_enabled : p.sale_enabled)) return [];
-  if (p.variants.length) return p.variants.filter((v) => v[f] != null).map((v) => ({ variant: v, price: v[f] as number }));
-  return p[f] != null ? [{ variant: null, price: p[f] as number }] : [];
-}
-
 /** Markdown -> one plain-text run for the card preview (paragraphs joined by a space). */
 function markdownToPlain(md: string): string {
   return md
@@ -89,13 +39,6 @@ function markdownToPlain(md: string): string {
     .replace(/(\*\*|__|\*|_|`)/g, '')
     .replace(/\s*\n+\s*/g, ' ')
     .trim();
-}
-
-function fromPrice(offers: Offer[]): { price: number; from: boolean } | null {
-  if (!offers.length) return null;
-  const prices = offers.map((o) => o.price);
-  const min = Math.min(...prices);
-  return { price: min, from: prices.some((x) => x !== min) };
 }
 
 export function OrdersCatalogView({ kind }: { kind: OrderKind }) {

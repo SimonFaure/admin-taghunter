@@ -18,6 +18,17 @@
   "alsoSaleFrom": "También a la venta · desde {{price}} sin IVA",
   "priceFrom": "Desde {{price}} sin IVA",
   "variant": "Opción",
+  "scenarioPage": {
+    "title": "Material para este escenario",
+    "subtitle": "Añada artículos a su solicitud de material: este escenario se indica automáticamente. Después envíe la solicitud desde Pedidos.",
+    "buy": "Compra",
+    "rent": "Alquiler",
+    "added": "Añadido a su solicitud",
+    "viewSale_one": "Ver mi solicitud de compra ({{count}} artículo)",
+    "viewSale_other": "Ver mi solicitud de compra ({{count}} artículos)",
+    "viewRent_one": "Ver mi solicitud de alquiler ({{count}} artículo)",
+    "viewRent_other": "Ver mi solicitud de alquiler ({{count}} artículos)"
+  },
   "scenario": {
     "label": "Escenario correspondiente",
     "choose": "Elegir el escenario",

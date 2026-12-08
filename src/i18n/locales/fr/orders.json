@@ -18,6 +18,17 @@
   "alsoSaleFrom": "Aussi en vente · dès {{price}} HT",
   "priceFrom": "À partir de {{price}} HT",
   "variant": "Option",
+  "scenarioPage": {
+    "title": "Matériel pour ce scénario",
+    "subtitle": "Ajoutez des articles à votre demande de matériel : ce scénario y est indiqué automatiquement. Envoyez ensuite la demande depuis Commandes.",
+    "buy": "Achat",
+    "rent": "Location",
+    "added": "Ajouté à votre demande",
+    "viewSale_one": "Voir ma demande d'achat ({{count}} article)",
+    "viewSale_other": "Voir ma demande d'achat ({{count}} articles)",
+    "viewRent_one": "Voir ma demande de location ({{count}} article)",
+    "viewRent_other": "Voir ma demande de location ({{count}} articles)"
+  },
   "scenario": {
     "label": "Scénario concerné",
     "choose": "Choisir le scénario",

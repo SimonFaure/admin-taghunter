@@ -13,6 +13,7 @@ import type { ClientScenario } from './types';
 import { GoPreviewContent, type GoPreviewEnigma } from '../../scenarios/preview/GoPreviewContent';
 import { ScenarioRecapView } from './ScenarioRecapView';
 import { GameTypeBadge, NewBadge } from './GameTypeBadge';
+import { ScenarioOrdersSection } from './orders/ScenarioOrdersSection';
 
 /** Game types the scenario recap covers - the three the old app had one for. */
 const RECAP_GAME_TYPES = ['mystery', 'tagquest', 'tracks'];
@@ -934,6 +935,10 @@ export function ScenarioDetailView() {
           )}
         </div>
       )}
+
+      {/* Commandes: products the admin ticked "Visible sur la page du scénario"
+          that fit this scenario's apps (Playground / GO / Spot) and game type. */}
+      <ScenarioOrdersSection uniqid={scenario.uniqid} />
 
       {goPreview && goPreviewOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">

@@ -74,6 +74,8 @@ export interface OrderProduct {
    * orders the full set or single pieces by visual number (1..set_size). Null = normal.
    */
   set_size: number | null;
+  /** Also offered on the licensee's scenario details page ("Matériel pour ce scénario"). */
+  scenario_page: boolean;
   apps: OrderApp[];
   images: OrderImage[];
   visible?: boolean; // admin only

@@ -77,6 +77,35 @@ class OrdersScenarios {
     }
 
     /**
+     * Apps ('playground' | 'go' | 'spot') this licensee can play one of its scenarios
+     * in (the scenario must come from forClient()). Used by the scenario details page
+     * so a GO-only product is never offered for a Playground-only scenario, etc.
+     * - playground: the account has Playground (every listed scenario syncs to it);
+     * - go / spot: the app is on, the scenario is adaptable to it, and a product
+     *   scenario has a grant for that mode (own custom scenarios need no grant),
+     *   as in forClient()'s GO/Spot-only branch.
+     * @return string[]
+     */
+    public static function appsFor($db, array $client, int $scenarioId): array {
+        $row = $db->fetch('SELECT id, scenario_type, data FROM scenarios WHERE id = ?', [$scenarioId]);
+        if (!$row) return [];
+        $apps = [];
+        if ((int)($client['playground_enabled'] ?? 1) === 1) $apps[] = 'playground';
+        $d = json_decode($row['data'] ?? '', true);
+        $gm = is_array($d) ? ($d['game_meta'] ?? ($d['data']['game_meta'] ?? null)) : null;
+        foreach (['go' => 'adaptable_go', 'spot' => 'adaptable_spot'] as $app => $flag) {
+            if ((int)($client[$app . '_enabled'] ?? 0) !== 1) continue;
+            if (!is_array($gm) || empty($gm[$flag])) continue;
+            if ($row['scenario_type'] === 'product' && !$db->fetch(
+                'SELECT 1 FROM client_scenarios WHERE client_id = ? AND scenario_id = ? AND mode = ? LIMIT 1',
+                [(int)$client['id'], $scenarioId, $app]
+            )) continue;
+            $apps[] = $app;
+        }
+        return $apps;
+    }
+
+    /**
      * The part of forClient() a product accepts. No types = all of it. Titles typed
      * in have no game type, so they are never restricted. Front: scenarioFits().
      * @param string[] $types game_types codes (order_products.scenario_types)

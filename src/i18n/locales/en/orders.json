@@ -18,6 +18,17 @@
   "alsoSaleFrom": "Also for sale · from {{price}} excl. VAT",
   "priceFrom": "From {{price}} excl. VAT",
   "variant": "Option",
+  "scenarioPage": {
+    "title": "Equipment for this scenario",
+    "subtitle": "Add items to your equipment request: this scenario is filled in for you. Then send the request from Orders.",
+    "buy": "Buy",
+    "rent": "Rent",
+    "added": "Added to your request",
+    "viewSale_one": "View my purchase request ({{count}} item)",
+    "viewSale_other": "View my purchase request ({{count}} items)",
+    "viewRent_one": "View my rental request ({{count}} item)",
+    "viewRent_other": "View my rental request ({{count}} items)"
+  },
   "scenario": {
     "label": "For which scenario",
     "choose": "Choose the scenario",
