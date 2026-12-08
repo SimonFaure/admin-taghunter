@@ -164,6 +164,13 @@
     "ticketLabel": "Votre code d'accès",
     "ticketHint": "Scannez le QR code, ou saisissez ce code dans le jeu."
   },
+  "pause": {
+    "activeUntil": "{{app}} est en pause : aucune nouvelle partie jusqu’au {{end}} inclus.",
+    "activeOpen": "{{app}} est en pause : aucune nouvelle partie jusqu’à nouvel ordre.",
+    "scheduled": "Pause {{app}} prévue du {{start}} au {{end}} inclus.",
+    "scheduledOpen": "Pause {{app}} prévue à partir du {{start}}.",
+    "hint": "Les QR codes restent les mêmes ; pendant la pause, les joueurs voient un message « jeu fermé ». Pour modifier ces dates, contactez Tag Hunter."
+  },
   "trusted": {
     "title": "Mes téléphones / tablettes",
     "hint": "Les téléphones et tablettes de votre équipe n'ont jamais besoin de code, quel que soit le scénario. Saisissez le nom de l'appareil, cliquez sur « Enregistrer un appareil », puis scannez le QR code avec ce téléphone ou cette tablette.",

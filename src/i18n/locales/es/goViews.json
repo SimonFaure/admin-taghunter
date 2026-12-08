@@ -164,6 +164,13 @@
     "ticketLabel": "Su código de acceso",
     "ticketHint": "Escanee el código QR o introduzca este código en el juego."
   },
+  "pause": {
+    "activeUntil": "{{app}} está en pausa: ninguna partida nueva hasta el {{end}} incluido.",
+    "activeOpen": "{{app}} está en pausa: ninguna partida nueva hasta nuevo aviso.",
+    "scheduled": "Pausa de {{app}} prevista del {{start}} al {{end}} incluido.",
+    "scheduledOpen": "Pausa de {{app}} prevista a partir del {{start}}.",
+    "hint": "Los códigos QR no cambian; durante la pausa, los jugadores ven un mensaje de «juego cerrado». Para cambiar estas fechas, contacta con Tag Hunter."
+  },
   "trusted": {
     "title": "Mis teléfonos / tabletas",
     "hint": "Los teléfonos y tabletas de su equipo nunca necesitan código, sea cual sea el escenario. Escriba el nombre del dispositivo, haga clic en «Registrar un dispositivo» y escanee el código QR con ese teléfono o tableta.",

@@ -14,6 +14,7 @@ import {
 } from '../go/durations';
 import { ScenarioLanguagePicker, type PlayerLanguages } from '../go/playerLanguages';
 import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from '../go/accessControl';
+import { AppPauseNotice } from '../go/pauses';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 // The player PWAs. Each QR opens the app pointed at a specific client + scenario;
@@ -69,6 +70,9 @@ export function MyQrCodesView({ app }: { app: 'go' | 'spot' }) {
       <p className="text-slate-600 mb-6">
         {t('clientGameConfig:qrCodes.subtitle')}
       </p>
+
+      {/* D-048: the admin paused this app (closure period). */}
+      <AppPauseNotice key={`pause-${app}`} app={app} />
 
       <QrSection
         key={app}

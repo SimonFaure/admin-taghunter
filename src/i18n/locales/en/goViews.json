@@ -164,6 +164,13 @@
     "ticketLabel": "Your access code",
     "ticketHint": "Scan the QR code, or type this code in the game."
   },
+  "pause": {
+    "activeUntil": "{{app}} is paused: no new game until {{end}} inclusive.",
+    "activeOpen": "{{app}} is paused: no new game until further notice.",
+    "scheduled": "{{app}} pause planned from {{start}} to {{end}} inclusive.",
+    "scheduledOpen": "{{app}} pause planned from {{start}}.",
+    "hint": "The QR codes stay the same; during the pause, players see a \"game closed\" message. To change these dates, contact Tag Hunter."
+  },
   "trusted": {
     "title": "My phones / tablets",
     "hint": "Your team's phones and tablets never need a code, whatever the scenario. Type the device's name, click “Register a device”, then scan the QR code with that phone or tablet.",

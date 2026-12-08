@@ -14,6 +14,7 @@ import { ClientGameTypesPanel } from './ClientGameTypesPanel';
 import { GameTypeIcon } from './icons/GameTypeIcons';
 import { DurationCatalogCard, ScenarioDurationPicker, useDurationCatalog } from './go/durations';
 import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from './go/accessControl';
+import { AppPauseAdminCard } from './go/pauses';
 import { ScenarioLanguagePicker, type PlayerLanguages } from './go/playerLanguages';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
@@ -1840,6 +1841,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           Gérez l'activation et la facturation de GO dans la carte <span className="font-medium text-slate-700">Activation et facturation</span> ci-dessus.
         </p>
 
+        {/* D-048: closure periods (no new game, not billed). */}
+        <AppPauseAdminCard clientId={clientId} app="go" />
         <DurationCatalogCard
           catalog={goDurations.catalog}
           onSave={goDurations.save}
@@ -2037,6 +2040,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           Gérez l'activation et la facturation de Spot dans la carte <span className="font-medium text-slate-700">Activation et facturation</span> ci-dessus.
         </p>
 
+        {/* D-048: closure periods (no new game, not billed). */}
+        <AppPauseAdminCard clientId={clientId} app="spot" />
         <DurationCatalogCard
           catalog={spotDurations.catalog}
           onSave={spotDurations.save}

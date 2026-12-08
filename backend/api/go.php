@@ -710,6 +710,55 @@ function goDayEndMs(DateTimeImmutable $day) {
     return $day->setTime(0, 0)->modify('+1 day')->getTimestamp() * 1000;
 }
 
+// ---- D-048: paused licences (closure periods) -------------------------------
+// go_app_pauses rows (add_go_app_pauses.sql): [starts_on, ends_on] inclusive,
+// Europe/Paris calendar dates, ends_on NULL = until resumed.
+
+/** Every pause of one app for one licensee, oldest first ([] if the table is missing). */
+function goPauseRows($db, $clientId, $app) {
+    try {
+        return $db->fetchAll(
+            'SELECT id, starts_on, ends_on, note, created_at FROM go_app_pauses
+             WHERE client_id = ? AND app = ? ORDER BY starts_on ASC, id ASC',
+            [$clientId, $app]
+        );
+    } catch (PDOException $e) {
+        return []; // table not migrated yet: nothing is paused
+    }
+}
+
+/** The pause covering today (venue time), or null. */
+function goActivePause($db, $clientId, $app) {
+    $today = goAccessNow()->format('Y-m-d');
+    foreach (goPauseRows($db, $clientId, $app) as $p) {
+        if ($p['starts_on'] <= $today && ($p['ends_on'] === null || $p['ends_on'] >= $today)) {
+            return $p;
+        }
+    }
+    return null;
+}
+
+/** API shape of a pause row, with its state relative to today. */
+function goPauseOut(array $p, $today) {
+    $state = $p['starts_on'] > $today ? 'scheduled'
+        : (($p['ends_on'] !== null && $p['ends_on'] < $today) ? 'past' : 'active');
+    return [
+        'id' => (int)$p['id'],
+        'starts_on' => $p['starts_on'],
+        'ends_on' => $p['ends_on'],
+        'note' => $p['note'],
+        'state' => $state,
+    ];
+}
+
+/** 'YYYY-MM-DD' or null. */
+function goPauseDate($raw) {
+    $raw = trim((string)$raw);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) return null;
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $raw, new DateTimeZone(GO_ACCESS_TIMEZONE));
+    return ($d && $d->format('Y-m-d') === $raw) ? $raw : null;
+}
+
 // A TIMESTAMP read back on this UTC-pinned connection -> epoch seconds.
 function goUtcTs($sql) {
     return $sql ? strtotime($sql . ' UTC') : null;
@@ -1160,6 +1209,20 @@ try {
             if ($overdueTs !== false && time() > $overdueTs + $graceDays * 86400) {
                 jsonResponse(['error' => 'refused', 'reason' => 'subscription_inactive'], 403);
             }
+        }
+
+        // (1b) D-048: licence paused today (closure period). Same reason as an
+        // inactive subscription so phones on an older PWA still show a refusal
+        // (an unknown reason reads as a crash there); `paused` + `resumes_on`
+        // let the current PWA say "closed until …". A game already running on
+        // the phone is not stopped, and a phone with no network can still start
+        // one within its 24 h offline window, like any refusal.
+        $pause = goActivePause($db, $clientId, $app);
+        if ($pause) {
+            $resumesOn = $pause['ends_on'] !== null
+                ? (new DateTimeImmutable($pause['ends_on']))->modify('+1 day')->format('Y-m-d')
+                : null;
+            jsonResponse(['error' => 'refused', 'reason' => 'subscription_inactive', 'paused' => true, 'resumes_on' => $resumesOn], 403);
         }
 
         // (2) Grant for this (client, scenario) in the requested app's mode +
@@ -1755,6 +1818,103 @@ try {
             array_merge([$grant['id']], $ids)
         );
         jsonResponse(['ok' => true, 'data' => ['voided' => $stmt->rowCount()]]);
+        break;
+    }
+
+    // ---- pause*: D-048 paused licences (closure periods) -------------------
+    // pause_list: the licensee (its own) or an admin (client_id). The changes
+    // are admin-only: pausing is a billing decision.
+    case 'pause_list': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        [, $clientId] = requireClientScope($db, $_GET['client_id'] ?? null);
+        $app = requestApp($_GET['app'] ?? null);
+        $today = goAccessNow()->format('Y-m-d');
+        $rows = array_map(fn($p) => goPauseOut($p, $today), goPauseRows($db, $clientId, $app));
+        jsonResponse(['data' => ['today' => $today, 'pauses' => $rows]]);
+        break;
+    }
+
+    case 'pause_add':
+    case 'pause_now': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $auth = requireAdminAuth($db);
+        $d = getRequestData();
+        $clientId = (int)($d['client_id'] ?? 0);
+        if ($clientId <= 0) jsonResponse(['error' => 'missing_params', 'reason' => 'client_id required'], 400);
+        $app = requestApp($d['app'] ?? null);
+        $today = goAccessNow()->format('Y-m-d');
+        $note = trim(mb_substr((string)($d['note'] ?? ''), 0, 255));
+        if ($action === 'pause_now') {
+            if (goActivePause($db, $clientId, $app)) {
+                jsonResponse(['error' => 'already_paused'], 409);
+            }
+            $startsOn = $today;
+            $endsOn = null;
+        } else {
+            $startsOn = goPauseDate($d['starts_on'] ?? '');
+            $endsOn = ($d['ends_on'] ?? '') === '' || ($d['ends_on'] ?? null) === null ? null : goPauseDate($d['ends_on']);
+            if (!$startsOn || (($d['ends_on'] ?? '') !== '' && ($d['ends_on'] ?? null) !== null && !$endsOn)) {
+                jsonResponse(['error' => 'invalid_date'], 400);
+            }
+            if ($endsOn !== null && $endsOn < $startsOn) {
+                jsonResponse(['error' => 'end_before_start'], 400);
+            }
+            if ($endsOn !== null && $endsOn < $today) {
+                jsonResponse(['error' => 'in_the_past'], 400);
+            }
+        }
+        $id = $db->execute(
+            'INSERT INTO go_app_pauses (client_id, app, starts_on, ends_on, note, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+            [$clientId, $app, $startsOn, $endsOn, $note !== '' ? $note : null, (string)($auth['email'] ?? $auth['user_id'] ?? '')]
+        );
+        Logger::log('go', 'POST', $action, $auth['user_id'] ?? null, ['client_id' => $clientId, 'app' => $app, 'starts_on' => $startsOn, 'ends_on' => $endsOn], ['id' => (int)$id], 200, 'go');
+        jsonResponse(['ok' => true, 'data' => ['id' => (int)$id]]);
+        break;
+    }
+
+    // Ends the pause running today: closed at yesterday, or removed if it only
+    // started today. Scheduled pauses stay.
+    case 'pause_resume': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $auth = requireAdminAuth($db);
+        $d = getRequestData();
+        $clientId = (int)($d['client_id'] ?? 0);
+        if ($clientId <= 0) jsonResponse(['error' => 'missing_params', 'reason' => 'client_id required'], 400);
+        $app = requestApp($d['app'] ?? null);
+        $now = goAccessNow();
+        $today = $now->format('Y-m-d');
+        $yesterday = $now->modify('-1 day')->format('Y-m-d');
+        $n = 0;
+        foreach (goPauseRows($db, $clientId, $app) as $p) {
+            if ($p['starts_on'] > $today || ($p['ends_on'] !== null && $p['ends_on'] < $today)) continue;
+            if ($p['starts_on'] >= $today) {
+                $db->execute('DELETE FROM go_app_pauses WHERE id = ?', [$p['id']]);
+            } else {
+                $db->execute('UPDATE go_app_pauses SET ends_on = ? WHERE id = ?', [$yesterday, $p['id']]);
+            }
+            $n++;
+        }
+        Logger::log('go', 'POST', 'pause_resume', $auth['user_id'] ?? null, ['client_id' => $clientId, 'app' => $app], ['ended' => $n], 200, 'go');
+        jsonResponse(['ok' => true, 'data' => ['ended' => $n]]);
+        break;
+    }
+
+    case 'pause_delete': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $auth = requireAdminAuth($db);
+        $d = getRequestData();
+        $clientId = (int)($d['client_id'] ?? 0);
+        $db->execute('DELETE FROM go_app_pauses WHERE id = ? AND client_id = ?', [(int)($d['id'] ?? 0), $clientId]);
+        Logger::log('go', 'POST', 'pause_delete', $auth['user_id'] ?? null, ['client_id' => $clientId, 'id' => (int)($d['id'] ?? 0)], ['ok' => true], 200, 'go');
+        jsonResponse(['ok' => true]);
         break;
     }
 
