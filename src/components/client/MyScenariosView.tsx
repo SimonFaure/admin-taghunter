@@ -14,7 +14,7 @@ import {
 import { GUIDES_OPEN } from '../../creation-guides/release';
 import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { recencyKey } from './scenarioSort';
 import { ScenarioListControls } from '../scenarios/ScenarioListControls';
 import { AUDIENCE_BANDS, type AudienceBand, getBandLabel, resolveBands } from '../../types/audience';
@@ -316,6 +316,10 @@ export function MyScenariosView() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, items]) => ({ key, label: key, items }));
   }, [owned, groupBy]);
+
+  // D-052: a GO/SPOT-only licensee has no "Mes scénarios"; its Catalogue lists
+  // the scenarios it holds (old links and bookmarks land there).
+  if (goClientOnly) return <Navigate to="/my/catalog" replace />;
 
   return (
     <div>

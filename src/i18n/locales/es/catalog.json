@@ -1,6 +1,7 @@
 {
   "title": "Catálogo de escenarios",
   "subtitle": "Toda la gama de escenarios Tag Hunter. Los escenarios que ya están en tu cuenta aparecen marcados; haz clic en uno para abrirlo.",
+  "subtitleHeldOnly": "Los escenarios GO / SPOT de tu cuenta. Haz clic en un escenario para abrirlo (vídeo, archivos, vista previa).",
   "count_one": "{{count}} escenario del catálogo",
   "count_other": "{{count}} escenarios del catálogo",
   "exportXls": "Exportar en XLS",

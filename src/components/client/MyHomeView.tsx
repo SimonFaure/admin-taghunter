@@ -127,7 +127,7 @@ export function MyHomeView() {
 
   const stats = goOnly
     ? [
-        { labelKey: 'statScenariosOwned', value: scenariosLoading ? null : held.length, icon: Film, to: '/my/scenarios' },
+        { labelKey: 'statScenariosOwned', value: scenariosLoading ? null : held.length, icon: Film, to: '/my/catalog' },
         { labelKey: 'statGoLoads', value: goSpot?.loads, icon: Smartphone, to: '/my/statistics' },
         { labelKey: 'statGoTeams', value: goSpot?.teams, icon: Users, to: '/my/statistics' },
         { labelKey: 'statGoFinished', value: goSpot?.finished, icon: CheckCircle2, to: '/my/statistics' },
@@ -147,7 +147,7 @@ export function MyHomeView() {
     <div className="mx-auto flex max-w-[1240px] flex-col gap-7">
       {/* Top bar: search + help + notifications, nothing else. */}
       <div className="flex flex-wrap items-center gap-3">
-        <HomeSearch scenarios={scenarios} access={access} />
+        <HomeSearch scenarios={goOnly ? held : scenarios} access={access} />
         <div className="flex-1" />
         <Link to="/my/help" aria-label={t('help')} className={iconButtonClass}>
           <HelpCircle className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -299,7 +299,8 @@ export function MyHomeView() {
           {held.length > 0 && (
             <div className="flex justify-center pt-2">
               <Link
-                to="/my/scenarios"
+                // D-052: no "Mes scénarios" page for a GO/SPOT-only licensee.
+                to={goOnly ? '/my/catalog' : '/my/scenarios'}
                 className={`inline-flex h-[46px] items-center gap-2 rounded-th border border-th-border-strong bg-white px-5 text-sm font-semibold text-th-ink hover:bg-th-bg ${ring} focus-visible:ring-th-ink`}
               >
                 {t('viewAll', { count: held.length, formatted: fmt(held.length) })}

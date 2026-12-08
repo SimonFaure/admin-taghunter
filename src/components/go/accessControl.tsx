@@ -674,9 +674,12 @@ interface TrustedDevice {
 export function TrustedDevicesCard({
   clientId,
   app,
+  heading,
 }: {
   clientId?: string | number | null;
   app: 'go' | 'spot';
+  /** Card title in place of "Mes téléphones / tablettes" (the licensee's own page uses the app name). */
+  heading?: string;
 }) {
   const { t, i18n } = useTranslation();
   const [rows, setRows] = useState<TrustedDevice[] | null>(null);
@@ -763,7 +766,7 @@ export function TrustedDevicesCard({
     <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
       <div className="mb-1 flex items-center gap-2">
         <Smartphone className="h-5 w-5 text-slate-500" />
-        <h2 className="font-semibold text-slate-900">{t('goViews:trusted.title')}</h2>
+        <h2 className="font-semibold text-slate-900">{heading ?? t('goViews:trusted.title')}</h2>
       </div>
       <p className="mb-3 text-sm text-slate-500">{t('goViews:trusted.hint')}</p>
 

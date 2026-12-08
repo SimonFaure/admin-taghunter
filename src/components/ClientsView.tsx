@@ -8,6 +8,15 @@ interface ClientsViewProps {
   onViewClient?: (clientId: string) => void;
 }
 
+const NO_APPS = { playground_enabled: false, go_enabled: false, spot_enabled: false };
+
+// D-052: what the licensee bought. Playground = "Tag Hunter classique".
+const APP_CHOICES: { key: keyof typeof NO_APPS; label: string; hint: string }[] = [
+  { key: 'playground_enabled', label: 'Tag Hunter classique', hint: 'Playground, balises, cartes, création de scénarios' },
+  { key: 'go_enabled', label: 'Tag Hunter GO', hint: 'Jeu sur téléphone, QR codes' },
+  { key: 'spot_enabled', label: 'Tag Hunter SPOT', hint: 'Jeu sur téléphone, QR codes' },
+];
+
 export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +33,10 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
   });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  // D-052: the apps of a new licensee, chosen at creation (nothing preselected).
+  // Quick edit leaves them alone: they live on the licensee's detail page.
+  const [apps, setApps] = useState(NO_APPS);
+  const anyApp = apps.playground_enabled || apps.go_enabled || apps.spot_enabled;
 
   useEffect(() => {
     loadClients();
@@ -57,7 +70,11 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
         setClients(clients.map(c => c.id === data.id ? data : c));
       }
     } else {
-      const { data, error } = await clientApi.createClient(formData);
+      if (!anyApp) {
+        setError('Choisissez au moins une application.');
+        return;
+      }
+      const { data, error } = await clientApi.createClient({ ...formData, ...apps });
       if (error) {
         setError(error);
         return;
@@ -106,6 +123,7 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
       phone: '',
       notes: '',
     });
+    setApps(NO_APPS);
     setError('');
   };
 
@@ -319,7 +337,7 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
 
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md m-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md m-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h3 className="text-lg font-bold text-slate-900">
                 {editingClient ? 'Modifier le licencié' : 'Nouveau licencié'}
@@ -379,6 +397,36 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
                   </div>
                   <p className="text-xs text-slate-500 mt-1">8 caractères minimum</p>
                 </div>
+              )}
+
+              {!editingClient && (
+                <fieldset>
+                  <legend className="block text-sm font-medium text-slate-700 mb-1">Applications *</legend>
+                  <div className="space-y-1.5">
+                    {APP_CHOICES.map((app) => (
+                      <label
+                        key={app.key}
+                        className={`flex items-start gap-3 rounded-lg border px-3 py-2 cursor-pointer transition-colors ${
+                          apps[app.key] ? 'border-slate-900 bg-slate-50' : 'border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={apps[app.key]}
+                          onChange={(e) => setApps({ ...apps, [app.key]: e.target.checked })}
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                        />
+                        <span>
+                          <span className="block text-sm font-medium text-slate-900">{app.label}</span>
+                          <span className="block text-xs text-slate-500">{app.hint}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Le Studio du licencié n'affiche que ce qui correspond à ses applications. Modifiable ensuite sur sa fiche.
+                  </p>
+                </fieldset>
               )}
 
               <div>
@@ -443,7 +491,9 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all"
+                  disabled={!editingClient && !anyApp}
+                  title={!editingClient && !anyApp ? 'Choisissez au moins une application' : undefined}
+                  className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {editingClient ? 'Enregistrer' : 'Créer'}
                 </button>

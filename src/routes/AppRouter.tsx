@@ -4,8 +4,8 @@ import { ClientLayout } from '../layouts/ClientLayout';
 import { MyHomeView } from '../components/client/MyHomeView';
 import { MyScenariosView } from '../components/client/MyScenariosView';
 import { MyCatalogView } from '../components/client/MyCatalogView';
-import { MyQrCodesView } from '../components/client/MyQrCodesView';
-import { RankingsView } from '../components/client/RankingsView';
+import { MyPhonesView, MyQrCodesView } from '../components/client/MyQrCodesView';
+import { FirstAppRedirect, RankingsView } from '../components/client/RankingsView';
 import { MobileRankingsView } from '../components/client/MobileRankingsView';
 import { ScenarioDetailView } from '../components/client/ScenarioDetailView';
 import { ScenarioRecapPage } from '../components/client/ScenarioRecapPage';
@@ -91,14 +91,20 @@ export function AppRouter() {
             <Route path="scenarios" element={<MyScenariosView />} />
             <Route path="scenarios/:uniqid" element={<ScenarioDetailView />} />
             <Route path="catalog" element={<MyCatalogView />} />
-            <Route path="qr-codes" element={<MyQrCodesView />} />
-            <Route path="rankings" element={<RankingsView />} />
-            {/* Old per-app routes kept as redirects for bookmarks; leaderboards
-                and GO/Spot stats are now merged (project_client_app_section). */}
-            <Route path="go-sessions" element={<Navigate to="../rankings" replace />} />
-            <Route path="spot-sessions" element={<Navigate to="../rankings" replace />} />
+            {/* D-052: one menu entry per app (GO, SPOT), each with its QR codes and
+                leaderboards; the licensee's own phones have their own page. */}
+            <Route path="go/qr-codes" element={<MyQrCodesView key="go" app="go" />} />
+            <Route path="spot/qr-codes" element={<MyQrCodesView key="spot" app="spot" />} />
+            <Route path="go/rankings" element={<RankingsView key="go" app="go" />} />
+            <Route path="spot/rankings" element={<RankingsView key="spot" app="spot" />} />
+            <Route path="phones" element={<MyPhonesView />} />
+            {/* Old routes kept as redirects for bookmarks. */}
+            <Route path="qr-codes" element={<FirstAppRedirect page="qr-codes" />} />
+            <Route path="rankings" element={<FirstAppRedirect page="rankings" />} />
+            <Route path="go-sessions" element={<Navigate to="../go/rankings" replace />} />
+            <Route path="spot-sessions" element={<Navigate to="../spot/rankings" replace />} />
             {/* Pre-rename bookmark (Spot used to be called Drop). */}
-            <Route path="drop-sessions" element={<Navigate to="../rankings" replace />} />
+            <Route path="drop-sessions" element={<Navigate to="../spot/rankings" replace />} />
             <Route path="go-statistics" element={<Navigate to="../statistics" replace />} />
             <Route path="patterns" element={<MyPatternsView />} />
             <Route path="cards" element={<MyCardsView />} />

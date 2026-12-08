@@ -1,6 +1,7 @@
 {
   "title": "Catalogue des scénarios",
   "subtitle": "Toute la gamme de scénarios Tag Hunter. Les scénarios déjà présents dans votre compte sont signalés ; cliquez dessus pour les ouvrir.",
+  "subtitleHeldOnly": "Les scénarios GO / SPOT de votre compte. Cliquez sur un scénario pour l'ouvrir (vidéo, fichiers, aperçu).",
   "count_one": "{{count}} scénario du catalogue",
   "count_other": "{{count}} scénarios du catalogue",
   "exportXls": "Exporter en XLS",

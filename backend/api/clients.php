@@ -207,6 +207,14 @@ try {
                 }
             }
 
+            // D-052: a licensee with no app at all could not use anything.
+            if (array_key_exists('playground_enabled', $data)
+                && empty($data['playground_enabled']) && empty($data['go_enabled']) && empty($data['spot_enabled'])) {
+                $response = ['error' => 'Choisissez au moins une application'];
+                Logger::log('clients', 'POST', 'create', $userId, $data, $response, 400);
+                jsonResponse($response, 400);
+            }
+
             $existingClient = $db->fetch(
                 'SELECT id FROM clients WHERE email = ?',
                 [$data['email']]
@@ -233,6 +241,12 @@ try {
                 // Explicit so it holds even before set_clients_go_billing_default_ok.sql
                 // flips the DB default.
                 'go_subscription_active' => 1,
+                // D-052: the admin picks the apps at creation (Tag Hunter classique =
+                // Playground, GO, SPOT, any mix). Absent keys keep the old defaults
+                // (Playground on, GO / SPOT off) for callers that don't send them.
+                'playground_enabled' => (array_key_exists('playground_enabled', $data) ? !empty($data['playground_enabled']) : true) ? 1 : 0,
+                'go_enabled' => !empty($data['go_enabled']) ? 1 : 0,
+                'spot_enabled' => !empty($data['spot_enabled']) ? 1 : 0,
                 'language' => sanitizeLanguage($data['language'] ?? 'fr'),
                 'update_channel' => sanitizeChannel($data['update_channel'] ?? 'stable'),
                 'created_by' => $userId,

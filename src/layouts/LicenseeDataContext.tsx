@@ -64,7 +64,11 @@ export function LicenseeDataProvider({ access, children }: { access: AppAccess; 
       setGrantedIds(granted);
       if (catalogRes?.ok) {
         const catalogBody = await catalogRes.json().catch(() => null);
-        if (Array.isArray(catalogBody?.scenarios)) setCatalogCount(catalogBody.scenarios.length);
+        if (Array.isArray(catalogBody?.scenarios)) {
+          // D-052: the GO/SPOT-only catalog lists only the granted scenarios.
+          const rows = catalogBody.scenarios as { id: number | string }[];
+          setCatalogCount(granted ? rows.filter((r) => granted.has(Number(r.id))).length : rows.length);
+        }
       }
       loadedAt.current = Date.now();
     } catch (err) {

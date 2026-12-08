@@ -34,6 +34,9 @@ import { DIFFICULTY_LEVELS, coerceDifficulty, formatDifficultyStars } from '../t
 import { normalizeUnivers } from '../types/univers';
 import { GAME_TYPE_BG, type HomeGameType } from './client/home/gameTypeStyle';
 import { NewBadge } from './client/GameTypeBadge';
+import { useAuth } from '../auth/AuthContext';
+import { getAppAccess } from '../auth/appAccess';
+import { fetchGrantedScenarioIds } from './client/heldScenarios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
@@ -97,6 +100,12 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
   const { t } = useTranslation(['catalog', 'taxonomy']);
   const navigate = useNavigate();
   const isClient = audience === 'client';
+  const { user } = useAuth();
+  const access = getAppAccess(user);
+  // D-052: a GO/SPOT-only licensee sees only the scenarios it holds (its GO /
+  // SPOT grants), so the "owned" column and filter would say nothing.
+  const heldOnly = isClient && access.scenariosGoOnly;
+  const showOwned = isClient && !heldOnly;
   const [scenarios, setScenarios] = useState<CatalogScenario[]>([]);
   const [loading, setLoading] = useState(true);
   // Load failures are shown with the localized message; the effect stays free of
@@ -118,10 +127,15 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
     (async () => {
       try {
         setLoading(true);
-        const res = await authFetch(`${API_BASE_URL}/scenarios.php?action=catalog`);
+        const [res, granted] = await Promise.all([
+          authFetch(`${API_BASE_URL}/scenarios.php?action=catalog`),
+          heldOnly ? fetchGrantedScenarioIds(access) : Promise.resolve(null),
+        ]);
         if (!res.ok) throw new Error('catalog fetch failed');
         const json = await res.json();
-        const rows: CatalogScenario[] = ((json.scenarios || []) as CatalogRow[]).map((s) => {
+        const all = (json.scenarios || []) as CatalogRow[];
+        const source = granted ? all.filter((s) => granted.has(Number(s.id))).map((s) => ({ ...s, owned: true })) : all;
+        const rows: CatalogScenario[] = source.map((s) => {
           const bands = resolveBands(s.audience_bands, s.audience);
           return {
             id: s.id,
@@ -148,7 +162,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [heldOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const universPool = useMemo(() => {
     const pool = new Set<string>();
@@ -204,7 +218,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
 
   // Total column count, used by the group-header colSpan. Base = title + bands +
   // difficulty + apps + univers; the client grid adds the "owned" column.
-  const columnCount = AUDIENCE_BANDS.length + 4 + (isClient ? 1 : 0);
+  const columnCount = AUDIENCE_BANDS.length + 4 + (showOwned ? 1 : 0);
 
   const openScenario = (s: CatalogScenario) => {
     if (!s.uniqid) return;
@@ -228,7 +242,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
       ...AUDIENCE_BANDS.map((b) => bandLabel(b.value)),
       t('catalog:columns.difficulty'),
       t('catalog:columns.apps'),
-      ...(isClient ? [t('catalog:columns.owned')] : []),
+      ...(showOwned ? [t('catalog:columns.owned')] : []),
       t('catalog:columns.univers'),
     ];
     const cols = header.length;
@@ -244,7 +258,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
             ...AUDIENCE_BANDS.map((b) => (bandSet.has(b.value) ? '●' : '')),
             s.difficulty,
             [s.adaptableGo ? 'GO' : '', s.adaptableSpot ? 'SPOT' : ''].filter(Boolean).join(' + '),
-            ...(isClient ? [s.owned ? '●' : ''] : []),
+            ...(showOwned ? [s.owned ? '●' : ''] : []),
             s.univers.join(', '),
           ]);
         }
@@ -256,7 +270,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
       ...AUDIENCE_BANDS.map(() => ({ wch: 6 })),
       { wch: 10 },
       { wch: 12 },
-      ...(isClient ? [{ wch: 12 }] : []),
+      ...(showOwned ? [{ wch: 12 }] : []),
       { wch: 30 },
     ];
     const wb = XLSX.utils.book_new();
@@ -312,7 +326,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
 
       {/* Filters */}
       <div className="flex items-center gap-1.5 flex-wrap print:hidden">
-        {isClient && (
+        {showOwned && (
           <>
             <button
               type="button"
@@ -418,7 +432,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
                       ))}
                       <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-center">{t('catalog:columns.difficulty')}</th>
                       <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-center">{t('catalog:columns.apps')}</th>
-                      {isClient && (
+                      {showOwned && (
                         <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-center">{t('catalog:columns.owned')}</th>
                       )}
                       <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide">{t('catalog:columns.univers')}</th>
@@ -473,7 +487,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
                                   </span>
                                 )}
                               </td>
-                              {isClient && (
+                              {showOwned && (
                                 <td className="px-3 py-2 text-center">
                                   {s.owned ? (
                                     <Check className="w-4 h-4 text-emerald-600 inline-block" aria-label={t('catalog:ownedYes')} />

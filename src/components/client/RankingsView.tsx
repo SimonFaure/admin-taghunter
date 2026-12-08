@@ -1,54 +1,33 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
 import { getAppAccess } from '../../auth/appAccess';
 import { GoSessionsView } from './GoSessionsView';
 
-// Merged GO + Spot leaderboards. When the client has both apps a tab switcher
-// picks which app's board to show; with only one enabled we drop straight into
-// that app's view (no tabs). GoSessionsView renders its own per-app title, so
-// the tab bar is the only chrome we add. (project_client_app_section /
-// project_taghunter_spot)
-export function RankingsView() {
-  const { t } = useTranslation('client');
+// Leaderboards of ONE app. D-052: GO and SPOT each have their own menu entry
+// (/my/go/rankings, /my/spot/rankings) instead of one page with a GO/Spot tab
+// switcher. GoSessionsView renders its own per-app title.
+// (project_client_app_section / project_taghunter_spot)
+export function RankingsView({ app }: { app: 'go' | 'spot' }) {
   const { user } = useAuth();
   const access = getAppAccess(user);
-  const both = access.go && access.spot;
-  const [app, setApp] = useState<'go' | 'spot'>(access.go ? 'go' : 'spot');
 
   // A portrait phone can't fit this page next to the sidebar: hand over to the
   // phone-first board. Read once at mount, so a desktop window that is merely
   // resized narrow keeps the page it is on.
   const [isPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-  if (isPhone) return <Navigate to="/m/rankings" replace />;
+  if (isPhone) return <Navigate to={`/m/rankings?app=${app}`} replace />;
 
-  if (!both) {
-    // Exactly one (or, defensively, neither) app enabled: show the enabled one.
-    return <GoSessionsView app={access.spot ? 'spot' : 'go'} />;
-  }
+  // The other app's board when this one is off (old link, or apps changed).
+  if (!access[app]) return <Navigate to={access.go ? '/my/go/rankings' : access.spot ? '/my/spot/rankings' : '/my/home'} replace />;
 
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2 px-6 pt-6">
-        <button
-          onClick={() => setApp('go')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-            app === 'go' ? 'bg-emerald-600 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          {t('nav.goSessions')}
-        </button>
-        <button
-          onClick={() => setApp('spot')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-            app === 'spot' ? 'bg-emerald-600 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          {t('nav.spotSessions')}
-        </button>
-      </div>
-      <GoSessionsView app={app} />
-    </div>
-  );
+  return <GoSessionsView key={app} app={app} />;
+}
+
+/** Old one-page routes (/my/rankings, /my/qr-codes): the first enabled app's page. */
+export function FirstAppRedirect({ page }: { page: 'rankings' | 'qr-codes' }) {
+  const { user } = useAuth();
+  const access = getAppAccess(user);
+  const app = access.go ? 'go' : access.spot ? 'spot' : null;
+  return <Navigate to={app ? `/my/${app}/${page}` : '/my/home'} replace />;
 }

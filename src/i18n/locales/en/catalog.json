@@ -1,6 +1,7 @@
 {
   "title": "Scenario catalog",
   "subtitle": "The full Tag Hunter scenario line-up. The scenarios already in your account are marked; click one to open it.",
+  "subtitleHeldOnly": "The GO / SPOT scenarios in your account. Click a scenario to open it (video, files, preview).",
   "count_one": "{{count}} product scenario",
   "count_other": "{{count}} product scenarios",
   "exportXls": "Export as XLS",

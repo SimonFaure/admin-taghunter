@@ -685,20 +685,14 @@ function handleUploadVideo($pdo) {
         return;
     }
 
-    $hasAccess = ($scenario['client_email'] === $email);
+    // Only the scenario's owner (its own custom scenario) or an admin may replace
+    // the video. A grant (client_scenarios row, e.g. a GO / SPOT grant) is read
+    // access: it used to let a licensee overwrite a product's video for everyone.
+    $hasAccess = ($scenario['client_email'] !== null && $scenario['client_email'] === $email);
     if (!$hasAccess) {
         $stmt2 = $pdo->prepare("SELECT id FROM admin_users WHERE email = ?");
         $stmt2->execute([$email]);
         $hasAccess = ($stmt2->fetch(PDO::FETCH_ASSOC) !== false);
-    }
-    if (!$hasAccess) {
-        $stmt3 = $pdo->prepare("
-            SELECT cs.id FROM client_scenarios cs
-            JOIN clients c ON cs.client_id = c.id
-            WHERE cs.scenario_id = ? AND c.email = ?
-        ");
-        $stmt3->execute([$scenario['id'], $email]);
-        $hasAccess = ($stmt3->fetch(PDO::FETCH_ASSOC) !== false);
     }
 
     if (!$hasAccess) {

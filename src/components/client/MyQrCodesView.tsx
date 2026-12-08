@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Eye, QrCode, X } from 'lucide-react';
+import { Download, Eye, QrCode, Smartphone, X } from 'lucide-react';
 import { authFetch } from '../../lib/authFetch';
 import { useAuth } from '../../auth/AuthContext';
 import { getAppAccess } from '../../auth/appAccess';
@@ -39,34 +40,68 @@ interface QrItem {
 }
 
 /**
- * Client "QR codes" - printable launch QR codes for the GO / Spot scenarios this
- * client has been granted. Each QR opens the matching player PWA on a phone,
- * scoped to this client + scenario. One section per enabled app
- * (project_taghunter_go / project_taghunter_spot).
+ * Client "QR codes" of ONE app - printable launch QR codes for the GO or Spot
+ * scenarios this client has been granted. Each QR opens the matching player PWA
+ * on a phone, scoped to this client + scenario (project_taghunter_go /
+ * project_taghunter_spot). D-052: GO and SPOT have their own menu entries
+ * (/my/go/qr-codes, /my/spot/qr-codes); the registered phones moved to
+ * /my/phones (MyPhonesView).
  */
-export function MyQrCodesView() {
+export function MyQrCodesView({ app }: { app: 'go' | 'spot' }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const access = getAppAccess(user);
   const clientId = user?.client_id ?? '';
+  const heading = app === 'go' ? 'Tag Hunter GO' : 'Tag Hunter SPOT';
+
+  // The other app's page when this one is off (old link, or apps changed).
+  if (!access[app]) return <Navigate to={access.go ? '/my/go/qr-codes' : access.spot ? '/my/spot/qr-codes' : '/my/home'} replace />;
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center gap-3 mb-2">
-        <QrCode className="w-7 h-7 text-emerald-600" />
-        <h1 className="text-2xl font-bold text-slate-900">{t('clientGameConfig:qrCodes.title')}</h1>
-        <HelpButton chapter={access.go ? 'go-studio' : 'spot-studio'} className="ml-auto" />
+        <QrCode className={`w-7 h-7 ${app === 'go' ? 'text-emerald-600' : 'text-sky-600'}`} />
+        <h1 className="text-2xl font-bold text-slate-900">
+          {t('clientGameConfig:qrCodes.title')} · {app === 'go' ? 'GO' : 'SPOT'}
+        </h1>
+        <HelpButton chapter={app === 'go' ? 'go-studio' : 'spot-studio'} className="ml-auto" />
       </div>
       <p className="text-slate-600 mb-6">
         {t('clientGameConfig:qrCodes.subtitle')}
       </p>
 
-      {access.go && (
-        <QrSection clientId={clientId} app="go" baseUrl={GO_BASE_URL} heading="Tag Hunter GO" accent="emerald" />
-      )}
-      {access.spot && (
-        <QrSection clientId={clientId} app="spot" baseUrl={SPOT_BASE_URL} heading="Tag Hunter Spot" accent="sky" />
-      )}
+      <QrSection
+        key={app}
+        clientId={clientId}
+        app={app}
+        baseUrl={app === 'go' ? GO_BASE_URL : SPOT_BASE_URL}
+        heading={heading}
+        accent={app === 'go' ? 'emerald' : 'sky'}
+      />
+    </div>
+  );
+}
+
+/**
+ * D-052: "Mes téléphones / tablettes" as its own page (it used to sit inside the
+ * QR codes page): the licensee's own devices, one card per enabled app.
+ */
+export function MyPhonesView() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const access = getAppAccess(user);
+  if (!access.go && !access.spot) return <Navigate to="/my/home" replace />;
+
+  return (
+    <div className="p-6 max-w-3xl mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <Smartphone className="w-7 h-7 text-emerald-600" />
+        <h1 className="text-2xl font-bold text-slate-900">{t('goViews:trusted.title')}</h1>
+        <HelpButton chapter={access.go ? 'go-studio' : 'spot-studio'} className="ml-auto" />
+      </div>
+      {/* One list per app: a device registered for GO is not registered for SPOT. */}
+      {access.go && <TrustedDevicesCard app="go" heading="Tag Hunter GO" />}
+      {access.spot && <TrustedDevicesCard app="spot" heading="Tag Hunter SPOT" />}
     </div>
   );
 }
@@ -173,7 +208,6 @@ function QrSection({
     <section className="mb-10">
       <h2 className={`text-sm font-semibold uppercase tracking-wide mb-3 ${headingColor}`}>{heading}</h2>
       <DurationCatalogCard catalog={catalog} onSave={saveCatalog} loading={catalogLoading} />
-      <TrustedDevicesCard app={app} />
       {loading ? (
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-slate-900" />

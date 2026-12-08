@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   LogOut, Home, Film, LayoutGrid, Smartphone, Gamepad2, BarChart3, FileText, Building2, Ticket, Wallet,
-  ShoppingCart, Video, Download, HelpCircle, ChevronDown,
+  ShoppingCart, Video, Download, HelpCircle, ChevronDown, MapPin, TabletSmartphone,
 } from 'lucide-react';
 import { GUIDES_OPEN } from '../creation-guides/release';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -46,6 +46,8 @@ const isSub = (e: NavEntry): e is NavSub => 'children' in e;
 
 const anyScenarioApp = (a: AppAccess) => a.playground || a.go || a.spot;
 const goOrSpot = (a: AppAccess) => a.go || a.spot;
+const go = (a: AppAccess) => a.go;
+const spot = (a: AppAccess) => a.spot;
 const playground = (a: AppAccess) => a.playground;
 const always = () => true;
 
@@ -54,7 +56,9 @@ const NAV: NavSection[] = [
     titleKey: null,
     entries: [
       { to: '/my/home', labelKey: 'nav.home', icon: Home, end: true, show: always },
-      { to: '/my/scenarios', labelKey: 'nav.scenarios', icon: Film, show: anyScenarioApp, badge: (d) => (d.loading ? null : d.held.length) },
+      // D-052: a GO/SPOT-only licensee has no "Mes scénarios"; its Catalogue lists
+      // only the scenarios it holds.
+      { to: '/my/scenarios', labelKey: 'nav.scenarios', icon: Film, show: playground, badge: (d) => (d.loading ? null : d.held.length) },
       // The full product line-up, owned rows marked (read-only browse).
       { to: '/my/catalog', labelKey: 'nav.catalog', icon: LayoutGrid, show: anyScenarioApp, badge: (d) => d.catalogCount },
     ],
@@ -80,20 +84,33 @@ const NAV: NavSection[] = [
           { to: '/my/releases', labelKey: 'nav.releases', show: playground },
         ],
       },
+      // D-052: one entry per companion app (product names, untranslated).
       {
-        // Named after the companion apps the licensee actually has: GO / SPOT, GO or SPOT.
-        id: 'gospot',
+        id: 'go',
         labelKey: 'nav.qrCodes',
-        labelFor: (a) => [a.go && 'GO', a.spot && 'SPOT'].filter(Boolean).join(' / '),
+        labelFor: () => 'GO',
         icon: Smartphone,
         defaultOpen: true,
-        show: goOrSpot,
+        show: go,
         children: [
-          { to: '/my/qr-codes', labelKey: 'nav.qrCodes', show: goOrSpot },
-          // One merged leaderboards page; RankingsView shows a GO/Spot tab when both are on.
-          { to: '/my/rankings', labelKey: 'nav.rankings', show: goOrSpot },
+          { to: '/my/go/qr-codes', labelKey: 'nav.qrCodes', show: go },
+          { to: '/my/go/rankings', labelKey: 'nav.rankings', show: go },
         ],
       },
+      {
+        id: 'spot',
+        labelKey: 'nav.qrCodes',
+        labelFor: () => 'SPOT',
+        icon: MapPin,
+        defaultOpen: true,
+        show: spot,
+        children: [
+          { to: '/my/spot/qr-codes', labelKey: 'nav.qrCodes', show: spot },
+          { to: '/my/spot/rankings', labelKey: 'nav.rankings', show: spot },
+        ],
+      },
+      // The licensee's own devices (no code needed), for GO and SPOT.
+      { to: '/my/phones', labelKey: 'nav.phones', icon: TabletSmartphone, show: goOrSpot },
     ],
   },
   {
@@ -136,7 +153,8 @@ const NAV: NavSection[] = [
       // Download-only Tag Hunter default tutorial videos (mp4 + .vtt).
       { to: '/my/tutorial-downloads', labelKey: 'nav.tutorialDownloads', icon: Download, show: playground },
       // Scenario creation guides, hidden until a game type is released (creation-guides/release.ts).
-      { to: '/my/guides', labelKey: 'nav.guides', icon: BookOpen, show: (a) => GUIDES_OPEN && anyScenarioApp(a) },
+      // Creating scenarios is a Playground thing (D-052: not for GO/SPOT-only).
+      { to: '/my/guides', labelKey: 'nav.guides', icon: BookOpen, show: (a) => GUIDES_OPEN && a.playground },
       { to: '/my/help', labelKey: 'nav.help', icon: HelpCircle, show: always },
     ],
   },

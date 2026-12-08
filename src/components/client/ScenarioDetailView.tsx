@@ -89,6 +89,31 @@ function getVideoUrl(medias: string | Record<string, unknown> | null | undefined
   return uniqid ? `${MEDIA_BASE_URL}/media/${uniqid}/${v}` : `${MEDIA_BASE_URL}/${v}`;
 }
 
+// D-053: the intro video's subtitle tracks, `medias.sounds.scenario_video_subtitle_<lang>`
+// (bare filenames under /media/<uniqid>/, written by the editor and the
+// Translations page), as downloadable links.
+function getVideoSubtitles(
+  medias: string | Record<string, unknown> | null | undefined,
+  uniqid?: string,
+): { lang: string; url: string }[] {
+  const parsed = parseMedias(medias) as { sounds?: unknown };
+  const sounds = parsed.sounds;
+  if (!sounds || typeof sounds !== 'object' || Array.isArray(sounds)) return [];
+  const prefix = 'scenario_video_subtitle_';
+  return Object.entries(sounds as Record<string, unknown>)
+    .filter(([key, file]) => key.startsWith(prefix) && typeof file === 'string' && file.trim() !== '')
+    .map(([key, file]) => ({ lang: key.slice(prefix.length), url: resolveMediaUrl(file as string, uniqid) }))
+    .sort((a, b) => a.lang.localeCompare(b.lang));
+}
+
+/** "Mon scénario" + ".../intro_123.mp4" -> "Mon scénario - video.mp4". */
+function videoDownloadName(title: string, url: string, suffix = 'video'): string {
+  const path = url.split(/[?#]/)[0];
+  const ext = path.includes('.') ? path.split('.').pop()!.toLowerCase() : 'mp4';
+  const stem = (title || 'scenario').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'scenario';
+  return `${stem} - ${suffix}.${ext}`;
+}
+
 function resolveMediaUrl(url: string, uniqid?: string): string {
   if (url.startsWith('http')) return url;
   if (url.startsWith('/')) return `${MEDIA_BASE_URL}${url}`;
@@ -122,7 +147,10 @@ export function ScenarioDetailView() {
   const { uniqid = '' } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const onBack = () => navigate('/my/scenarios');
+  // D-052: a GO/SPOT-only licensee reaches its scenarios from the Catalogue.
+  const backToCatalog = getAppAccess(user).scenariosGoOnly;
+  const onBack = () => navigate(backToCatalog ? '/my/catalog' : '/my/scenarios');
+  const backLabel = backToCatalog ? 'backToCatalog' : 'backToScenarios';
 
   // TODO: replace with a single-row endpoint (e.g. client_scenarios.php?action=get&uniqid=)
   // when one is available. For now we fetch the full list and find the matching row.
@@ -277,6 +305,8 @@ export function ScenarioDetailView() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
+  const videoSubtitles = getVideoSubtitles(scenario?.medias, scenario?.uniqid);
+
   useEffect(() => {
     setVideoUrl(getVideoUrl(scenario?.medias, scenario?.uniqid));
     setActiveImageIndex(0);
@@ -415,7 +445,7 @@ export function ScenarioDetailView() {
           className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span className="text-sm font-medium">{t('backToScenarios')}</span>
+          <span className="text-sm font-medium">{t(backLabel)}</span>
         </button>
         <div className="bg-red-50 p-6 rounded-xl border border-red-200">
           <p className="text-red-600">{loadError || t('scenarioNotFound')}</p>
@@ -432,7 +462,7 @@ export function ScenarioDetailView() {
           className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span className="text-sm font-medium">{t('backToScenarios')}</span>
+          <span className="text-sm font-medium">{t(backLabel)}</span>
         </button>
         {scenario.uniqid && canEdit && (
           <button
@@ -593,19 +623,57 @@ export function ScenarioDetailView() {
                 <div className="rounded-xl overflow-hidden bg-slate-900 aspect-video">
                   <video src={videoUrl} controls className="w-full h-full" />
                 </div>
-                <label className="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer hover:text-slate-700 transition-colors">
-                  <Upload className="w-3.5 h-3.5" />
-                  {t('replaceVideo')}
-                  <input
-                    ref={videoInputRef}
-                    type="file"
-                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
-                    className="hidden"
-                    onChange={handleVideoUpload}
-                    disabled={videoUploading}
-                  />
-                </label>
+                {/* D-053: the scenario video alone, as a file (plus its subtitle
+                    tracks), without hunting for the player's "⋮" menu. Same-origin
+                    media, so `download` saves instead of navigating. */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <a
+                      href={videoUrl}
+                      download={videoDownloadName(scenario.title, videoUrl)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700"
+                    >
+                      <Download className="w-4 h-4" />
+                      {t('downloadVideo')}
+                    </a>
+                    {videoSubtitles.length > 0 && (
+                      <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                        {t('downloadSubtitles')}
+                        {videoSubtitles.map((s) => (
+                          <a
+                            key={s.lang}
+                            href={s.url}
+                            download={videoDownloadName(scenario.title, s.url, `video ${s.lang.toUpperCase()}`)}
+                            title={t('downloadSubtitlesTitle', { lang: s.lang.toUpperCase() })}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Download className="w-3 h-3" />
+                            {s.lang.toUpperCase()}
+                          </a>
+                        ))}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">{t('downloadVideoHint')}</p>
+                </div>
+                {canEdit && (
+                  <label className="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer hover:text-slate-700 transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    {t('replaceVideo')}
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                      className="hidden"
+                      onChange={handleVideoUpload}
+                      disabled={videoUploading}
+                    />
+                  </label>
+                )}
               </div>
+            ) : !canEdit ? (
+              // Product scenarios are read-only for licensees: nothing to upload here.
+              <p className="text-sm text-slate-500">{t('noVideo')}</p>
             ) : (
               <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center">
                 <Film className="w-8 h-8 text-slate-300 mx-auto mb-2" />
