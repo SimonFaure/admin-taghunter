@@ -166,7 +166,10 @@
   },
   "trusted": {
     "title": "Mes téléphones / tablettes",
-    "hint": "Les téléphones et tablettes de votre équipe n'ont jamais besoin de code, quel que soit le scénario. Cliquez sur « Enregistrer un appareil », puis scannez le QR code avec ce téléphone ou cette tablette.",
+    "hint": "Les téléphones et tablettes de votre équipe n'ont jamais besoin de code, quel que soit le scénario. Saisissez le nom de l'appareil, cliquez sur « Enregistrer un appareil », puis scannez le QR code avec ce téléphone ou cette tablette.",
+    "rename": "Renommer",
+    "save": "Enregistrer",
+    "labelRequired": "Saisissez d'abord le nom de l'appareil",
     "unnamed": "Appareil sans nom",
     "lastSeen": "Dernière utilisation : {{date}}",
     "pending": "En attente du scan (QR valable jusqu'au {{date}})",

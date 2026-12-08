@@ -166,7 +166,10 @@
   },
   "trusted": {
     "title": "My phones / tablets",
-    "hint": "Your team's phones and tablets never need a code, whatever the scenario. Click “Register a device”, then scan the QR code with that phone or tablet.",
+    "hint": "Your team's phones and tablets never need a code, whatever the scenario. Type the device's name, click “Register a device”, then scan the QR code with that phone or tablet.",
+    "rename": "Rename",
+    "save": "Save",
+    "labelRequired": "Type the device's name first",
     "unnamed": "Unnamed device",
     "lastSeen": "Last used: {{date}}",
     "pending": "Waiting to be scanned (QR valid until {{date}})",

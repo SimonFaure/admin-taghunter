@@ -166,7 +166,10 @@
   },
   "trusted": {
     "title": "Mis teléfonos / tabletas",
-    "hint": "Los teléfonos y tabletas de su equipo nunca necesitan código, sea cual sea el escenario. Haga clic en «Registrar un dispositivo» y escanee el código QR con ese teléfono o tableta.",
+    "hint": "Los teléfonos y tabletas de su equipo nunca necesitan código, sea cual sea el escenario. Escriba el nombre del dispositivo, haga clic en «Registrar un dispositivo» y escanee el código QR con ese teléfono o tableta.",
+    "rename": "Renombrar",
+    "save": "Guardar",
+    "labelRequired": "Escriba primero el nombre del dispositivo",
     "unnamed": "Dispositivo sin nombre",
     "lastSeen": "Último uso: {{date}}",
     "pending": "Pendiente de escaneo (QR válido hasta el {{date}})",

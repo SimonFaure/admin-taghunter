@@ -1794,11 +1794,16 @@ try {
         [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
         $app = requestApp($d['app'] ?? null);
         $label = trim(mb_substr((string)($d['label'] ?? ''), 0, 80));
+        // D-051: a device is always registered with a name (Studio disables
+        // the button until one is typed; older unnamed rows can be renamed).
+        if ($label === '') {
+            jsonResponse(['error' => 'label_required'], 400);
+        }
         $token = bin2hex(random_bytes(16));
         $id = $db->execute(
             'INSERT INTO go_trusted_devices (client_id, app, label, enroll_hash, enroll_expires_at)
              VALUES (?, ?, ?, ?, NOW() + INTERVAL ' . GO_ENROLL_HOURS . ' HOUR)',
-            [$clientId, $app, $label !== '' ? $label : null, hash('sha256', $token)]
+            [$clientId, $app, $label, hash('sha256', $token)]
         );
         // Only this response ever carries the token: Studio turns it into the QR.
         jsonResponse(['ok' => true, 'data' => [
@@ -1819,6 +1824,26 @@ try {
         $db->execute(
             'UPDATE go_trusted_devices SET revoked_at = NOW(), enroll_hash = NULL WHERE id = ? AND client_id = ?',
             [(int)($d['id'] ?? 0), $clientId]
+        );
+        jsonResponse(['ok' => true]);
+        break;
+    }
+
+    // D-051: rename a registered (or still pending) device. Label only: the
+    // phone keeps its secret, nothing to scan again.
+    case 'trusted_device_rename': {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            jsonResponse(['error' => 'method_not_allowed'], 405);
+        }
+        $d = getRequestData();
+        [, $clientId] = requireClientScope($db, $d['client_id'] ?? null);
+        $label = trim(mb_substr((string)($d['label'] ?? ''), 0, 80));
+        if ($label === '') {
+            jsonResponse(['error' => 'label_required'], 400);
+        }
+        $db->execute(
+            'UPDATE go_trusted_devices SET label = ? WHERE id = ? AND client_id = ? AND revoked_at IS NULL',
+            [$label, (int)($d['id'] ?? 0), $clientId]
         );
         jsonResponse(['ok' => true]);
         break;

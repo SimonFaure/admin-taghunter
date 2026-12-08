@@ -7,6 +7,7 @@ import {
   Check,
   KeyRound,
   Loader2,
+  Pencil,
   Printer,
   RefreshCw,
   Smartphone,
@@ -700,11 +701,37 @@ export function TrustedDevicesCard({
   const fmt = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' }) : '';
 
-  const create = async () => {
+  // D-051: inline rename of a row (registered or still pending).
+  const [editing, setEditing] = useState<{ id: number; label: string } | null>(null);
+
+  const saveRename = async () => {
+    if (!editing) return;
+    const name = editing.label.trim();
+    if (!name) return;
     setBusy(true);
     setError(null);
     try {
-      const name = label.trim();
+      await postJson('trusted_device_rename', {
+        id: editing.id,
+        label: name,
+        ...(clientId ? { client_id: clientId } : {}),
+      });
+      setEditing(null);
+      await load();
+    } catch {
+      setError(t('goViews:access.saveError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const create = async () => {
+    const name = label.trim();
+    // D-051: never register a nameless device.
+    if (!name) return;
+    setBusy(true);
+    setError(null);
+    try {
       const json = await postJson('trusted_device_create', {
         app,
         label: name,
@@ -746,27 +773,85 @@ export function TrustedDevicesCard({
         <ul className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
           {rows.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-              <div className="min-w-0">
-                <p className="truncate font-medium text-slate-800">{d.label || t('goViews:trusted.unnamed')}</p>
-                <p className="text-xs text-slate-400">
-                  {d.enrolled_at
-                    ? t('goViews:trusted.lastSeen', { date: fmt(d.last_seen_at ?? d.enrolled_at) })
-                    : t('goViews:trusted.pending', { date: fmt(d.enroll_expires_at) })}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void revoke(d)}
-                className="shrink-0 rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-red-50"
-              >
-                {d.enrolled_at ? t('goViews:trusted.revoke') : t('goViews:trusted.cancel')}
-              </button>
+              {editing?.id === d.id ? (
+                <form
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void saveRename();
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={editing.label}
+                    maxLength={80}
+                    onChange={(e) => setEditing({ id: d.id, label: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setEditing(null);
+                    }}
+                    placeholder={t('goViews:trusted.labelPlaceholder')}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy || !editing.label.trim()}
+                    title={t('goViews:trusted.save')}
+                    className="shrink-0 rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+                  >
+                    <Check className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(null)}
+                    title={t('goViews:trusted.cancel')}
+                    className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <div className="min-w-0">
+                    <p className={`truncate font-medium ${d.label ? 'text-slate-800' : 'italic text-slate-400'}`}>
+                      {d.label || t('goViews:trusted.unnamed')}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {d.enrolled_at
+                        ? t('goViews:trusted.lastSeen', { date: fmt(d.last_seen_at ?? d.enrolled_at) })
+                        : t('goViews:trusted.pending', { date: fmt(d.enroll_expires_at) })}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing({ id: d.id, label: d.label ?? '' })}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {t('goViews:trusted.rename')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void revoke(d)}
+                      className="rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                    >
+                      {d.enrolled_at ? t('goViews:trusted.revoke') : t('goViews:trusted.cancel')}
+                    </button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
         <input
           value={label}
           maxLength={80}
@@ -774,16 +859,17 @@ export function TrustedDevicesCard({
           placeholder={t('goViews:trusted.labelPlaceholder')}
           className="min-w-[12rem] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
         />
+        {/* D-051: no name, no registration. */}
         <button
-          type="button"
-          disabled={busy}
-          onClick={() => void create()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          type="submit"
+          disabled={busy || !label.trim()}
+          title={label.trim() ? undefined : t('goViews:trusted.labelRequired')}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {t('goViews:trusted.add')}
         </button>
-      </div>
+      </form>
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
 
       {enroll && (
