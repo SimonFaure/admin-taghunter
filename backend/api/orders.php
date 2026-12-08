@@ -7,6 +7,7 @@
 //        scenarios = the licensee's own [{id, title, type, type_code}], filled only when a product asks for them;
 //        a product with scenario_types only takes those type codes (scenario_type_names = their names)
 //   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}], pieces?}], rent_start?, rent_end?, pickup_mode?, return_mode?,
+//        scenarios: exactly one per line on products with scenario_choice (else scenario_required / scenario_single);
 //        pieces (products with set_size, required): {mode:"set"} | {mode:"pieces", visuals:[1..set_size]};
 //        quantity is in pieces, a multiple of set_size / of the number of visuals (else pieces_invalid)
 //                company, contact_name, contact_email, contact_phone, address_line1, address_line2, postal_code, city, country, message}
@@ -279,6 +280,8 @@ function submitRequest($db, array $client, array $d): array {
             $scenarios = OrdersScenarios::resolve($l['scenarios'] ?? null, OrdersScenarios::ofTypes($owned, $p['scenario_types']));
             if ($scenarios === null) fail('scenario_unavailable', 422, ['product_id' => $pid]);
             if (!$scenarios) fail('scenario_required', 422, ['product_id' => $pid]);
+            // One scenario per line (D-033 follow-up): another scenario = another line.
+            if (count($scenarios) > 1) fail('scenario_single', 422, ['product_id' => $pid]);
         }
         // D-033: full set or single pieces (visual numbers); quantity is in pieces either way.
         $pieces = null;

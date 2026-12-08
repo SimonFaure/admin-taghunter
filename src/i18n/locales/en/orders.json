@@ -19,18 +19,17 @@
   "priceFrom": "From {{price}} excl. VAT",
   "variant": "Option",
   "scenario": {
-    "label": "For which scenario(s)",
-    "choose": "Choose the scenario(s)",
-    "required": "Choose at least one scenario.",
-    "title": "Which scenario(s) is this item for?",
+    "label": "For which scenario",
+    "choose": "Choose the scenario",
+    "required": "Choose a scenario.",
+    "title": "Which scenario is this item for?",
     "onlyTypes": "This item is only for scenarios of type: {{types}}.",
-    "hint": "To order different quantities per scenario, add the item once for each scenario.",
+    "hint": "One scenario per item. For another scenario, add the item to your request again.",
     "search": "Search for a scenario",
     "noMatch": "No scenario found.",
     "other": "Another scenario (not in the list)",
     "otherPlaceholder": "Scenario name",
     "confirm": "Confirm",
-    "confirmCount": "Confirm ({{n}})",
     "cancel": "Cancel"
   },
   "pieces": {
@@ -112,6 +111,7 @@
     "generic": "Something went wrong. Please try again.",
     "scenario_unavailable": "A scenario you chose is no longer available. The page was reloaded, please choose it again in your request.",
     "scenario_required": "An item now needs a scenario. The page was reloaded, please add it in your request.",
+    "scenario_single": "An item can now only be ordered for one scenario. The page was reloaded: choose one scenario, and add the item again for another scenario.",
     "pieces_required": "An item is now ordered as a full set or as single pieces. The page was reloaded, please choose in your request.",
     "pieces_invalid": "The full set or visual numbers of an item changed. The page was reloaded, please check your request."
   },

@@ -14,8 +14,9 @@ import { ScenarioPicker } from './ScenarioPicker';
 
 // Basket lines are keyed "productId:variantId" (variant 0 = product without variants),
 // plus ":<scenarios>" when the product asks for them: sorted ids, then a typed-in
-// title as "~<encoded>", e.g. "40:12:5,9,~Mon%20jeu". So 10 cards for A and 5 for B
-// are two lines, and one pack can cover A and B.
+// title as "~<encoded>", e.g. "40:12:5" or "40:12:~Mon%20jeu". One scenario per line
+// (since 08/12): 10 cards for A and 5 for B are two lines. An older key listing
+// several scenarios loses them and asks again.
 // Older baskets keyed by product id alone still parse as variant 0.
 // D-033: products with set_size add ":set" or ":v3.7" (full set / visual numbers),
 // e.g. "28:0:5:set" or "28:0::v3.7". Quantities are in pieces (×12 for a set of 12).
@@ -33,13 +34,18 @@ const parseKey = (k: string) => {
   const [p, v, sig = '', pc = ''] = k.split(':');
   return { productId: Number(p), variantId: Number(v) || null, sig, pc };
 };
-/** Scenarios of a basket key; ids no longer in the licensee's list, or not of the product's game types, are dropped. */
-const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, OrderScenarioOption>): OrderLineScenario[] =>
-  sig.split(',').filter(Boolean).flatMap((part): OrderLineScenario[] => {
-    if (part.startsWith('~')) return [{ id: null, title: decodeURIComponent(part.slice(1)), type: null }];
-    const s = byId.get(Number(part));
-    return s && scenarioFits(product, s) ? [s] : [];
-  });
+/**
+ * Scenario of a basket key, as a 0/1-item list; ids no longer in the licensee's list,
+ * or not of the product's game types, are dropped. Several (older baskets) = none.
+ */
+const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, OrderScenarioOption>): OrderLineScenario[] => {
+  const parts = sig.split(',').filter(Boolean);
+  if (parts.length !== 1) return [];
+  const part = parts[0];
+  if (part.startsWith('~')) return [{ id: null, title: decodeURIComponent(part.slice(1)), type: null }];
+  const s = byId.get(Number(part));
+  return s && scenarioFits(product, s) ? [s] : [];
+};
 /** pieces: null when the product has no set_size, or when the line has no valid choice yet. */
 type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[]; pieces: OrderPiecesChoice | null };
 const lineStep = (r: BasketLine) => piecesStep(r.pieces, r.product.set_size);
@@ -665,7 +671,7 @@ function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, othe
 }
 
 /** Submit errors that mean "the page is out of date": close, explain, reload. */
-const STALE_ERRORS = ['product_unavailable', 'scenario_unavailable', 'scenario_required', 'pieces_required', 'pieces_invalid'];
+const STALE_ERRORS = ['product_unavailable', 'scenario_unavailable', 'scenario_required', 'scenario_single', 'pieces_required', 'pieces_invalid'];
 
 type FieldKey = keyof OrderContact | 'message' | 'pickup_mode' | 'return_mode';
 

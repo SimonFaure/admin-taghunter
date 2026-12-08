@@ -5,9 +5,11 @@ import { Film, Search, X } from 'lucide-react';
 import { scenarioFits, scenarioLabel } from '../../../lib/ordersFormat';
 import type { OrderLineScenario, OrderProduct, OrderScenarioOption } from '../../../types/orders';
 
-// Which scenario(s) a purchase or rental is for (products with scenario_choice):
-// tick them in the licensee's own list and/or type another title. Used on the
-// product card, in the product popup and on the basket lines.
+// Which scenario a purchase or rental is for (products with scenario_choice):
+// ONE scenario per basket line (D-033 follow-up 08/12: several per line made the
+// order unclear). Pick it in the licensee's own list, or type another title.
+// Another scenario = add the product again. Used on the product card, in the
+// product popup and on the basket lines.
 // A product limited to some game types only lists the scenarios of those types.
 // Server side: backend/utils/OrdersScenarios.php (MAX_TITLE below mirrors it).
 
@@ -57,8 +59,9 @@ function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
   options: OrderScenarioOption[]; typeNames: string[]; value: OrderLineScenario[]; onClose: () => void; onConfirm: (v: OrderLineScenario[]) => void;
 }) {
   const { t } = useTranslation('orders');
-  const [ids, setIds] = useState<Set<number>>(() => new Set(value.flatMap((s) => (s.id != null ? [s.id] : []))));
-  const [other, setOther] = useState(() => value.find((s) => s.id == null)?.title ?? '');
+  // Either a listed scenario (id) or a typed title (other), never both.
+  const [id, setId] = useState<number | null>(() => (value.length === 1 && value[0].id != null ? value[0].id : null));
+  const [other, setOther] = useState(() => (value.length === 1 && value[0].id == null ? value[0].title : ''));
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -74,18 +77,10 @@ function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
     return q ? options.filter((s) => norm(scenarioLabel(s)).includes(q)) : options;
   }, [options, query]);
 
-  const toggle = (id: number) => setIds((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
-
   const otherTitle = other.trim();
-  const count = ids.size + (otherTitle ? 1 : 0);
-  const confirm = () => onConfirm([
-    ...options.filter((s) => s.id != null && ids.has(s.id)),
-    ...(otherTitle ? [{ id: null, title: otherTitle, type: null }] : []),
-  ]);
+  const listed = id != null ? options.find((s) => s.id === id) : undefined;
+  const ok = !!listed || !!otherTitle;
+  const confirm = () => onConfirm(listed ? [listed] : [{ id: null, title: otherTitle, type: null }]);
 
   // Portal: the basket is sticky (its own stacking context) and cards clip their overflow.
   // React still bubbles clicks to the product popup, whose backdrop click closes it.
@@ -125,7 +120,15 @@ function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
                 {shown.map((s) => (
                   <li key={s.id}>
                     <label className="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer">
-                      <input type="checkbox" checked={ids.has(s.id as number)} onChange={() => toggle(s.id as number)} />
+                      <input
+                        type="radio"
+                        name="order-scenario"
+                        checked={id === s.id}
+                        onChange={() => {
+                          setId(s.id as number);
+                          setOther('');
+                        }}
+                      />
                       <span className="flex-1 min-w-0 break-words text-sm text-slate-900">{s.title}</span>
                       {s.type && <span className="shrink-0 text-xs text-slate-500">{s.type}</span>}
                     </label>
@@ -138,7 +141,10 @@ function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
             {t('scenario.other')}
             <input
               value={other}
-              onChange={(e) => setOther(e.target.value)}
+              onChange={(e) => {
+                setOther(e.target.value);
+                if (e.target.value.trim()) setId(null);
+              }}
               maxLength={MAX_TITLE}
               placeholder={t('scenario.otherPlaceholder')}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
@@ -148,8 +154,8 @@ function PickerDialog({ options, typeNames, value, onClose, onConfirm }: {
 
         <div className="flex justify-end gap-2 p-5 border-t border-slate-200">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">{t('scenario.cancel')}</button>
-          <button type="button" disabled={count === 0} onClick={confirm} className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-40">
-            {count > 0 ? t('scenario.confirmCount', { n: count }) : t('scenario.confirm')}
+          <button type="button" disabled={!ok} onClick={confirm} className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm disabled:opacity-40">
+            {t('scenario.confirm')}
           </button>
         </div>
       </div>

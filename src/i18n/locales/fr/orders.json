@@ -19,18 +19,17 @@
   "priceFrom": "À partir de {{price}} HT",
   "variant": "Option",
   "scenario": {
-    "label": "Scénario(s) concerné(s)",
-    "choose": "Choisir le ou les scénarios",
-    "required": "Choisissez au moins un scénario.",
-    "title": "À quel(s) scénario(s) se rattache cet article ?",
+    "label": "Scénario concerné",
+    "choose": "Choisir le scénario",
+    "required": "Choisissez un scénario.",
+    "title": "À quel scénario se rattache cet article ?",
     "onlyTypes": "Article réservé aux scénarios de type : {{types}}.",
-    "hint": "Pour commander des quantités différentes selon le scénario, ajoutez l'article une fois par scénario.",
+    "hint": "Un seul scénario par article. Pour un autre scénario, ajoutez l'article une nouvelle fois à votre demande.",
     "search": "Rechercher un scénario",
     "noMatch": "Aucun scénario trouvé.",
     "other": "Autre scénario (absent de la liste)",
     "otherPlaceholder": "Nom du scénario",
     "confirm": "Valider",
-    "confirmCount": "Valider ({{n}})",
     "cancel": "Annuler"
   },
   "pieces": {
@@ -112,6 +111,7 @@
     "generic": "Une erreur est survenue. Réessayez.",
     "scenario_unavailable": "Un scénario choisi n'est plus disponible. La page a été rechargée, choisissez-le à nouveau dans votre demande.",
     "scenario_required": "Un article demande maintenant un scénario. La page a été rechargée, indiquez-le dans votre demande.",
+    "scenario_single": "Un article ne peut plus être commandé que pour un seul scénario. La page a été rechargée : choisissez un scénario, et ajoutez l'article une nouvelle fois pour un autre scénario.",
     "pieces_required": "Un article se commande maintenant en jeu complet ou au détail. La page a été rechargée, faites votre choix dans votre demande.",
     "pieces_invalid": "Le jeu complet ou les numéros de visuels d'un article ont changé. La page a été rechargée, vérifiez votre demande."
   },

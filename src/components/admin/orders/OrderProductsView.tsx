@@ -395,7 +395,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
               <span>
                 <span className="font-medium">Demander le scénario</span> <span className="text-slate-500">(vente et location)</span>
                 <span className="block text-xs text-slate-500">
-                  Le licencié doit indiquer pour quel(s) scénario(s) est l&apos;article : depuis sa propre liste, ou en saisie libre. Pour les cartes PVC, livrets, chaussettes, plaques de jeu…
+                  Le licencié doit indiquer pour quel scénario est l&apos;article (un seul par ligne de commande ; pour un autre scénario, il ajoute l&apos;article une nouvelle fois) : depuis sa propre liste, ou en saisie libre. Pour les cartes PVC, livrets, chaussettes, plaques de jeu…
                 </span>
               </span>
             </label>
