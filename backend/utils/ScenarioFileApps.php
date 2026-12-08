@@ -65,7 +65,32 @@ class ScenarioFileApps {
         // The restriction only exists for Mystery scenarios (the only type
         // shared by Playground, GO and Spot): elsewhere any holder sees every file.
         if ($held && !self::appliesTo($scenario)) return null;
+        // Keep only the apps the licensee actually has (clients.*_enabled): a
+        // GO/SPOT-only licensee must not get the Playground files through a
+        // premium licence or an old (empty-mode) grant. When none of the held
+        // apps is enabled, the licensee still holds the scenario: show the files
+        // of the apps it does have.
+        if ($held) {
+            $enabled = self::enabledApps($pdo, $clientId);
+            if ($enabled) {
+                $usable = array_values(array_intersect($held, $enabled));
+                $held = $usable ?: $enabled;
+            }
+        }
         return $held;
+    }
+
+    /** Apps switched on for this licensee (Playground, GO, Spot). */
+    public static function enabledApps(PDO $pdo, $clientId) {
+        $stmt = $pdo->prepare('SELECT playground_enabled, go_enabled, spot_enabled FROM clients WHERE id = ?');
+        $stmt->execute([$clientId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return [];
+        $apps = [];
+        if ((int)$row['playground_enabled'] === 1) $apps[] = 'playground';
+        if ((int)$row['go_enabled'] === 1) $apps[] = 'go';
+        if ((int)$row['spot_enabled'] === 1) $apps[] = 'spot';
+        return $apps;
     }
 
     /** Is the per-file app restriction used for this scenario? Needs game_type. */
