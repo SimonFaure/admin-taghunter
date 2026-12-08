@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ImageOff, Minus, Package, Plus, ShoppingCart, Trash2, Truck, X } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
-import { formatMoney, isoDayFromNow, mediaUrl, pickText, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
-import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderProduct, OrderProfile, OrderScenarioOption, OrderVariant } from '../../../types/orders';
+import { clampQty, formatMoney, isoDayFromNow, mediaUrl, parsePiecesSig, pickText, piecesSig, piecesStep, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
+import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderPiecesChoice, OrderProduct, OrderProfile, OrderScenarioOption, OrderVariant } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
+import { PiecesChoice, PiecesLineButton } from './PiecesPicker';
 import { ScenarioPicker } from './ScenarioPicker';
 
 // /my/orders/equipment (kind=sale) and /my/orders/rental (kind=rent).
@@ -16,18 +17,21 @@ import { ScenarioPicker } from './ScenarioPicker';
 // title as "~<encoded>", e.g. "40:12:5,9,~Mon%20jeu". So 10 cards for A and 5 for B
 // are two lines, and one pack can cover A and B.
 // Older baskets keyed by product id alone still parse as variant 0.
+// D-033: products with set_size add ":set" or ":v3.7" (full set / visual numbers),
+// e.g. "28:0:5:set" or "28:0::v3.7". Quantities are in pieces (×12 for a set of 12).
 type Basket = { qty: Record<string, number>; start: string; end: string };
 const EMPTY_BASKET: Basket = { qty: {}, start: '', end: '' };
 const storageKey = (kind: OrderKind) => `th_orders_basket_${kind}`;
-const lineKey = (productId: number, variantId: number | null, scenarios: OrderLineScenario[] = []) => {
+const lineKey = (productId: number, variantId: number | null, scenarios: OrderLineScenario[] = [], pieces: OrderPiecesChoice | null = null) => {
   const ids = scenarios.flatMap((s) => (s.id != null ? [s.id] : [])).sort((a, b) => a - b);
   const typed = scenarios.filter((s) => s.id == null).map((s) => `~${encodeURIComponent(s.title)}`);
   const sig = [...ids, ...typed].join(',');
-  return `${productId}:${variantId ?? 0}${sig ? `:${sig}` : ''}`;
+  const pc = piecesSig(pieces);
+  return `${productId}:${variantId ?? 0}${sig || pc ? `:${sig}` : ''}${pc ? `:${pc}` : ''}`;
 };
 const parseKey = (k: string) => {
-  const [p, v, sig = ''] = k.split(':');
-  return { productId: Number(p), variantId: Number(v) || null, sig };
+  const [p, v, sig = '', pc = ''] = k.split(':');
+  return { productId: Number(p), variantId: Number(v) || null, sig, pc };
 };
 /** Scenarios of a basket key; ids no longer in the licensee's list, or not of the product's game types, are dropped. */
 const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, OrderScenarioOption>): OrderLineScenario[] =>
@@ -36,7 +40,9 @@ const parseScenarios = (sig: string, product: OrderProduct, byId: Map<number, Or
     const s = byId.get(Number(part));
     return s && scenarioFits(product, s) ? [s] : [];
   });
-type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[] };
+/** pieces: null when the product has no set_size, or when the line has no valid choice yet. */
+type BasketLine = { product: OrderProduct; offer: Offer; scenarios: OrderLineScenario[]; pieces: OrderPiecesChoice | null };
+const lineStep = (r: BasketLine) => piecesStep(r.pieces, r.product.set_size);
 
 function loadBasket(kind: OrderKind): Basket {
   try {
@@ -145,11 +151,16 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
 
   // Resolve a basket key to its product + offer + scenarios; null when it's no longer orderable.
   const resolve = useCallback((key: string): BasketLine | null => {
-    const { productId, variantId, sig } = parseKey(key);
+    const { productId, variantId, sig, pc } = parseKey(key);
     const product = byId.get(productId);
     if (!product) return null;
     const offer = offersFor(product, kind).find((o) => (o.variant?.id ?? null) === variantId);
-    return offer ? { product, offer, scenarios: product.scenario_choice ? parseScenarios(sig, product, scenariosById) : [] } : null;
+    return offer ? {
+      product,
+      offer,
+      scenarios: product.scenario_choice ? parseScenarios(sig, product, scenariosById) : [],
+      pieces: product.set_size ? parsePiecesSig(pc, product.set_size) : null,
+    } : null;
   }, [byId, kind, scenariosById]);
 
   // Rebuild the basket against the fresh catalogue: drop lines whose product/variant
@@ -162,8 +173,8 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
       for (const [key, q] of Object.entries(b.qty)) {
         const r = resolve(key);
         if (!r) continue;
-        const k = lineKey(r.product.id, r.offer.variant?.id ?? null, r.scenarios);
-        qty[k] = Math.min(999, (qty[k] ?? 0) + q);
+        const k = lineKey(r.product.id, r.offer.variant?.id ?? null, r.scenarios, r.pieces);
+        qty[k] = clampQty((qty[k] ?? 0) + q, lineStep(r));
       }
       return JSON.stringify(qty) === JSON.stringify(b.qty) ? b : { ...b, qty };
     });
@@ -185,32 +196,45 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
   const lines = Object.entries(basket.qty)
     .map(([key, qty]) => ({ key, qty, r: resolve(key) }))
     .filter((l): l is { key: string; qty: number; r: BasketLine } => !!l.r && l.qty > 0);
-  const scenarioMissing = lines.some((l) => l.r.product.scenario_choice && l.r.scenarios.length === 0);
+  const scenarioMissing = lines.some((l) => (l.r.product.scenario_choice && l.r.scenarios.length === 0) || (l.r.product.set_size && !l.r.pieces));
   const days = kind === 'rent' ? rentalDays(basket.start, basket.end) : 1;
   const total = lines.reduce((s, l) => s + l.r.offer.price * l.qty * (kind === 'rent' ? days : 1), 0);
   const minStart = isoDayFromNow(1);
   const datesOk = kind === 'sale' || (days > 0 && basket.start >= minStart);
 
+  // Quantities are in pieces: a full set / visual line moves by its step (×12, ×2…).
+  const stepOf = (key: string) => {
+    const r = resolve(key);
+    return r ? lineStep(r) : 1;
+  };
   const setQty = (key: string, q: number) =>
     updateBasket((b) => {
       const qty = { ...b.qty };
-      if (q <= 0) delete qty[key];
-      else qty[key] = Math.min(999, q);
+      const c = clampQty(q, stepOf(key));
+      if (c <= 0) delete qty[key];
+      else qty[key] = c;
       return { ...b, qty };
     });
-  const add = (key: string) => setQty(key, (basket.qty[key] ?? 0) + 1);
-  // Same place in the list; merges with the line that already has these scenarios.
-  const setLineScenarios = (key: string, picked: OrderLineScenario[]) =>
+  const add = (key: string, step: number) => setQty(key, (basket.qty[key] ?? 0) + step);
+  // Same place in the list; merges with the line that already has this choice.
+  // `qtyFor` maps the line's quantity to the new key (e.g. sets -> pieces).
+  const rekeyLine = (key: string, target: string, qtyFor: (q: number) => number) =>
     updateBasket((b) => {
-      const { productId, variantId } = parseKey(key);
-      const target = lineKey(productId, variantId, picked);
       const qty: Record<string, number> = {};
       for (const [k, q] of Object.entries(b.qty)) {
         const nk = k === key ? target : k;
-        qty[nk] = Math.min(999, (qty[nk] ?? 0) + q);
+        qty[nk] = Math.min(999, (qty[nk] ?? 0) + (k === key ? qtyFor(q) : q));
       }
       return { ...b, qty };
     });
+  const setLineScenarios = (key: string, r: BasketLine, picked: OrderLineScenario[]) =>
+    rekeyLine(key, lineKey(r.product.id, r.offer.variant?.id ?? null, picked, r.pieces), (q) => q);
+  // Keeps the number of sets / copies: 2 sets of 12 (24) -> visuals 3 and 7 twice (4).
+  const setLinePieces = (key: string, r: BasketLine, pieces: OrderPiecesChoice) => {
+    const copies = Math.max(1, Math.round((basket.qty[key] ?? 0) / lineStep(r)));
+    const step = piecesStep(pieces, r.product.set_size);
+    rekeyLine(key, lineKey(r.product.id, r.offer.variant?.id ?? null, r.scenarios, pieces), () => clampQty(copies * step, step));
+  };
 
   // Deep link from the other page's "Aussi ..." badge: scroll to + highlight the product.
   const focusRef = useRef<HTMLDivElement | null>(null);
@@ -309,24 +333,30 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
               <p className="text-sm text-slate-500">{t('basket.empty')}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {lines.map(({ key, qty, r: { product: p, offer, scenarios: picked } }) => (
-                  <li key={key} className="py-2 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-900 truncate">{pickText(p.name_i18n, lang)}</p>
-                        {offer.variant && <p className="text-xs text-slate-700 truncate">{pickText(offer.variant.label_i18n, lang)}</p>}
-                        <p className="text-xs text-slate-500">{unitLabel(offer.price)}</p>
+                {lines.map(({ key, qty, r }) => {
+                  const { product: p, offer, scenarios: picked } = r;
+                  return (
+                    <li key={key} className="py-2 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-900 truncate">{pickText(p.name_i18n, lang)}</p>
+                          {offer.variant && <p className="text-xs text-slate-700 truncate">{pickText(offer.variant.label_i18n, lang)}</p>}
+                          <p className="text-xs text-slate-500">{unitLabel(offer.price)}</p>
+                        </div>
+                        <QtyStepper value={qty} step={lineStep(r)} onChange={(q) => setQty(key, q)} />
+                        <button type="button" onClick={() => setQty(key, 0)} className="text-slate-400 hover:text-rose-600" title={t('basket.remove')}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                      <QtyStepper value={qty} onChange={(q) => setQty(key, q)} />
-                      <button type="button" onClick={() => setQty(key, 0)} className="text-slate-400 hover:text-rose-600" title={t('basket.remove')}>
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    {p.scenario_choice && (
-                      <ScenarioPicker product={p} scenarios={scenarios} value={picked} onChange={(v) => setLineScenarios(key, v)} invalid={picked.length === 0} />
-                    )}
-                  </li>
-                ))}
+                      {p.scenario_choice && (
+                        <ScenarioPicker product={p} scenarios={scenarios} value={picked} onChange={(v) => setLineScenarios(key, r, v)} invalid={picked.length === 0} />
+                      )}
+                      {p.set_size && (
+                        <PiecesLineButton setSize={p.set_size} price={offer.price} lang={lang} qty={qty} value={r.pieces} onChange={(v) => setLinePieces(key, r, v)} />
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
 
@@ -374,7 +404,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
           kind={kind}
           profile={profile}
           basket={basket}
-          lines={lines.map((l) => ({ productId: l.r.product.id, variantId: l.r.offer.variant?.id ?? null, qty: l.qty, scenarios: l.r.scenarios }))}
+          lines={lines.map((l) => ({ productId: l.r.product.id, variantId: l.r.offer.variant?.id ?? null, qty: l.qty, scenarios: l.r.scenarios, pieces: l.r.pieces }))}
           lang={lang}
           onClose={() => setSubmitOpen(false)}
           onSent={(number) => {
@@ -395,19 +425,22 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
   );
 }
 
-function QtyStepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+/** step > 1 (full set ×12, several visuals): +/- only, the count can't be typed off-step. */
+function QtyStepper({ value, step = 1, onChange }: { value: number; step?: number; onChange: (v: number) => void }) {
   return (
     <div className="flex items-center rounded-lg border border-slate-300">
-      <button type="button" onClick={() => onChange(value - 1)} className="px-1.5 py-1 text-slate-500 hover:text-slate-900"><Minus className="w-3.5 h-3.5" /></button>
+      <button type="button" onClick={() => onChange(value - step)} className="px-1.5 py-1 text-slate-500 hover:text-slate-900"><Minus className="w-3.5 h-3.5" /></button>
       <input
         type="number"
-        min={1}
+        min={step}
         max={999}
+        step={step}
         value={value}
+        readOnly={step > 1}
         onChange={(e) => onChange(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
         className="w-10 text-center text-sm border-0 p-0 focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
-      <button type="button" onClick={() => onChange(value + 1)} className="px-1.5 py-1 text-slate-500 hover:text-slate-900"><Plus className="w-3.5 h-3.5" /></button>
+      <button type="button" onClick={() => onChange(value + step)} className="px-1.5 py-1 text-slate-500 hover:text-slate-900"><Plus className="w-3.5 h-3.5" /></button>
     </div>
   );
 }
@@ -442,24 +475,41 @@ function useOffer(product: OrderProduct, kind: OrderKind) {
   return { offers, offer, setVariantId };
 }
 
-/** Scenario choice of a product card / popup, and "add" that refuses to go without it. */
-function useScenarioChoice(product: OrderProduct, offer: Offer | undefined, onAdd: (key: string) => void) {
+/**
+ * Scenario choice + full set / single pieces of a product card / popup, and "add"
+ * that refuses to go without them. A full set is the default; "Au détail" needs
+ * at least one visual number.
+ */
+function useScenarioChoice(product: OrderProduct, offer: Offer | undefined, onAdd: (key: string, step: number) => void) {
   const asks = product.scenario_choice;
   const [picked, setPicked] = useState<OrderLineScenario[]>([]);
   const [missing, setMissing] = useState(false);
-  const key = lineKey(product.id, offer?.variant?.id ?? null, asks ? picked : []);
+  const [pieces, setPieces] = useState<OrderPiecesChoice>({ mode: 'set' });
+  const [piecesMissing, setPiecesMissing] = useState(false);
+  const setSize = product.set_size;
+  const piecesOk = !setSize || pieces.mode === 'set' || pieces.visuals.length > 0;
+  const linePieces = setSize && piecesOk ? pieces : null;
+  const key = lineKey(product.id, offer?.variant?.id ?? null, asks ? picked : [], linePieces);
   return {
     asks,
     picked,
     missing,
     key,
+    pieces,
+    piecesMissing,
     pick: (v: OrderLineScenario[]) => {
       setPicked(v);
       setMissing(false);
     },
+    pickPieces: (v: OrderPiecesChoice) => {
+      setPieces(v);
+      setPiecesMissing(false);
+    },
     add: () => {
-      if (asks && picked.length === 0) setMissing(true);
-      else onAdd(key);
+      const noScenario = asks && picked.length === 0;
+      setMissing(noScenario);
+      setPiecesMissing(!piecesOk);
+      if (!noScenario && piecesOk) onAdd(key, piecesStep(linePieces, setSize));
     },
   };
 }
@@ -494,7 +544,7 @@ function priceText(offers: Offer[], selected: Offer | undefined, kind: OrderKind
 
 function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted, otherPath, onAdd, onOpen }: {
   product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderScenarioOption[]; basketQty: Record<string, number>; highlighted: boolean; otherPath: string;
-  onAdd: (key: string) => void; onOpen: () => void;
+  onAdd: (key: string, step: number) => void; onOpen: () => void;
 }) {
   const { t } = useTranslation('orders');
   const { offers, offer, setVariantId } = useOffer(p, kind);
@@ -523,6 +573,9 @@ function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted
         <p className="text-base font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
         <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
         {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
+        {p.set_size && offer && (
+          <PiecesChoice setSize={p.set_size} price={offer.price} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
+        )}
         {/* Card preview: plain text, always 3 full lines (ellipsis beyond); the popup shows the formatted text. */}
         {description && <p className="text-sm text-slate-700 line-clamp-3">{markdownToPlain(description)}</p>}
         <div><CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} /></div>
@@ -542,7 +595,7 @@ function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted
 
 function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, otherPath, onAdd, onClose }: {
   product: OrderProduct; kind: OrderKind; lang: string; scenarios: OrderScenarioOption[]; basketQty: Record<string, number>; otherPath: string;
-  onAdd: (key: string) => void; onClose: () => void;
+  onAdd: (key: string, step: number) => void; onClose: () => void;
 }) {
   const { t } = useTranslation('orders');
   const { offers, offer, setVariantId } = useOffer(p, kind);
@@ -593,6 +646,9 @@ function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, othe
             <p className="text-lg font-semibold text-slate-900">{priceText(offers, offer, kind, lang, t)}</p>
             <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
             {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
+            {p.set_size && offer && (
+              <PiecesChoice setSize={p.set_size} price={offer.price} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
+            )}
             <CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} />
             <OrderMarkdown source={description} />
             <div className="flex items-center gap-3 pt-2">
@@ -609,13 +665,13 @@ function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, othe
 }
 
 /** Submit errors that mean "the page is out of date": close, explain, reload. */
-const STALE_ERRORS = ['product_unavailable', 'scenario_unavailable', 'scenario_required'];
+const STALE_ERRORS = ['product_unavailable', 'scenario_unavailable', 'scenario_required', 'pieces_required', 'pieces_invalid'];
 
 type FieldKey = keyof OrderContact | 'message' | 'pickup_mode' | 'return_mode';
 
 function SubmitModal({ kind, profile, basket, lines, lang, onClose, onSent, onUnavailable }: {
   kind: OrderKind; profile: OrderProfile; basket: Basket; lang: string;
-  lines: { productId: number; variantId: number | null; qty: number; scenarios: OrderLineScenario[] }[];
+  lines: { productId: number; variantId: number | null; qty: number; scenarios: OrderLineScenario[]; pieces: OrderPiecesChoice | null }[];
   onClose: () => void; onSent: (number: string) => void; onUnavailable: (code: string) => void;
 }) {
   const { t } = useTranslation('orders');
@@ -644,6 +700,7 @@ function SubmitModal({ kind, profile, basket, lines, lang, onClose, onSent, onUn
           ...(l.variantId ? { variant_id: l.variantId } : {}),
           quantity: l.qty,
           ...(l.scenarios.length ? { scenarios: l.scenarios.map((s) => (s.id != null ? { id: s.id } : { title: s.title })) } : {}),
+          ...(l.pieces ? { pieces: l.pieces } : {}),
         })),
         ...(kind === 'rent' ? { rent_start: basket.start, rent_end: basket.end, pickup_mode: form.pickup_mode as OrderMode, return_mode: form.return_mode as OrderMode } : {}),
         company: form.company || null, contact_name: form.contact_name || null, contact_email: form.contact_email || null,

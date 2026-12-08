@@ -33,6 +33,18 @@
     "confirmCount": "Confirm ({{n}})",
     "cancel": "Cancel"
   },
+  "pieces": {
+    "set": "Full set ({{n}} pieces) · {{price}} excl. VAT",
+    "single": "Single pieces · {{price}} excl. VAT each",
+    "visualsLabel": "Visual number(s)",
+    "visualsHint": "Click the visuals you need (1 to {{n}}).",
+    "required": "Choose at least one visual number.",
+    "summarySet_one": "Full set ({{n}} pieces)",
+    "summarySet_other": "{{count}} full sets ({{n}} pieces each)",
+    "summaryVisuals_one": "Single pieces: visual no. {{list}}",
+    "summaryVisuals_other": "Single pieces: visuals no. {{list}}",
+    "each": "(×{{count}} each)"
+  },
   "add": "Add",
   "inBasket": "{{count}} in request",
   "noPhoto": "No photo",
@@ -99,7 +111,9 @@
     "not_cancellable": "This request can no longer be cancelled.",
     "generic": "Something went wrong. Please try again.",
     "scenario_unavailable": "A scenario you chose is no longer available. The page was reloaded, please choose it again in your request.",
-    "scenario_required": "An item now needs a scenario. The page was reloaded, please add it in your request."
+    "scenario_required": "An item now needs a scenario. The page was reloaded, please add it in your request.",
+    "pieces_required": "An item is now ordered as a full set or as single pieces. The page was reloaded, please choose in your request.",
+    "pieces_invalid": "The full set or visual numbers of an item changed. The page was reloaded, please check your request."
   },
   "requests": {
     "number": "No.",

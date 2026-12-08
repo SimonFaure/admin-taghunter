@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
 import { formatDate, formatMoney, scenarioLabel, STATUS_STYLES } from '../../../lib/ordersFormat';
+import { piecesSummary } from './PiecesPicker';
 import type { OrderRequestDetail, OrderRequestSummary } from '../../../types/orders';
 
 // /my/orders/requests and /my/orders/requests/:id - the licensee's request history.
@@ -165,6 +166,7 @@ export function MyOrderRequestDetailView() {
                           {t('requests.scenarios', { count: l.scenarios.length, list: l.scenarios.map(scenarioLabel).join(', ') })}
                         </span>
                       )}
+                      {l.pieces && <span className="block text-xs text-slate-600">{piecesSummary(t, l.pieces, l.quantity, 0)}</span>}
                     </td>
                     <td className="px-4 py-3 text-right">{l.quantity}</td>
                     <td className="px-4 py-3 text-right">{formatMoney(l.unit_price_cents, lang)}{rent && l.product_id != null ? t('requests.perDay') : ''}</td>

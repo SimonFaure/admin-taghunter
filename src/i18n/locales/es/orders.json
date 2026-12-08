@@ -33,6 +33,18 @@
     "confirmCount": "Confirmar ({{n}})",
     "cancel": "Cancelar"
   },
+  "pieces": {
+    "set": "Juego completo ({{n}} piezas) · {{price}} sin IVA",
+    "single": "Por unidades · {{price}} sin IVA la pieza",
+    "visualsLabel": "Número(s) del visual",
+    "visualsHint": "Haga clic en los visuales que necesita (1 a {{n}}).",
+    "required": "Elija al menos un número de visual.",
+    "summarySet_one": "Juego completo ({{n}} piezas)",
+    "summarySet_other": "{{count}} juegos completos ({{n}} piezas cada uno)",
+    "summaryVisuals_one": "Por unidades: visual n.º {{list}}",
+    "summaryVisuals_other": "Por unidades: visuales n.º {{list}}",
+    "each": "(×{{count}} cada uno)"
+  },
   "add": "Añadir",
   "inBasket": "{{count}} en la solicitud",
   "noPhoto": "Sin foto",
@@ -99,7 +111,9 @@
     "not_cancellable": "Esta solicitud ya no se puede cancelar.",
     "generic": "Se ha producido un error. Inténtelo de nuevo.",
     "scenario_unavailable": "Un escenario elegido ya no está disponible. La página se ha recargado, vuelva a elegirlo en su solicitud.",
-    "scenario_required": "Un artículo requiere ahora un escenario. La página se ha recargado, indíquelo en su solicitud."
+    "scenario_required": "Un artículo requiere ahora un escenario. La página se ha recargado, indíquelo en su solicitud.",
+    "pieces_required": "Un artículo se pide ahora como juego completo o por unidades. La página se ha recargado, elija en su solicitud.",
+    "pieces_invalid": "El juego completo o los números de visual de un artículo han cambiado. La página se ha recargado, revise su solicitud."
   },
   "requests": {
     "number": "N.º",

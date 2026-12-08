@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
 import { centsToInput, formatDate, formatMoney, parseEuros, rentalDays, scenarioLabel, STATUS_STYLES } from '../../../lib/ordersFormat';
-import type { OrderKind, OrderLineScenario, OrderRequestDetail, OrderRequestSummary, OrderStatus } from '../../../types/orders';
+import type { OrderKind, OrderLinePieces, OrderLineScenario, OrderRequestDetail, OrderRequestSummary, OrderStatus } from '../../../types/orders';
 import { StockNotice } from './StockNotice';
 
 // Admin > Commandes > "Matériel supplémentaire & back up" (kind=sale) and
@@ -109,13 +109,24 @@ export function OrderRequestsView({ kind }: { kind: OrderKind }) {
 }
 
 // scenarios: what the licensee picked, read-only here (the server keeps it when the line is edited).
-type EditLine = { key: string; id?: number; product_id: number | null; sku: string; name: string; price: string; qty: string; scenarios: OrderLineScenario[] };
+// pieces (D-033): full set / visual numbers, read-only too.
+type EditLine = { key: string; id?: number; product_id: number | null; sku: string; name: string; price: string; qty: string; scenarios: OrderLineScenario[]; pieces: OrderLinePieces | null };
 
 function toEditLines(r: OrderRequestDetail): EditLine[] {
   return r.lines.map((l) => ({
     key: `l${l.id}`, id: l.id, product_id: l.product_id, sku: l.sku ?? '', name: l.name, price: centsToInput(l.unit_price_cents), qty: String(l.quantity),
-    scenarios: l.scenarios,
+    scenarios: l.scenarios, pieces: l.pieces ?? null,
   }));
+}
+
+/** "Jeu complet (12 pièces)" / "Au détail : visuels n° 3, 7 (×2 chacun)", from the quantity sent. */
+function piecesText(p: OrderLinePieces, qty: number): string {
+  if (p.mode === 'set') {
+    const sets = Math.max(1, Math.floor(qty / p.size));
+    return sets > 1 ? `${sets} jeux complets (${p.size} pièces chacun)` : `Jeu complet (${p.size} pièces)`;
+  }
+  const copies = Math.floor(qty / Math.max(1, p.visuals.length));
+  return `Au détail : ${p.visuals.length > 1 ? 'visuels' : 'visuel'} n° ${p.visuals.join(', ')}${copies > 1 ? ` (×${copies} chacun)` : ''}`;
 }
 
 function RequestDetail({ id, onBack }: { id: number; onBack: () => void }) {
@@ -254,6 +265,9 @@ function RequestDetail({ id, onBack }: { id: number; onBack: () => void }) {
                             <span className="font-medium">{l.scenarios.length > 1 ? 'Scénarios' : 'Scénario'} :</span> {l.scenarios.map(scenarioLabel).join(', ')}
                           </span>
                         )}
+                        {l.pieces && (
+                          <span className="block pt-1 text-xs font-medium text-slate-700">{piecesText(l.pieces, req.lines.find((x) => x.id === l.id)?.quantity ?? (Number(l.qty) || 0))}</span>
+                        )}
                         {l.product_id == null && <span className="text-[11px] text-slate-400">ligne ajoutée{rent ? ' (non × jours)' : ''}</span>}
                       </td>
                       <td className="px-3 py-1.5"><input type="number" min={1} value={l.qty} onChange={(e) => edit(l.key, { qty: e.target.value })} className={`${inputCls} text-right`} /></td>
@@ -278,7 +292,7 @@ function RequestDetail({ id, onBack }: { id: number; onBack: () => void }) {
               </table>
             </div>
             <div className="flex items-center justify-between p-4 border-t border-slate-200">
-              <button type="button" onClick={() => { setLines((list) => [...list, { key: `n${Date.now()}`, product_id: null, sku: '', name: 'Frais de port', price: '', qty: '1', scenarios: [] }]); setDirty(true); }}
+              <button type="button" onClick={() => { setLines((list) => [...list, { key: `n${Date.now()}`, product_id: null, sku: '', name: 'Frais de port', price: '', qty: '1', scenarios: [], pieces: null }]); setDirty(true); }}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm">
                 <Plus className="w-4 h-4" />Ajouter une ligne
               </button>

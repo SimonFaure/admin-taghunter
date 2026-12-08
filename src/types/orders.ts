@@ -41,6 +41,12 @@ export interface OrderScenarioOption extends OrderLineScenario {
   type_code: string | null; // game_types.code, e.g. "mystery"
 }
 
+/** Full set or single pieces, as chosen in the basket (products with set_size). */
+export type OrderPiecesChoice = { mode: 'set' } | { mode: 'pieces'; visuals: number[] };
+
+/** Snapshot on a request line. quantity is in pieces (sets × size, or copies × visuals). */
+export type OrderLinePieces = { mode: 'set'; size: number } | { mode: 'pieces'; visuals: number[] };
+
 export interface OrderGameType {
   code: string;
   name: string;
@@ -63,6 +69,11 @@ export interface OrderProduct {
   scenario_types: string[];
   /** Names of scenario_types (licensee catalogue only). */
   scenario_type_names?: string[];
+  /**
+   * D-033: pieces in a full set (e.g. 12 PVC cards, 24 game plates). The licensee
+   * orders the full set or single pieces by visual number (1..set_size). Null = normal.
+   */
+  set_size: number | null;
   apps: OrderApp[];
   images: OrderImage[];
   visible?: boolean; // admin only
@@ -106,6 +117,8 @@ export interface OrderRequestLine {
   display_name: string;
   /** Snapshot taken when the request was sent; empty when the product didn't ask. */
   scenarios: OrderLineScenario[];
+  /** Full set / visual numbers (products with set_size); null otherwise. */
+  pieces: OrderLinePieces | null;
   unit_price_cents: number;
   quantity: number;
   total_cents: number;
@@ -150,7 +163,7 @@ export interface OrderRequestDetail extends OrderRequestSummary, OrderContact {
 export interface OrderSubmitInput extends OrderContact {
   kind: OrderKind;
   lang: string;
-  lines: { product_id: number; variant_id?: number; quantity: number; scenarios?: ({ id: number } | { title: string })[] }[];
+  lines: { product_id: number; variant_id?: number; quantity: number; scenarios?: ({ id: number } | { title: string })[]; pieces?: OrderPiecesChoice }[];
   rent_start?: string;
   rent_end?: string;
   pickup_mode?: OrderMode;

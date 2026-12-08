@@ -148,6 +148,7 @@ export function OrderProductsView() {
                         {LANGS.filter((l) => p.name_i18n[l]).map((l) => l.toUpperCase()).join(' · ')}
                         {p.variants.length > 0 && ` · ${p.variants.length} ${p.variants.length > 1 ? 'variantes' : 'variante'}`}
                         {p.scenario_choice && ` · demande le scénario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} uniquement)` : ''}`}
+                        {p.set_size && ` · jeu de ${p.set_size} ou au détail`}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
@@ -235,6 +236,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
   const [saleEnabled, setSaleEnabled] = useState(product?.sale_enabled ?? true);
   const [scenarioChoice, setScenarioChoice] = useState(product?.scenario_choice ?? false);
   const [scenarioTypes, setScenarioTypes] = useState<string[]>(product?.scenario_types ?? []);
+  const [setSize, setSetSize] = useState(product?.set_size ? String(product.set_size) : '');
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
@@ -303,6 +305,8 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
     const rp = parseEuros(rentPrice);
     if (!name.fr?.trim()) return setErr('Le nom en français est obligatoire.');
     if (!saleEnabled && !rentEnabled) return setErr('Activez « En vente » et/ou « En location ».');
+    const setN = setSize.trim() === '' ? null : Number(setSize);
+    if (setN != null && (!Number.isInteger(setN) || setN < 2 || setN > 200)) return setErr('Le jeu complet doit compter entre 2 et 200 pièces (vide = désactivé).');
     const vars = variants.map((v, i) => ({
       id: v.id, label_i18n: v.label, sku: v.sku.trim() || null, image: v.image, sort_order: i,
       sale_price_cents: parseEuros(v.sale), rent_price_cents_per_day: parseEuros(v.rent),
@@ -321,7 +325,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         ...(product ? { id: product.id } : {}),
         name_i18n: name, sale_description_i18n: saleDesc, rent_description_i18n: rentDesc,
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
-        scenario_choice: scenarioChoice, scenario_types: scenarioTypes,
+        scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
         apps, visible, images, variants: vars,
       });
@@ -411,6 +415,18 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                 </div>
               </div>
             )}
+          </div>
+
+          <div>
+            <label className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              <span className="font-medium">Jeu complet ou au détail</span>
+              <span className="text-slate-500">: un jeu complet compte</span>
+              <input type="number" min={2} max={200} value={setSize} onChange={(e) => setSetSize(e.target.value)} placeholder="-" className={`w-20 ${inputCls}`} />
+              <span className="text-slate-500">pièces</span>
+            </label>
+            <span className="block text-xs text-slate-500 mt-1">
+              Vide = désactivé. Rempli (ex. 12 pour les cartes PVC, 24 pour les plaques de jeu) : le licencié commande le jeu complet (×12 dans sa demande), ou des pièces au détail en cochant les numéros de visuels voulus (1 à 12). Le prix saisi est celui d&apos;une pièce.
+            </span>
           </div>
 
           <div className="space-y-3">

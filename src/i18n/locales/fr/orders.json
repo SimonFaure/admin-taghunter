@@ -33,6 +33,18 @@
     "confirmCount": "Valider ({{n}})",
     "cancel": "Annuler"
   },
+  "pieces": {
+    "set": "Jeu complet ({{n}} pièces) · {{price}} HT",
+    "single": "Au détail · {{price}} HT la pièce",
+    "visualsLabel": "Numéro(s) du visuel",
+    "visualsHint": "Cliquez sur les visuels à recevoir (1 à {{n}}).",
+    "required": "Choisissez au moins un numéro de visuel.",
+    "summarySet_one": "Jeu complet ({{n}} pièces)",
+    "summarySet_other": "{{count}} jeux complets ({{n}} pièces chacun)",
+    "summaryVisuals_one": "Au détail : visuel n° {{list}}",
+    "summaryVisuals_other": "Au détail : visuels n° {{list}}",
+    "each": "(×{{count}} chacun)"
+  },
   "add": "Ajouter",
   "inBasket": "{{count}} dans la demande",
   "noPhoto": "Pas de photo",
@@ -99,7 +111,9 @@
     "not_cancellable": "Cette demande ne peut plus être annulée.",
     "generic": "Une erreur est survenue. Réessayez.",
     "scenario_unavailable": "Un scénario choisi n'est plus disponible. La page a été rechargée, choisissez-le à nouveau dans votre demande.",
-    "scenario_required": "Un article demande maintenant un scénario. La page a été rechargée, indiquez-le dans votre demande."
+    "scenario_required": "Un article demande maintenant un scénario. La page a été rechargée, indiquez-le dans votre demande.",
+    "pieces_required": "Un article se commande maintenant en jeu complet ou au détail. La page a été rechargée, faites votre choix dans votre demande.",
+    "pieces_invalid": "Le jeu complet ou les numéros de visuels d'un article ont changé. La page a été rechargée, vérifiez votre demande."
   },
   "requests": {
     "number": "N°",

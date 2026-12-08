@@ -6,7 +6,9 @@
 //   GET  catalog                          -> {categories, products, profile, scenarios}
 //        scenarios = the licensee's own [{id, title, type, type_code}], filled only when a product asks for them;
 //        a product with scenario_types only takes those type codes (scenario_type_names = their names)
-//   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}]}], rent_start?, rent_end?, pickup_mode?, return_mode?,
+//   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}], pieces?}], rent_start?, rent_end?, pickup_mode?, return_mode?,
+//        pieces (products with set_size, required): {mode:"set"} | {mode:"pieces", visuals:[1..set_size]};
+//        quantity is in pieces, a multiple of set_size / of the number of visuals (else pieces_invalid)
 //                company, contact_name, contact_email, contact_phone, address_line1, address_line2, postal_code, city, country, message}
 //   GET  my_requests                      -> {requests}
 //   GET  my_request&id                    -> {request}
@@ -175,6 +177,11 @@ function productSave($db, array $d): array {
         $cols .= ', scenario_types = ?';
         $vals[] = $types ? json_encode($types) : null;
     }
+    if (array_key_exists('set_size', $d)) {
+        $n = (int)($d['set_size'] ?? 0);
+        $cols .= ', set_size = ?';
+        $vals[] = $n > 1 ? min($n, Orders::MAX_SET_SIZE) : null;
+    }
     $db->begin();
     if ($id > 0) {
         if (!$db->fetch('SELECT id FROM order_products WHERE id = ? AND deleted_at IS NULL', [$id])) fail('not_found', 404);
@@ -273,8 +280,15 @@ function submitRequest($db, array $client, array $d): array {
             if ($scenarios === null) fail('scenario_unavailable', 422, ['product_id' => $pid]);
             if (!$scenarios) fail('scenario_required', 422, ['product_id' => $pid]);
         }
-        $key = "$pid:$vid:" . json_encode($scenarios);
-        $basket[$key] ??= ['pid' => $pid, 'vid' => $vid, 'scenarios' => $scenarios, 'qty' => 0];
+        // D-033: full set or single pieces (visual numbers); quantity is in pieces either way.
+        $pieces = null;
+        if ($p['set_size']) {
+            if (!is_array($l['pieces'] ?? null)) fail('pieces_required', 422, ['product_id' => $pid]);
+            $pieces = Orders::resolvePieces($l['pieces'], $p['set_size'], $q);
+            if ($pieces === null) fail('pieces_invalid', 422, ['product_id' => $pid]);
+        }
+        $key = "$pid:$vid:" . json_encode($scenarios) . ':' . json_encode($pieces);
+        $basket[$key] ??= ['pid' => $pid, 'vid' => $vid, 'scenarios' => $scenarios, 'pieces' => $pieces, 'qty' => 0];
         $basket[$key]['qty'] = min(999, $basket[$key]['qty'] + $q);
     }
     if (!$basket) $errors['lines'] = 'required';
@@ -332,7 +346,7 @@ function submitRequest($db, array $client, array $d): array {
             array_merge(array_values($billing), [$rid]));
     }
     $i = 0;
-    foreach ($basket as ['pid' => $pid, 'vid' => $vid, 'scenarios' => $scenarios, 'qty' => $q]) {
+    foreach ($basket as ['pid' => $pid, 'vid' => $vid, 'scenarios' => $scenarios, 'pieces' => $pieces, 'qty' => $q]) {
         $p = $catalog[$pid];
         $variant = null;
         foreach ($p['variants'] as $v) if ($v['id'] === $vid) $variant = $v;
@@ -344,9 +358,10 @@ function submitRequest($db, array $client, array $d): array {
             }
         }
         $db->execute(
-            'INSERT INTO order_request_lines (request_id, product_id, variant_id, sku, name, name_i18n, scenarios, unit_price_cents, quantity, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO order_request_lines (request_id, product_id, variant_id, sku, name, name_i18n, scenarios, pieces, unit_price_cents, quantity, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$rid, $pid, $variant ? $vid : null, ($variant['sku'] ?? null) ?: $p['sku'], mb_substr(Orders::pick($nameI18n, 'fr'), 0, 190),
              json_encode($nameI18n, JSON_UNESCAPED_UNICODE), $scenarios ? json_encode($scenarios, JSON_UNESCAPED_UNICODE) : null,
+             $pieces ? json_encode($pieces) : null,
              Orders::unitPrice($p, $kind, $variant ? $vid : null), $q, $i++]
         );
     }
@@ -374,6 +389,7 @@ function adminUpdateRequest($db, array $r, array $d, int $adminId): void {
             // Keep the licensee-language snapshot only while the admin did not rename the line.
             'name_i18n' => $old && $old['name'] === $name ? $old['name_i18n'] : null,
             'scenarios' => $old['scenarios'] ?? null,
+            'pieces' => $old['pieces'] ?? null,
             'unit_price_cents' => $price,
             'quantity' => $q,
         ];
@@ -390,8 +406,8 @@ function adminUpdateRequest($db, array $r, array $d, int $adminId): void {
     $db->execute('DELETE FROM order_request_lines WHERE request_id = ?', [$r['id']]);
     foreach ($lines as $i => $l) {
         $db->execute(
-            'INSERT INTO order_request_lines (request_id, product_id, variant_id, sku, name, name_i18n, scenarios, unit_price_cents, quantity, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$r['id'], $l['product_id'], $l['variant_id'], $l['sku'], $l['name'], $l['name_i18n'], $l['scenarios'], $l['unit_price_cents'], $l['quantity'], $i]
+            'INSERT INTO order_request_lines (request_id, product_id, variant_id, sku, name, name_i18n, scenarios, pieces, unit_price_cents, quantity, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$r['id'], $l['product_id'], $l['variant_id'], $l['sku'], $l['name'], $l['name_i18n'], $l['scenarios'], $l['pieces'], $l['unit_price_cents'], $l['quantity'], $i]
         );
     }
     $db->execute('UPDATE order_requests SET rent_start = ?, rent_end = ? WHERE id = ?', [$start, $end, $r['id']]);

@@ -1,5 +1,5 @@
 // Shared helpers for Commandes (prices in cents excl. VAT, i18n text maps).
-import type { I18nText, OrderLineScenario, OrderProduct, OrderScenarioOption } from '../types/orders';
+import type { I18nText, OrderLineScenario, OrderPiecesChoice, OrderProduct, OrderScenarioOption } from '../types/orders';
 
 const MEDIA_BASE_URL = import.meta.env.VITE_MEDIA_BASE_URL || '';
 
@@ -19,6 +19,37 @@ export function scenarioFits(product: OrderProduct, s: OrderScenarioOption): boo
 /** "Titre (Mystery)", or just the title when it was typed in. */
 export function scenarioLabel(s: OrderLineScenario): string {
   return s.type ? `${s.title} (${s.type})` : s.title;
+}
+
+// ── Full set / by the piece (D-033, products with set_size) ───────────────
+// Basket quantities are in pieces: sets × set_size, or copies × visuals.
+
+/** Quantity step of a basket line: the set size, the number of visuals, else 1. */
+export function piecesStep(choice: OrderPiecesChoice | null, setSize: number | null): number {
+  if (!choice || !setSize) return 1;
+  return choice.mode === 'set' ? setSize : Math.max(1, choice.visuals.length);
+}
+
+/** Basket key part: "set", "v3.7", or "" (no choice). */
+export function piecesSig(choice: OrderPiecesChoice | null): string {
+  if (!choice) return '';
+  return choice.mode === 'set' ? 'set' : choice.visuals.length ? `v${choice.visuals.join('.')}` : '';
+}
+
+/** Back from piecesSig(); visuals outside 1..setSize are dropped, nothing left = null. */
+export function parsePiecesSig(sig: string, setSize: number): OrderPiecesChoice | null {
+  if (sig === 'set') return { mode: 'set' };
+  if (!sig.startsWith('v')) return null;
+  const visuals = [...new Set(sig.slice(1).split('.').map(Number))]
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= setSize)
+    .sort((a, b) => a - b);
+  return visuals.length ? { mode: 'pieces', visuals } : null;
+}
+
+/** Round a quantity up to a multiple of step, within the 999 cap. */
+export function clampQty(q: number, step: number): number {
+  if (q <= 0) return 0;
+  return Math.min(Math.floor(999 / step) * step, Math.ceil(q / step) * step);
 }
 
 export function formatMoney(cents: number, lang: string): string {
