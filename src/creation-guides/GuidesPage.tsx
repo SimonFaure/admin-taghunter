@@ -5,12 +5,12 @@ import { ArrowLeft, ChevronRight, EyeOff, Images, Loader2 } from 'lucide-react';
 import { getAppAccess } from '../auth/appAccess';
 import { useAuth } from '../auth/AuthContext';
 import { authFetch } from '../lib/authFetch';
-import { useGuides } from './data';
+import { GUIDE_LANG_NAMES, generatedLangs, setAdminGuideLang, useGuideLang, useGuides } from './data';
 import {
   Bullets, DownloadIcon, FileLink, GuideDownloads, GuideExamples, GuideKey, GuideTable, KitIcon, LevelBadge, Picture, Rich,
   SCOPE_BG, SCOPE_NAME, SCOPE_OUTLINE, SCOPE_RING, useSpecLine,
 } from './parts';
-import { canSeeGuide, canSeeScope } from './release';
+import { canSeeGuide, canSeeLang, canSeeScope } from './release';
 import type { FullGuide, Guide, GuideData, GuideGameType, GuideScope, GuideTypeData } from './types';
 import './guides.css';
 
@@ -136,8 +136,43 @@ export function GuidesPage({ base }: { base: string }) {
           {t('adminOnly')}
         </p>
       )}
-      {data.lang !== i18n.language.split('-')[0] && <p className="mb-4 text-sm text-th-muted">{t('frenchOnly')}</p>}
+      {isAdmin ? <AdminLangMenu /> : data.lang !== i18n.language.split('-')[0] && <p className="mb-4 text-sm text-th-muted">{t('frenchOnly')}</p>}
       {content}
+    </div>
+  );
+}
+
+/**
+ * Admins: the guides in every generated language, to check a translation before it is
+ * opened to licensees (release.ts).
+ */
+function AdminLangMenu() {
+  const { t } = useTranslation('creationGuides');
+  const lang = useGuideLang();
+  const langs = generatedLangs();
+  if (langs.length < 2) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-th-muted" id="guide-lang-label">{t('lang.label')}</span>
+      <div role="group" aria-labelledby="guide-lang-label" className="inline-flex overflow-hidden rounded-th-sm border border-th-border bg-white">
+        {langs.map((l) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={l === lang}
+            onClick={() => setAdminGuideLang(l)}
+            className={`min-h-[36px] px-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-th-accent-light ${l === lang ? 'bg-th-ink text-white' : 'text-th-ink2 hover:bg-slate-100'}`}
+          >
+            {GUIDE_LANG_NAMES[l]}
+          </button>
+        ))}
+      </div>
+      {!canSeeLang(lang) && (
+        <span className="flex items-center gap-1.5 text-amber-900">
+          <EyeOff className="h-4 w-4 flex-none" aria-hidden="true" />
+          {t('lang.adminOnly')}
+        </span>
+      )}
     </div>
   );
 }
@@ -377,7 +412,7 @@ function GuideArticle({ guide: g }: { guide: FullGuide }) {
       {g.variants && <Section title={t('guide.variants')}><GuideTable head={g.variants.head} rows={g.variants.rows} /></Section>}
       <Section title={t('guide.examples')}><GuideExamples guide={g} /></Section>
       {g.real && (
-        <Section title={t('guide.real')}>
+        <Section title={g.real.title ?? t('guide.real')}>
           <div className={`flex flex-col gap-4 ${g.real.img.w > 600 ? '' : 'md:flex-row md:items-center'}`}>
             <Picture img={g.real.img} alt="" className={`rounded ${g.real.img.w > 600 ? 'w-full' : 'md:w-72'}`} />
             <Bullets items={g.real.points} />

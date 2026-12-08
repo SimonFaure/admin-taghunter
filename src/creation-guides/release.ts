@@ -8,7 +8,8 @@ import type { Guide, GuideGameType, GuideScope } from './types';
  * Turn a type on only when its French, English and Spanish versions are approved.
  * Exception: Mystery (2026-12-01), then Clash and Quest (2026-12-03), were opened in French
  * only, at the owner's request.
- * Other languages see the French text with a notice until it is translated.
+ * Licensees whose language is not released (RELEASED_LANGS below) see the French text with a
+ * notice.
  */
 const RELEASED: Record<GuideGameType, boolean> = {
   mystery: true,
@@ -16,6 +17,15 @@ const RELEASED: Record<GuideGameType, boolean> = {
   tracks: false,
   clash: true,
 };
+
+/**
+ * Languages open to licensees. Admins see every generated language (language menu on the
+ * guides page) so they can check a translation before it is opened here.
+ * English and Spanish were added 2026-12-08, not yet approved.
+ */
+const RELEASED_LANGS: readonly string[] = ['fr'];
+
+export const canSeeLang = (lang: string): boolean => RELEASED_LANGS.includes(lang);
 
 /** At least one game type is open to licensees. */
 export const GUIDES_OPEN = Object.values(RELEASED).some(Boolean);

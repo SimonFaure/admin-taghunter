@@ -3,6 +3,7 @@
   "subtitle": "Todo lo necesario para crear tus propios escenarios: pasos, plantillas de imágenes y kits para tu diseñador.",
   "adminOnly": "Solo visible para los administradores: todavía no está abierto a los licenciatarios.",
   "frenchOnly": "Esta guía todavía no está traducida a tu idioma.",
+  "lang": { "label": "Idioma de las guías", "adminOnly": "Todavía no está abierto a los licenciatarios: solo los administradores ven este idioma." },
   "unavailable": "Todavía no hay guías disponibles.",
   "notFound": "Esta guía no existe o no está disponible.",
   "backToStudio": "Volver al Studio",

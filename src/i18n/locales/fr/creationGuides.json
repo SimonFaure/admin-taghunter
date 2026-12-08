@@ -3,6 +3,7 @@
   "subtitle": "Tout pour créer vos propres scénarios : étapes, gabarits et kits pour votre graphiste.",
   "adminOnly": "Visible par les administrateurs uniquement : pas encore ouvert aux licenciés.",
   "frenchOnly": "Ce guide n'est pas encore traduit dans votre langue.",
+  "lang": { "label": "Langue des guides", "adminOnly": "Langue pas encore ouverte aux licenciés : seuls les administrateurs la voient." },
   "unavailable": "Aucun guide disponible pour le moment.",
   "notFound": "Ce guide n'existe pas ou n'est pas disponible.",
   "backToStudio": "Retour au Studio",

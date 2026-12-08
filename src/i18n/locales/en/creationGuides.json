@@ -3,6 +3,7 @@
   "subtitle": "Everything you need to create your own scenarios: steps, image templates and kits for your designer.",
   "adminOnly": "Only admins can see this: it isn't open to licensees yet.",
   "frenchOnly": "This guide hasn't been translated into your language yet.",
+  "lang": { "label": "Guide language", "adminOnly": "Not open to licensees yet: only admins see this language." },
   "unavailable": "No guides are available yet.",
   "notFound": "This guide doesn't exist or isn't available.",
   "backToStudio": "Back to Studio",

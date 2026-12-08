@@ -56,8 +56,10 @@ for (const file of walk(specDir).filter((f) => f.endsWith('.json') && !f.endsWit
 }
 
 // ── Languages: the ones every chapter is written in ────────────────────────
-const chapterFiles = fs.readdirSync(path.join(src, 'chapters'));
-const langs = ['fr', 'en', 'es'].filter((l) => ['intro', 'mystery', 'reference'].every((c) => chapterFiles.includes(`${c}.${l}.md`)));
+// A language is generated when every French chapter (all game types) has its translation;
+// build.mjs then stops if a fiche has no text in that language.
+const frChapters = walk(path.join(src, 'chapters')).filter((f) => f.endsWith('.fr.md'));
+const langs = ['fr', 'en', 'es'].filter((l) => frChapters.every((f) => fs.existsSync(f.replace(/\.fr\.md$/, `.${l}.md`))));
 
 // ── Unchanged sources → keep the files already there ───────────────────────
 const hash = createHash('sha256');

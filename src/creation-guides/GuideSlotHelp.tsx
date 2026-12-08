@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BookOpen, ExternalLink, X } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
 import { checkImage, type ImageWarning } from './checkImage';
 import { findGuide, useGuides } from './data';
 import { Bullets, GuideDownloads, GuideKey, GuideTable, LevelBadge, Picture, Rich, useSpecLine } from './parts';
@@ -87,6 +88,7 @@ export function GuideWarnings({ warnings }: { warnings: ImageWarning[] }) {
 function GuidePanel({ guide, gameType, onClose }: { guide: Guide; gameType: string; onClose: () => void }) {
   const { t, i18n } = useTranslation('creationGuides');
   const { data } = useGuides();
+  const { userType } = useAuth();
   const specLine = useSpecLine();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -169,7 +171,7 @@ function GuidePanel({ guide, gameType, onClose }: { guide: Guide; gameType: stri
         </div>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-          {data && data.lang !== i18n.language.split('-')[0] && <p className="text-th-muted">{t('frenchOnly')}</p>}
+          {data && userType !== 'admin' && data.lang !== i18n.language.split('-')[0] && <p className="text-th-muted">{t('frenchOnly')}</p>}
           {guide.short ? (
             <>
               <div className="flex flex-wrap items-center gap-4">

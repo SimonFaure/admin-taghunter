@@ -48,7 +48,8 @@ export interface FullGuide extends GuideBase {
   rules: string[];
   variants: { head: string[]; rows: string[][] } | null;
   examples: { title: string | null; items: { ok: boolean | null; text: string; img: GuideImage }[] }[];
-  real: { img: GuideImage; points: string[] } | null;
+  /** title: "Real example: <scenario>" (absent in data generated before 2026-12-08). */
+  real: { title?: string; img: GuideImage; points: string[] } | null;
   after: string[];
   placement: { title: string; head: string[]; rows: (string | number)[][] } | null;
   test: string;
