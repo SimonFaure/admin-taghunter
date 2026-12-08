@@ -74,7 +74,16 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Admin, licensee page: pause now / resume, schedule closure periods. French only (admin side). */
-export function AppPauseAdminCard({ clientId, app }: { clientId: string | number; app: 'go' | 'spot' }) {
+export function AppPauseAdminCard({
+  clientId,
+  app,
+  embedded = false,
+}: {
+  clientId: string | number;
+  app: 'go' | 'spot';
+  /** Inside the "Activation et facturation" card: no box of its own, a separator on top. */
+  embedded?: boolean;
+}) {
   const { pauses, today, reload } = usePauses(app, clientId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,15 +129,26 @@ export function AppPauseAdminCard({ clientId, app }: { clientId: string | number
     p.ends_on ? `du ${fr(p.starts_on)} au ${fr(p.ends_on)} inclus` : `à partir du ${fr(p.starts_on)}, jusqu’à reprise`;
 
   return (
-    <div className={`mb-6 rounded-xl border p-5 ${active ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}>
+    <div
+      className={
+        embedded
+          ? 'border-t border-slate-200 pt-5'
+          : `mb-6 rounded-xl border p-5 ${active ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`
+      }
+    >
       <div className="mb-1 flex items-center gap-2">
         <CalendarOff className="h-5 w-5 text-slate-500" />
-        <h2 className="font-semibold text-slate-900">Mise en pause de {label}</h2>
+        {embedded ? (
+          <h3 className="text-sm font-semibold text-slate-900">Mise en pause</h3>
+        ) : (
+          <h2 className="font-semibold text-slate-900">Mise en pause de {label}</h2>
+        )}
       </div>
       <p className="mb-3 text-sm text-slate-500">
         Pendant une pause, aucune nouvelle partie {label} ne peut démarrer (message « jeu fermé » sur le téléphone).
         Une partie déjà commencée continue, et un téléphone sans réseau peut encore lancer une partie jusqu’à 24 h après
         son dernier chargement.
+        {embedded && <> Enregistré immédiatement, sans passer par le bouton « Enregistrer » ci-dessus.</>}
       </p>
 
       {pauses === null ? (
