@@ -19,21 +19,17 @@ function jsonResponse($data, $statusCode = 200) {
     exit;
 }
 
+require_once __DIR__ . '/../utils/AdminSession.php';
+
+// Admin only: an admin token, or a session typed 'admin'. Checking only that
+// the session user_id exists in admin_users let a licensee whose client id
+// equals an admin id pass as that admin (see AdminSession).
 function requireAdminAuth($db) {
-    if (!isset($_SESSION['user_id'])) {
+    $adminId = AdminSession::adminId($db);
+    if ($adminId === null) {
         jsonResponse(['error' => 'Unauthorized - Admin login required'], 401);
     }
-
-    $adminUser = $db->fetch(
-        'SELECT id, email FROM admin_users WHERE id = ?',
-        [$_SESSION['user_id']]
-    );
-
-    if (!$adminUser) {
-        jsonResponse(['error' => 'Unauthorized - Admin login required'], 401);
-    }
-
-    return $adminUser['id'];
+    return $adminId;
 }
 
 function ensurePoolTables($db) {

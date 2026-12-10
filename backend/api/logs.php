@@ -18,8 +18,11 @@ function jsonResponse($data, $statusCode = 200) {
     exit;
 }
 
+require_once __DIR__ . '/../utils/AdminSession.php';
+
+// Admin only: an admin token, or a session typed 'admin' (see AdminSession).
 function requireAuth() {
-    if (!isset($_SESSION['user_id'])) {
+    if (AdminSession::adminId() === null) {
         jsonResponse(['error' => 'Unauthorized'], 401);
     }
 }

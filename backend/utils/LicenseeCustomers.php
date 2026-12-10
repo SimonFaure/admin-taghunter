@@ -234,9 +234,14 @@ class LicenseeCustomers {
                 $actorId = (int)$tokenData['user_id'];
             }
         }
-        if ($type === null && isset($_SESSION['user_id'])) {
-            $type = 'admin';
-            $actorId = (int)$_SESSION['user_id'];
+        // Session fallback: admin only if typed 'admin' (see AdminSession).
+        if ($type === null) {
+            require_once __DIR__ . '/AdminSession.php';
+            $sessionAdminId = AdminSession::adminId($db);
+            if ($sessionAdminId !== null) {
+                $type = 'admin';
+                $actorId = $sessionAdminId;
+            }
         }
         if ($type === null) {
             jsonResponse(['error' => 'Unauthorized'], 401);

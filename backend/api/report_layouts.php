@@ -10,6 +10,7 @@ require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/ReportLayouts.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/AdminSession.php';
 
 // Admin API for the per-game-type mission-report PDF layouts (the "PDF editor"
 // defaults). Global, admin-owned; synced to playground via playground.php
@@ -39,11 +40,11 @@ function requireAdminAuth($db) {
             return (int)$tokenData['user_id'];
         }
     }
-    if (isset($_SESSION['user_id'])) {
-        $adminUser = $db->fetch('SELECT id FROM admin_users WHERE id = ?', [$_SESSION['user_id']]);
-        if ($adminUser) {
-            return (int)$adminUser['id'];
-        }
+    // Session fallback only for a session typed 'admin': licensee sessions hold
+    // client ids that can equal an admin id (see AdminSession).
+    $adminId = AdminSession::adminId($db);
+    if ($adminId !== null) {
+        return $adminId;
     }
     jsonResponse(['error' => 'Unauthorized - Admin login required'], 401);
 }

@@ -43,6 +43,8 @@ try {
 
     require_once __DIR__ . '/../utils/TokenManager.php';
     error_log('default_config.php: TokenManager.php loaded');
+
+    require_once __DIR__ . '/../utils/AdminSession.php';
 } catch (Exception $e) {
     error_log('FATAL: Failed to load required files in default_config.php: ' . $e->getMessage());
     header('Content-Type: application/json');
@@ -61,31 +63,36 @@ function getRequestData() {
     return json_decode(file_get_contents('php://input'), true) ?? [];
 }
 
+// Token first, then a session typed 'admin'. The session used to be checked
+// first and taken as admin whatever it held, so a licensee whose session had
+// been filled by scenarios.php was an admin here (see AdminSession).
 function requireAuth($db) {
-    if (isset($_SESSION['user_id'])) {
-        return ['type' => 'admin', 'id' => $_SESSION['user_id']];
-    }
-
     $token = $_SERVER['HTTP_X_AUTH_TOKEN'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 
     if (strpos($token, 'Bearer ') === 0) {
         $token = substr($token, 7);
     }
 
-    if (empty($token)) {
+    $tokenData = !empty($token) ? TokenManager::validateToken($db, $token) : null;
+
+    if ($tokenData) {
+        if ($tokenData['user_type'] === 'client') {
+            return ['type' => 'client', 'id' => $tokenData['user_id']];
+        }
+        if ($tokenData['user_type'] === 'admin') {
+            return ['type' => 'admin', 'id' => $tokenData['user_id']];
+        }
         jsonResponse(['error' => 'Unauthorized'], 401);
     }
 
-    $tokenData = TokenManager::validateToken($db, $token);
+    $adminId = AdminSession::adminId($db);
+    if ($adminId !== null) {
+        return ['type' => 'admin', 'id' => $adminId];
+    }
 
-    if (!$tokenData) {
+    if (!empty($token)) {
         jsonResponse(['error' => 'Unauthorized - Invalid or expired token'], 401);
     }
-
-    if ($tokenData['user_type'] === 'client') {
-        return ['type' => 'client', 'id' => $tokenData['user_id']];
-    }
-
     jsonResponse(['error' => 'Unauthorized'], 401);
 }
 
@@ -131,6 +138,12 @@ try {
 
                 $auth = requireAuth($db);
                 $userId = $auth['id'];
+
+                // Global defaults (layouts, in-game texts) are admin-owned: a
+                // licensee token was accepted here and could overwrite them.
+                if ($auth['type'] !== 'admin') {
+                    jsonResponse(['error' => 'Admin access required'], 403);
+                }
 
                 error_log('Auth check passed, user_id: ' . $userId . ', type: ' . $auth['type']);
 
@@ -360,6 +373,9 @@ try {
 
             $auth = requireAuth($db);
             $userId = $auth['id'];
+            if ($auth['type'] !== 'admin') {
+                jsonResponse(['error' => 'Admin access required'], 403);
+            }
             $data = getRequestData();
 
             Logger::log('default_config', 'DELETE', 'delete_received_data', $userId, [

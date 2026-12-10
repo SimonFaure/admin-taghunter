@@ -13,6 +13,7 @@ session_write_close();
 require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/AdminSession.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
 
 function jsonResponse($data, $statusCode = 200) {
@@ -38,11 +39,13 @@ function decodeGrantDurations(array $grants) {
     return $grants;
 }
 
+// Admin only (currently unused): an admin token, or a session typed 'admin'.
 function requireAuth() {
-    if (!isset($_SESSION['user_id'])) {
+    $adminId = AdminSession::adminId();
+    if ($adminId === null) {
         jsonResponse(['error' => 'Unauthorized'], 401);
     }
-    return $_SESSION['user_id'];
+    return $adminId;
 }
 
 /**
@@ -103,8 +106,11 @@ function requireClientOrAdminAuth($db) {
         }
     }
 
-    if (isset($_SESSION['user_id'])) {
-        return ['id' => $_SESSION['user_id'], 'type' => 'admin'];
+    // Session fallback: admin only if the session is typed 'admin' - licensee
+    // sessions share it and their ids overlap admin ids (see AdminSession).
+    $adminId = AdminSession::adminId($db);
+    if ($adminId !== null) {
+        return ['id' => $adminId, 'type' => 'admin'];
     }
 
     jsonResponse(['error' => 'Unauthorized'], 401);

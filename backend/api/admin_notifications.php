@@ -32,27 +32,32 @@ function jsonResponse($data, $statusCode = 200) {
 }
 
 function requireAuth() {
-    if (isset($_SESSION['user_id']) && isset($_SESSION['user_type'])) {
-        $db = Database::getInstance();
-        $user = $db->fetch(
-            'SELECT id, email, name FROM admin_users WHERE id = ?',
-            [$_SESSION['user_id']]
-        );
-        if ($user) {
-            return [
-                'user_id' => $user['id'],
-                'user_type' => $_SESSION['user_type'],
-                'email' => $user['email']
-            ];
-        }
-    }
-
+    // Token first (authoritative). Same fix as patterns.php::requireAuth().
     $authHeader = $_SERVER['HTTP_X_AUTH_TOKEN'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
     if (!empty($authHeader)) {
         $db = Database::getInstance();
         $tokenData = TokenManager::validateToken($db, $authHeader);
         if ($tokenData) {
             return $tokenData;
+        }
+    }
+
+    // Session fallback: read the email from the table matching user_type.
+    // Sibling endpoints put licensee (client) ids in this session, and client
+    // ids overlap admin ids, so an admin_users lookup returned the wrong person.
+    if (isset($_SESSION['user_id']) && isset($_SESSION['user_type'])) {
+        $db = Database::getInstance();
+        $sessionType = $_SESSION['user_type'];
+        $table = $sessionType === 'admin' ? 'admin_users' : ($sessionType === 'client' ? 'clients' : null);
+        $user = $table
+            ? $db->fetch('SELECT id, email, name FROM ' . $table . ' WHERE id = ?', [$_SESSION['user_id']])
+            : null;
+        if ($user) {
+            return [
+                'user_id' => $user['id'],
+                'user_type' => $sessionType,
+                'email' => $user['email']
+            ];
         }
     }
 

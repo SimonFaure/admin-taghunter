@@ -11,8 +11,10 @@ session_start();
 session_write_close();
 
 require_once __DIR__ . '/../database/Database.php';
+require_once __DIR__ . '/../utils/AdminSession.php';
 
-if (!isset($_SESSION['user_id'])) {
+// Admin only: an admin token, or a session typed 'admin' (see AdminSession).
+if (AdminSession::adminId() === null) {
     http_response_code(401);
     echo json_encode(['error' => 'Unauthorized']);
     exit;

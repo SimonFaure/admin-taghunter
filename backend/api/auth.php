@@ -92,7 +92,9 @@ try {
                 jsonResponse($response, 405);
             }
 
-            if (!isset($_SESSION['user_id'])) {
+            // Only an admin session answers here: the shared session can hold a
+            // licensee's client id, which would match an unrelated admin id.
+            if (!isset($_SESSION['user_id']) || ($_SESSION['user_type'] ?? '') !== 'admin') {
                 $response = ['user' => null];
                 Logger::log('auth', 'GET', 'check', null, [], $response, 200);
                 jsonResponse($response);

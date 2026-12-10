@@ -67,6 +67,7 @@ function requireAdmin(Database $db): int {
         $tokenData = TokenManager::validateToken($db, $header);
         if ($tokenData && ($tokenData['user_type'] ?? '') === 'admin') {
             $_SESSION['user_id'] = $tokenData['user_id'];
+            $_SESSION['user_type'] = 'admin';
             return (int)$tokenData['user_id'];
         }
         if ($tokenData) {

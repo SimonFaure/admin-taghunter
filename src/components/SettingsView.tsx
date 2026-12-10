@@ -27,7 +27,7 @@ export function SettingsView() {
   const [premiumStatus, setPremiumStatus] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/db_info.php`, { credentials: 'include' })
+    authFetch(`${API_BASE_URL}/db_info.php`)
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok || !body.success) {

@@ -33,6 +33,7 @@ session_write_close();
 require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/AdminSession.php';
 require_once __DIR__ . '/../utils/LicenseeCustomers.php';
 
 function jsonResponse($data, $statusCode = 200) {
@@ -52,8 +53,10 @@ function requireStatsAuth($db): array {
             return ['id' => (int)$tokenData['user_id'], 'type' => $type];
         }
     }
-    if (isset($_SESSION['user_id'])) {
-        return ['id' => (int)$_SESSION['user_id'], 'type' => 'admin'];
+    // Session fallback: admin only if typed 'admin' (see AdminSession).
+    $adminId = AdminSession::adminId($db);
+    if ($adminId !== null) {
+        return ['id' => $adminId, 'type' => 'admin'];
     }
     jsonResponse(['error' => 'Unauthorized'], 401);
 }

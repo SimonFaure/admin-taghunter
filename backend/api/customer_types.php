@@ -20,6 +20,7 @@ session_write_close();
 require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/Logger.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
+require_once __DIR__ . '/../utils/AdminSession.php';
 require_once __DIR__ . '/../utils/LicenseeCustomers.php';
 
 function jsonResponse($data, $statusCode = 200) {
@@ -40,8 +41,10 @@ function requireTypesAuth($db): array {
             ];
         }
     }
-    if (isset($_SESSION['user_id'])) {
-        return ['type' => 'admin', 'id' => (int)$_SESSION['user_id']];
+    // Session fallback: admin only if typed 'admin' (see AdminSession).
+    $adminId = AdminSession::adminId($db);
+    if ($adminId !== null) {
+        return ['type' => 'admin', 'id' => $adminId];
     }
     jsonResponse(['error' => 'Unauthorized'], 401);
 }

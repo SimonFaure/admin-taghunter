@@ -76,24 +76,10 @@ function jsonResponse($data, $statusCode = 200) {
 }
 
 function requireAuth() {
-    // Check for session-based authentication first (web admin)
-    if (isset($_SESSION['user_id']) && isset($_SESSION['user_type'])) {
-        $db = Database::getInstance();
-        $user = $db->fetch(
-            'SELECT id, email, name FROM admin_users WHERE id = ?',
-            [$_SESSION['user_id']]
-        );
-
-        if ($user) {
-            return [
-                'user_id' => $user['id'],
-                'user_type' => $_SESSION['user_type'],
-                'email' => $user['email']
-            ];
-        }
-    }
-
-    // Check for token-based authentication (API/Creator integration)
+    // Token first: it is authoritative. Licensee pages always send it, and
+    // sibling endpoints (scenarios.php, clients.php) copy a licensee's
+    // user_id/user_type into the shared PHP session, so the session alone can
+    // hold a client id.
     $authHeader = $_SERVER['HTTP_X_AUTH_TOKEN'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 
     if (!empty($authHeader)) {
@@ -102,6 +88,27 @@ function requireAuth() {
 
         if ($tokenData) {
             return $tokenData;
+        }
+    }
+
+    // Session fallback (admin web UI, which sends no token). Read the email
+    // from the table matching user_type: client ids and admin ids overlap
+    // (client 12 != admin 12), and looking a client id up in admin_users
+    // stamped an admin's email on a licensee-created pattern (pattern 46).
+    if (isset($_SESSION['user_id']) && isset($_SESSION['user_type'])) {
+        $db = Database::getInstance();
+        $sessionType = $_SESSION['user_type'];
+        $table = $sessionType === 'admin' ? 'admin_users' : ($sessionType === 'client' ? 'clients' : null);
+        $user = $table
+            ? $db->fetch('SELECT id, email, name FROM ' . $table . ' WHERE id = ?', [$_SESSION['user_id']])
+            : null;
+
+        if ($user) {
+            return [
+                'user_id' => $user['id'],
+                'user_type' => $sessionType,
+                'email' => $user['email']
+            ];
         }
     }
 

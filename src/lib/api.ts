@@ -20,6 +20,9 @@ async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promi
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
+        // The token tells the backend who is calling. The PHP session alone is
+        // shared with licensee logins in the same browser (see AdminSession.php).
+        ...adminAuthHeaders(),
         ...options.headers,
       },
     });
@@ -281,6 +284,7 @@ export const adminCardsApi = {
     const response = await fetch(`${API_BASE_URL}/cards.php?action=admin_import_csv`, {
       method: 'POST',
       credentials: 'include',
+      headers: adminAuthHeaders(),
       body: formData,
     });
     const data = await response.json().catch(() => ({}));
@@ -294,7 +298,7 @@ export const adminCardsApi = {
 async function adminCardsThrowingRequest<T>(action: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}/cards.php?action=${action}`, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init.headers as Record<string, string> | undefined) },
+    headers: { 'Content-Type': 'application/json', ...adminAuthHeaders(), ...(init.headers as Record<string, string> | undefined) },
     ...init,
   });
   const body = await response.json().catch(() => ({}));
@@ -385,6 +389,7 @@ export const onDemandCardsApi = {
     const response = await fetch(`${API_BASE_URL}/on_demand_cards.php?action=upload_pool`, {
       method: 'POST',
       credentials: 'include',
+      headers: adminAuthHeaders(),
       body: formData,
     });
     const data = await response.json();
@@ -490,6 +495,7 @@ export const teamNamePoolsApi = {
     const response = await fetch(`${API_BASE_URL}/team_name_pools.php?action=upload_csv`, {
       method: 'POST',
       credentials: 'include',
+      headers: adminAuthHeaders(),
       body: formData,
     });
     const data = await response.json();

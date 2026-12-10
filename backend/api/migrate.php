@@ -13,8 +13,11 @@ session_start();
 // hash recompute used to hold every other call - retours sept. 2026 #42).
 session_write_close();
 
+require_once __DIR__ . '/../utils/AdminSession.php';
+
+// Admin only: an admin token, or a session typed 'admin' (see AdminSession).
 function requireAuth() {
-    if (!isset($_SESSION['user_id'])) {
+    if (AdminSession::adminId() === null) {
         http_response_code(401);
         echo json_encode(['error' => 'Unauthorized']);
         exit;
@@ -133,7 +136,7 @@ try {
         'migrations',
         'POST',
         'run',
-        $_SESSION['user_id'],
+        AdminSession::adminId(),
         [],
         ['results' => $results, 'errors' => $errors],
         empty($errors) ? 200 : 500

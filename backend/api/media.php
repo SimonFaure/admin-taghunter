@@ -46,7 +46,10 @@ function requireAuth() {
     if ($header !== '') {
         $tokenData = TokenManager::validateToken(Database::getInstance(), $header);
         if ($tokenData) {
+            // Always write the type with the id: an id alone left a previous
+            // 'admin' type next to a licensee's client id (see AdminSession).
             $_SESSION['user_id'] = $tokenData['user_id'];
+            $_SESSION['user_type'] = $tokenData['user_type'];
             session_write_close();
             return;
         }
