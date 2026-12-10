@@ -406,6 +406,73 @@ try {
         jsonResponse($response);
         break;
 
+    case 'preview':
+        // GO/Spot-only Catalogue (/my/catalog/:uniqid): a scenario the licensee has
+        // NOT bought, trimmed to what a shop page needs - texts, taxonomy, ONE image
+        // (cover in its language, else the background image) and the intro video to
+        // play. No medias map, files, subtitles or data. A scenario it holds answers
+        // {owned:true} (the front opens the full details page); anything else 404.
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            jsonResponse(['error' => 'Method not allowed'], 405);
+        }
+        $auth = requireClientOrAdminAuth($db);
+        if ($auth['type'] !== 'client') jsonResponse(['error' => 'Forbidden'], 403);
+        require_once __DIR__ . '/../utils/OrdersScenarios.php';
+        require_once __DIR__ . '/../utils/ScenarioNew.php';
+
+        $uniqid = is_string($_GET['uniqid'] ?? null) ? $_GET['uniqid'] : '';
+        $row = $uniqid !== '' ? $db->fetch(
+            'SELECT id, uniqid, title, description, game_type, scenario_type, medias, data, client_id, validated_languages
+             FROM scenarios WHERE uniqid = ?', [$uniqid]
+        ) : null;
+        $client = $db->fetch('SELECT * FROM clients WHERE id = ?', [$auth['id']]);
+        if (!$row || !$client) jsonResponse(['error' => 'Scenario not found'], 404);
+
+        $owned = OrdersScenarios::forClient($db, $client);
+        if (in_array((int)$row['id'], array_column($owned, 'id'), true)) {
+            jsonResponse(['data' => ['uniqid' => $row['uniqid'], 'owned' => true]]);
+        }
+        $listed = null;
+        foreach (OrdersScenarios::purchasableFor($db, $client, $owned) as $s) {
+            if ($s['id'] === (int)$row['id']) { $listed = $s; break; }
+        }
+        if (!$listed) jsonResponse(['error' => 'Scenario not found'], 404);
+
+        $row = ScenarioLanguages::narrowRow($db, $row, (int)$auth['id']);
+        $medias = is_string($row['medias']) ? json_decode($row['medias'], true) : $row['medias'];
+        $medias = is_array($medias) ? $medias : [];
+        $images = is_array($medias['images'] ?? null) ? $medias['images'] : [];
+        $resolve = function ($file) use ($row) {
+            if (!is_string($file) || trim($file) === '') return null;
+            if (strpos($file, 'http') === 0 || strpos($file, '/') === 0) return $file;
+            return '/media/' . $row['uniqid'] . '/' . $file;
+        };
+        $image = $resolve(ScenarioLanguages::gameVisual($images, ScenarioLanguages::clientLanguage($db, (int)$auth['id'])))
+            ?? $resolve($images['background_image'] ?? null);
+        $dataArr = !empty($row['data']) ? json_decode(is_string($row['data']) ? $row['data'] : json_encode($row['data']), true) : null;
+        $gm = is_array($dataArr) ? ($dataArr['game_meta'] ?? ($dataArr['data']['game_meta'] ?? null)) : null;
+        $gm = is_array($gm) ? $gm : [];
+        $newIds = ScenarioNew::ids($db);
+
+        jsonResponse(['data' => [
+            'id' => (int)$row['id'],
+            'uniqid' => $row['uniqid'],
+            'owned' => false,
+            'title' => $row['title'],
+            'description' => $row['description'],
+            'game_type' => $row['game_type'],
+            'is_new' => isset($newIds[(int)$row['id']]),
+            'difficulty' => $gm['difficulty'] ?? null,
+            'audience' => $gm['game_public'] ?? null,
+            'adaptable_go' => !empty($gm['adaptable_go']),
+            'adaptable_spot' => !empty($gm['adaptable_spot']),
+            // The apps of THIS account it can be bought for.
+            'apps' => $listed['apps'],
+            'image' => $image,
+            'video' => $resolve($medias['video'] ?? null),
+        ]]);
+        break;
+
     case 'list_go':
         // Tag Hunter GO: the GO grants for a client (mode='go'), with the bound
         // GO pattern + the scenario's challenge offer (cs.durations). This is

@@ -39,5 +39,9 @@
   "fileLanguages": "Languages:",
   "downloadLanguageVersion": "Download the {{lang}} version",
   "downloadAllLanguagesZip": "All languages (ZIP)",
-  "downloadAllLanguagesZipHint": "Every document in every available language"
+  "downloadAllLanguagesZipHint": "Every document in every available language",
+  "notOwned": {
+    "title": "This scenario is not in your account yet",
+    "body": "Order the complete kit below to add it. Files, the codes preview and the downloadable video become available once the scenario is added."
+  }
 }

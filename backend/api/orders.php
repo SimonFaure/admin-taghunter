@@ -6,9 +6,12 @@
 //   GET  catalog                          -> {categories, products, profile, scenarios}
 //        scenarios = the licensee's own [{id, title, type, type_code}], filled only when a product asks for them;
 //        a product with scenario_types only takes those type codes (scenario_type_names = their names)
-//   GET  scenario_products&uniqid         -> {scenario:{id,title,type,type_code}|null, apps, products}
-//        products ticked scenario_page whose apps meet the apps this scenario plays in for the licensee
-//        (OrdersScenarios::appsFor) and whose scenario_types accept its game type
+//        purchasable_scenarios = GO/Spot-only account: scenarios not bought yet, adaptable to its apps
+//        [{id, title, type, type_code, apps, purchasable:true}]; only kits (unowned_page) take them
+//   GET  scenario_products&uniqid         -> {scenario:{id,title,type,type_code}|null, owned, apps, products}
+//        owned scenario: products ticked scenario_page whose apps meet the apps this scenario plays in for
+//        the licensee (OrdersScenarios::appsFor) and whose scenario_types accept its game type;
+//        scenario not bought (purchasableFor): products ticked unowned_page, same apps + types rule
 //   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}], pieces?}], rent_start?, rent_end?, pickup_mode?, return_mode?,
 //        scenarios: exactly one per line on products with scenario_choice (else scenario_required / scenario_single);
 //        pieces (products with set_size, required): {mode:"set"} | {mode:"pieces", visuals:[1..set_size]};
@@ -185,6 +188,14 @@ function productSave($db, array $d): array {
         $cols .= ', scenario_page = ?';
         $vals[] = !empty($d['scenario_page']) ? 1 : 0;
     }
+    if (array_key_exists('unowned_page', $d)) {
+        $cols .= ', unowned_page = ?';
+        $vals[] = !empty($d['unowned_page']) ? 1 : 0;
+        // A kit for a scenario not yet bought must say which scenario it is for.
+        if (!empty($d['unowned_page'])) {
+            $cols .= ', scenario_choice = 1';
+        }
+    }
     if (array_key_exists('set_size', $d)) {
         $n = (int)($d['set_size'] ?? 0);
         $cols .= ', set_size = ?';
@@ -273,7 +284,7 @@ function submitRequest($db, array $client, array $d): array {
     foreach (Orders::catalogForClient($db, $client) as $p) $catalog[$p['id']] = $p;
     // One line per product + variant (0 = none) + set of scenarios; same key = quantities add up.
     $basket = [];
-    $owned = null;
+    $owned = $purchasable = null;
     foreach (is_array($d['lines'] ?? null) ? $d['lines'] : [] as $l) {
         $pid = (int)($l['product_id'] ?? 0);
         $vid = (int)($l['variant_id'] ?? 0);
@@ -284,7 +295,9 @@ function submitRequest($db, array $client, array $d): array {
         $scenarios = [];
         if ($p['scenario_choice']) {
             $owned ??= OrdersScenarios::forClient($db, $client);
-            $scenarios = OrdersScenarios::resolve($l['scenarios'] ?? null, OrdersScenarios::ofTypes($owned, $p['scenario_types']));
+            // Kits (unowned_page) may also name a scenario not bought yet (GO/Spot-only accounts).
+            $purchasable ??= $p['unowned_page'] ? OrdersScenarios::purchasableFor($db, $client, $owned) : null;
+            $scenarios = OrdersScenarios::resolve($l['scenarios'] ?? null, OrdersScenarios::allowedFor($owned, $purchasable ?? [], $p));
             if ($scenarios === null) fail('scenario_unavailable', 422, ['product_id' => $pid]);
             if (!$scenarios) fail('scenario_required', 422, ['product_id' => $pid]);
             // One scenario per line (D-033 follow-up): another scenario = another line.
@@ -449,6 +462,8 @@ try {
             $c = clientRow($db, $ctx['id']);
             $products = Orders::catalogForClient($db, $c);
             $asksScenario = array_filter($products, fn($p) => $p['scenario_choice']);
+            $sellsKits = array_filter($products, fn($p) => $p['unowned_page']);
+            $owned = $asksScenario ? OrdersScenarios::forClient($db, $c) : [];
             $typeNames = array_column(Orders::gameTypes($db), 'name', 'code');
             foreach ($products as &$p) {
                 $p['scenario_type_names'] = array_map(fn($code) => $typeNames[$code] ?? $code, $p['scenario_types']);
@@ -457,7 +472,8 @@ try {
             jsonResponse([
                 'categories' => Orders::categories($db),
                 'products' => $products,
-                'scenarios' => $asksScenario ? OrdersScenarios::forClient($db, $c) : [],
+                'scenarios' => $owned,
+                'purchasable_scenarios' => $sellsKits ? OrdersScenarios::purchasableFor($db, $c, $owned) : [],
                 // Delivery prefill: the account's shipping address, else its main address.
                 'profile' => ClientAddresses::delivery($c) + ['contact_email' => ($c['legal_email'] ?? null) ?: $c['email']],
             ]);
@@ -470,20 +486,30 @@ try {
             $uniqid = str($_GET['uniqid'] ?? null, 64);
             $sid = $uniqid ? (int)($db->fetch('SELECT id FROM scenarios WHERE uniqid = ?', [$uniqid])['id'] ?? 0) : 0;
             $scenario = null;
-            foreach ($sid ? OrdersScenarios::forClient($db, $c) : [] as $s) {
+            $owned = $sid ? OrdersScenarios::forClient($db, $c) : [];
+            foreach ($owned as $s) {
                 if ($s['id'] === $sid) { $scenario = $s; break; }
             }
-            if (!$scenario) jsonResponse(['scenario' => null, 'apps' => [], 'products' => []]);
-            $apps = OrdersScenarios::appsFor($db, $c, $sid);
+            $isOwned = $scenario !== null;
+            // Not bought yet (GO/Spot-only catalogue page): only the kits.
+            if (!$scenario && $sid) {
+                foreach (OrdersScenarios::purchasableFor($db, $c, $owned) as $s) {
+                    if ($s['id'] === $sid) { $scenario = $s; break; }
+                }
+            }
+            if (!$scenario) jsonResponse(['scenario' => null, 'owned' => false, 'apps' => [], 'products' => []]);
+            $apps = $isOwned ? OrdersScenarios::appsFor($db, $c, $sid) : $scenario['apps'];
+            $flag = $isOwned ? 'scenario_page' : 'unowned_page';
             $products = array_values(array_filter(
                 Orders::catalogForClient($db, $c),
-                fn($p) => $p['scenario_page']
+                fn($p) => $p[$flag]
                     // Playground / GO / Spot specific: only for a scenario playable in one of those apps.
                     && (!$p['apps'] || array_intersect($p['apps'], $apps))
                     // Game-type limit of the scenario choice applies here too.
                     && (!$p['scenario_types'] || in_array($scenario['type_code'], $p['scenario_types'], true))
             ));
-            jsonResponse(['scenario' => $scenario, 'apps' => $apps, 'products' => $products]);
+            unset($scenario['apps'], $scenario['purchasable']);
+            jsonResponse(['scenario' => $scenario, 'owned' => $isOwned, 'apps' => $apps, 'products' => $products]);
         }
         case 'submit': {
             if ($method !== 'POST') fail('Method not allowed', 405);

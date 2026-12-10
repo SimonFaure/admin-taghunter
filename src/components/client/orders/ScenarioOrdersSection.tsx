@@ -15,6 +15,8 @@ import { PiecesChoice } from './PiecesPicker';
 // the product's game types). "Ajouter" puts the item in the same basket as the
 // Commandes pages, with this scenario already chosen; the licensee sends the
 // request from there. Renders nothing when ordering is off or nothing fits.
+// variant "purchase": the GO/Spot-only catalogue page of a scenario NOT bought
+// yet (/my/catalog/:uniqid); the server then returns the kits (unowned_page).
 // Memory: project_studio_commandes_equipment_orders.
 
 const KIND_PATH: Record<OrderKind, string> = { sale: '/my/orders/equipment', rent: '/my/orders/rental' };
@@ -27,7 +29,7 @@ function basketCounts(): Record<OrderKind, number> {
   };
 }
 
-export function ScenarioOrdersSection({ uniqid }: { uniqid: string }) {
+export function ScenarioOrdersSection({ uniqid, variant }: { uniqid: string; variant?: 'purchase' }) {
   const { t, i18n } = useTranslation('orders');
   const lang = i18n.language;
   const [products, setProducts] = useState<OrderProduct[]>([]);
@@ -72,9 +74,9 @@ export function ScenarioOrdersSection({ uniqid }: { uniqid: string }) {
         <div>
           <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
             <ShoppingCart className="w-4 h-4" />
-            {t('scenarioPage.title')}
+            {t(variant === 'purchase' ? 'scenarioPage.buyTitle' : 'scenarioPage.title')}
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">{t('scenarioPage.subtitle')}</p>
+          <p className="text-xs text-slate-400 mt-0.5">{t(variant === 'purchase' ? 'scenarioPage.buySubtitle' : 'scenarioPage.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {(['sale', 'rent'] as const).filter((k) => counts[k] > 0).map((k) => (

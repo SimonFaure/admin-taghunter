@@ -39,6 +39,12 @@ export interface OrderLineScenario {
 /** One of the licensee's own scenarios, as offered by the picker. */
 export interface OrderScenarioOption extends OrderLineScenario {
   type_code: string | null; // game_types.code, e.g. "mystery"
+  /**
+   * GO/Spot-only account: a scenario NOT bought yet, which only a kit
+   * (product with unowned_page) can name; `apps` = the apps it can be bought for.
+   */
+  purchasable?: boolean;
+  apps?: OrderApp[];
 }
 
 /** Full set or single pieces, as chosen in the basket (products with set_size). */
@@ -76,6 +82,11 @@ export interface OrderProduct {
   set_size: number | null;
   /** Also offered on the licensee's scenario details page ("Matériel pour ce scénario"). */
   scenario_page: boolean;
+  /**
+   * Offered on a scenario the licensee has NOT bought (GO/Spot-only catalogue page),
+   * e.g. "Kit complet GO". Always asks for the scenario (scenario_choice).
+   */
+  unowned_page: boolean;
   apps: OrderApp[];
   images: OrderImage[];
   visible?: boolean; // admin only

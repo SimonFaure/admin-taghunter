@@ -289,6 +289,9 @@ export function ScenarioDetailView() {
   // background image (no other scenario media). Derived per-app
   // (project_client_app_section).
   const goClientOnly = getAppAccess(user).scenariosGoOnly;
+  // The recap (balise -> image per pattern) is a Playground tool; the server
+  // refuses it too (scenario_files.php?action=recap) to a licensee without it.
+  const hasPlayground = getAppAccess(user).playground;
   const gameVisual = getGameVisualUrl(scenario?.medias, scenario?.uniqid, user?.language);
   const extraImages = goClientOnly
     ? (getBackgroundImageUrl(scenario?.medias, scenario?.uniqid) ? [getBackgroundImageUrl(scenario?.medias, scenario?.uniqid)!] : [])
@@ -542,78 +545,9 @@ export function ScenarioDetailView() {
               ))}
             </div>
           )}
-        </div>
 
-        <div className="space-y-6">
-          <div>
-            <div className="flex items-start gap-3 mb-2 flex-wrap">
-              <GameTypeBadge type={scenario.game_type} size="md" />
-              {scenario.is_new && <NewBadge size="md" />}
-              {scenario.scenario_type && (
-                <span className="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full capitalize tracking-wide">
-                  {scenario.scenario_type}
-                </span>
-              )}
-              {scenario.version && (
-                <span className="px-3 py-1 bg-slate-50 text-slate-400 text-xs rounded-full">
-                  v{scenario.version}
-                </span>
-              )}
-              {difficulty && (
-                <span
-                  className={`px-3 py-1 text-xs font-semibold rounded-full capitalize tracking-wide ${getDifficultyBadgeClass(
-                    difficulty
-                  )}`}
-                >
-                  {getDifficultyLabel(difficulty, t)}
-                </span>
-              )}
-              {audience && (
-                <span className="px-3 py-1 bg-violet-50 text-violet-700 text-xs font-semibold rounded-full capitalize tracking-wide">
-                  {getAudienceLabel(audience, t)}
-                </span>
-              )}
-            </div>
-            <h1 className="text-3xl font-bold text-slate-900 mb-3">{scenario.title}</h1>
-            <p className="text-slate-600 leading-relaxed">{scenario.description}</p>
-          </div>
-
-          {information && (
-            <>
-              <div className="h-px bg-slate-100" />
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                  <Info className="w-4 h-4" />
-                  {t('informationSection')}
-                </h3>
-                <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line">{information}</p>
-              </div>
-            </>
-          )}
-
-          {goPreview && (
-            <>
-              <div className="h-px bg-slate-100" />
-              <div>
-                <h3 className="text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
-                  <Smartphone className="w-4 h-4" />
-                  {t('goSection')}
-                </h3>
-                <p className="text-xs text-slate-400 mb-3">{t('goPreviewHint')}</p>
-                <button
-                  onClick={() => setGoPreviewOpen(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  {t('goPreviewOpen')}
-                </button>
-              </div>
-            </>
-          )}
-
-          <div className="h-px bg-slate-100" />
-
-          <div>
+          {/* Video under the images (Dec 2026 reorg), for every licensee. */}
+          <div className="pt-2">
             <h3 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
               <Play className="w-4 h-4" />
               {t('scenarioVideo')}
@@ -723,6 +657,74 @@ export function ScenarioDetailView() {
               </div>
             )}
           </div>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <div className="flex items-start gap-3 mb-2 flex-wrap">
+              <GameTypeBadge type={scenario.game_type} size="md" />
+              {scenario.is_new && <NewBadge size="md" />}
+              {scenario.scenario_type && (
+                <span className="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full capitalize tracking-wide">
+                  {scenario.scenario_type}
+                </span>
+              )}
+              {scenario.version && (
+                <span className="px-3 py-1 bg-slate-50 text-slate-400 text-xs rounded-full">
+                  v{scenario.version}
+                </span>
+              )}
+              {difficulty && (
+                <span
+                  className={`px-3 py-1 text-xs font-semibold rounded-full capitalize tracking-wide ${getDifficultyBadgeClass(
+                    difficulty
+                  )}`}
+                >
+                  {getDifficultyLabel(difficulty, t)}
+                </span>
+              )}
+              {audience && (
+                <span className="px-3 py-1 bg-violet-50 text-violet-700 text-xs font-semibold rounded-full capitalize tracking-wide">
+                  {getAudienceLabel(audience, t)}
+                </span>
+              )}
+            </div>
+            <h1 className="text-3xl font-bold text-slate-900 mb-3">{scenario.title}</h1>
+            <p className="text-slate-600 leading-relaxed">{scenario.description}</p>
+          </div>
+
+          {information && (
+            <>
+              <div className="h-px bg-slate-100" />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  <Info className="w-4 h-4" />
+                  {t('informationSection')}
+                </h3>
+                <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line">{information}</p>
+              </div>
+            </>
+          )}
+
+          {goPreview && (
+            <>
+              <div className="h-px bg-slate-100" />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                  <Smartphone className="w-4 h-4" />
+                  {t('goSection')}
+                </h3>
+                <p className="text-xs text-slate-400 mb-3">{t('goPreviewHint')}</p>
+                <button
+                  onClick={() => setGoPreviewOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  {t('goPreviewOpen')}
+                </button>
+              </div>
+            </>
+          )}
 
           <div className="h-px bg-slate-100" />
 
@@ -900,8 +902,8 @@ export function ScenarioDetailView() {
 
       {/* Scenario recap - which balise produces which image, per pattern. The
           old app's "little book" icon; rebuilt for retour #40. Only the three
-          game types that had one are covered. */}
-      {RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
+          game types that had one are covered. Playground licensees only. */}
+      {hasPlayground && RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
         <div className="mt-8">
           <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
             <div>

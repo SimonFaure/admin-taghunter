@@ -39,5 +39,9 @@
   "fileLanguages": "Idiomas:",
   "downloadLanguageVersion": "Descargar la versión {{lang}}",
   "downloadAllLanguagesZip": "Todos los idiomas (ZIP)",
-  "downloadAllLanguagesZipHint": "Todos los documentos en todos los idiomas disponibles"
+  "downloadAllLanguagesZipHint": "Todos los documentos en todos los idiomas disponibles",
+  "notOwned": {
+    "title": "Este escenario aún no está en su cuenta",
+    "body": "Pida el kit completo a continuación para añadirlo. Los archivos, la vista previa de los códigos y el vídeo descargable estarán disponibles una vez añadido el escenario."
+  }
 }

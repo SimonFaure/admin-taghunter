@@ -4,6 +4,7 @@ import { ClientLayout } from '../layouts/ClientLayout';
 import { MyHomeView } from '../components/client/MyHomeView';
 import { MyScenariosView } from '../components/client/MyScenariosView';
 import { MyCatalogView } from '../components/client/MyCatalogView';
+import { CatalogScenarioPreviewView } from '../components/client/CatalogScenarioPreviewView';
 import { MyPhonesView, MyQrCodesView } from '../components/client/MyQrCodesView';
 import { FirstAppRedirect, RankingsView } from '../components/client/RankingsView';
 import { MobileRankingsView } from '../components/client/MobileRankingsView';
@@ -91,6 +92,8 @@ export function AppRouter() {
             <Route path="scenarios" element={<MyScenariosView />} />
             <Route path="scenarios/:uniqid" element={<ScenarioDetailView />} />
             <Route path="catalog" element={<MyCatalogView />} />
+            {/* GO/Spot-only: a scenario not bought yet (no downloads, kits to order). */}
+            <Route path="catalog/:uniqid" element={<CatalogScenarioPreviewView />} />
             {/* D-052: one menu entry per app (GO, SPOT), each with its QR codes and
                 leaderboards; the licensee's own phones have their own page. */}
             <Route path="go/qr-codes" element={<MyQrCodesView key="go" app="go" />} />

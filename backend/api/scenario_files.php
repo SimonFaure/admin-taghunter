@@ -527,6 +527,17 @@ function handleRecap($pdo) {
         return;
     }
 
+    // The recap (balise -> image per pattern) is a Playground tool: a licensee
+    // without Playground (GO / Spot only) does not get it. Admins are not clients.
+    $stmt = $pdo->prepare("SELECT playground_enabled FROM clients WHERE email = ?");
+    $stmt->execute([$email]);
+    $pg = $stmt->fetchColumn();
+    if ($pg !== false && $pg !== null && (int)$pg !== 1) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Unauthorized']);
+        return;
+    }
+
     $dataArr = $scenario['data'] ? json_decode($scenario['data'], true) : [];
     if (!is_array($dataArr)) $dataArr = [];
     // Tolerate the wrapped (`data.data.game_meta`) shape older rows carry.

@@ -35,10 +35,13 @@ async function call<T>(u: string, body?: unknown): Promise<T> {
 
 export const ordersApi = {
   // Licensee
-  catalog: () => call<{ categories: OrderCategory[]; products: OrderProduct[]; profile: OrderProfile; scenarios?: OrderScenarioOption[] }>(url('catalog')),
-  /** Products for one scenario's details page; scenario null = not one of the licensee's. */
+  catalog: () => call<{ categories: OrderCategory[]; products: OrderProduct[]; profile: OrderProfile; scenarios?: OrderScenarioOption[]; purchasable_scenarios?: OrderScenarioOption[] }>(url('catalog')),
+  /**
+   * Products for one scenario's page: the licensee's own (owned, scenario_page products) or,
+   * GO/Spot-only, one not bought yet (owned false, kits). Scenario null = neither.
+   */
   scenarioProducts: (uniqid: string) =>
-    call<{ scenario: OrderScenarioOption | null; apps: OrderApp[]; products: OrderProduct[] }>(url('scenario_products', { uniqid })),
+    call<{ scenario: OrderScenarioOption | null; owned: boolean; apps: OrderApp[]; products: OrderProduct[] }>(url('scenario_products', { uniqid })),
   submit: (input: OrderSubmitInput) => call<{ request: OrderRequestDetail }>(url('submit'), input).then((r) => r.request),
   myRequests: (lang: string) => call<{ requests: OrderRequestSummary[] }>(url('my_requests', { lang })).then((r) => r.requests),
   myRequest: (id: number, lang: string) => call<{ request: OrderRequestDetail }>(url('my_request', { id, lang })).then((r) => r.request),

@@ -35,3 +35,29 @@ export function isPlayableInApps(s: ClientScenario, access: AppAccess): boolean 
 export function isHeldScenario(s: ClientScenario, grantedIds: Set<number> | null): boolean {
   return !grantedIds || s.scenario_type !== 'product' || grantedIds.has(Number(s.id));
 }
+
+/** The catalogue fields goOnlyCatalogRows reads (scenarios.php?action=catalog rows). */
+interface CatalogRowLike {
+  id: number | string;
+  status?: string | null;
+  adaptable_go?: boolean;
+  adaptable_spot?: boolean;
+}
+
+/**
+ * GO/Spot-only Catalogue: the scenarios it holds (GO/Spot grants, `owned` true)
+ * plus the published ones it could buy as a kit, i.e. adaptable to one of its
+ * apps (`owned` false, opened at /my/catalog/:uniqid). Server side:
+ * OrdersScenarios::purchasableFor(). Shared by the grid and the sidebar count.
+ */
+export function goOnlyCatalogRows<T extends CatalogRowLike>(
+  rows: T[],
+  granted: Set<number>,
+  access: AppAccess,
+): (T & { owned: boolean })[] {
+  return rows.flatMap((r): (T & { owned: boolean })[] => {
+    if (granted.has(Number(r.id))) return [{ ...r, owned: true }];
+    const playable = (access.go && r.adaptable_go === true) || (access.spot && r.adaptable_spot === true);
+    return playable && r.status === 'published' ? [{ ...r, owned: false }] : [];
+  });
+}

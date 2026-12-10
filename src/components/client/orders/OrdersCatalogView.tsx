@@ -67,7 +67,8 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
       setProducts(r.products);
       setCategories(r.categories);
       setProfile(r.profile);
-      setScenarios(r.scenarios ?? []);
+      // Not-bought scenarios (GO/Spot-only) go in the same list; scenarioFits keeps them for kits only.
+      setScenarios([...(r.scenarios ?? []), ...(r.purchasable_scenarios ?? [])]);
     } catch (e) {
       setError(e instanceof OrdersApiError && (e.message === 'orders_unavailable' || e.message === 'orders_disabled')
         ? t(`errors.${e.message}`)

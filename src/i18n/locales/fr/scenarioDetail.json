@@ -39,5 +39,9 @@
   "fileLanguages": "Langues :",
   "downloadLanguageVersion": "Télécharger la version {{lang}}",
   "downloadAllLanguagesZip": "Toutes les langues (ZIP)",
-  "downloadAllLanguagesZipHint": "Tous les documents dans toutes les langues disponibles"
+  "downloadAllLanguagesZipHint": "Tous les documents dans toutes les langues disponibles",
+  "notOwned": {
+    "title": "Ce scénario n'est pas encore dans votre compte",
+    "body": "Commandez le kit complet ci-dessous pour l'ajouter. Les fichiers, l'aperçu des codes et la vidéo à télécharger seront disponibles une fois le scénario ajouté."
+  }
 }

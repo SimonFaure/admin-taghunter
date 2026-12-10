@@ -27,7 +27,9 @@
     "viewSale_one": "Ver mi solicitud de compra ({{count}} artículo)",
     "viewSale_other": "Ver mi solicitud de compra ({{count}} artículos)",
     "viewRent_one": "Ver mi solicitud de alquiler ({{count}} artículo)",
-    "viewRent_other": "Ver mi solicitud de alquiler ({{count}} artículos)"
+    "viewRent_other": "Ver mi solicitud de alquiler ({{count}} artículos)",
+    "buyTitle": "Comprar este escenario",
+    "buySubtitle": "Añada el kit a su solicitud de compra: este escenario se indica automáticamente. Después envíe la solicitud desde Pedidos."
   },
   "scenario": {
     "label": "Escenario correspondiente",

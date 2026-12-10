@@ -106,6 +106,74 @@ class OrdersScenarios {
     }
 
     /**
+     * GO/Spot-only account (no Playground): the product scenarios it has NOT bought
+     * yet and could buy as a kit, i.e. what its Catalogue shows besides its own:
+     * published, released in its language, game type not switched off, adaptable to
+     * GO and/or Spot with that app on the account, and not already in forClient().
+     * Each row also says which of those apps it fits (`apps`). Empty for any
+     * account with Playground. Front: goOnlyCatalogRows() in heldScenarios.ts.
+     * @param array|null $owned forClient(), when the caller already has it
+     * @return array<int, array{id:int, title:string, type:?string, type_code:?string, apps:string[], purchasable:bool}>
+     */
+    public static function purchasableFor($db, array $client, ?array $owned = null): array {
+        $cid = (int)$client['id'];
+        $go = (int)($client['go_enabled'] ?? 0) === 1;
+        $spot = (int)($client['spot_enabled'] ?? 0) === 1;
+        if ((int)($client['playground_enabled'] ?? 1) === 1 || (!$go && !$spot)) return [];
+
+        $ownedIds = array_column($owned ?? self::forClient($db, $client), 'id');
+        $ownedIds = array_flip($ownedIds);
+        $disabled = GameTypes::disabledForClient($db->getConnection(), $cid);
+        $lang = ScenarioLanguages::clientLanguage($db, $cid);
+        $typeNames = array_column($db->fetchAll('SELECT code, name FROM game_types'), 'name', 'code');
+
+        $out = [];
+        $rows = $db->fetchAll(
+            "SELECT s.id, s.title, s.game_type, s.scenario_type, s.client_id, s.data, s.validated_languages
+               FROM scenarios s WHERE s.scenario_type = 'product' AND s.status = 'published'"
+        );
+        foreach ($rows as $r) {
+            if (isset($ownedIds[(int)$r['id']])) continue;
+            if (in_array($r['game_type'] ?? '', $disabled, true)) continue;
+            $d = json_decode($r['data'] ?? '', true);
+            $gm = is_array($d) ? ($d['game_meta'] ?? ($d['data']['game_meta'] ?? null)) : null;
+            if (!is_array($gm)) continue;
+            $apps = array_values(array_filter([
+                $go && !empty($gm['adaptable_go']) ? 'go' : null,
+                $spot && !empty($gm['adaptable_spot']) ? 'spot' : null,
+            ]));
+            if (!$apps) continue;
+            if (!ScenarioLanguages::hasVisibleLanguage($db, $r, $cid, $lang)) continue;
+            $out[] = [
+                'id' => (int)$r['id'],
+                'title' => (string)$r['title'],
+                'type' => $r['game_type'] ? ($typeNames[$r['game_type']] ?? $r['game_type']) : null,
+                'type_code' => $r['game_type'] ?: null,
+                'apps' => $apps,
+                'purchasable' => true,
+            ];
+        }
+        usort($out, fn($a, $b) => strnatcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
+        return $out;
+    }
+
+    /**
+     * The scenarios a product line may name: the licensee's own (ofTypes), plus, for
+     * a kit (unowned_page), the purchasable ones whose apps meet the product's apps
+     * (no apps on the product = any) and that fit its game types. Front: scenarioFits().
+     * @param array $owned forClient()
+     * @param array $purchasable purchasableFor()
+     * @param array $product Orders::productOut()
+     */
+    public static function allowedFor(array $owned, array $purchasable, array $product): array {
+        $allowed = self::ofTypes($owned, $product['scenario_types']);
+        if (empty($product['unowned_page'])) return $allowed;
+        $papps = $product['apps'] ?? [];
+        $kits = array_filter($purchasable, fn($s) => !$papps || array_intersect($papps, $s['apps']));
+        return array_merge($allowed, self::ofTypes(array_values($kits), $product['scenario_types']));
+    }
+
+    /**
      * The part of forClient() a product accepts. No types = all of it. Titles typed
      * in have no game type, so they are never restricted. Front: scenarioFits().
      * @param string[] $types game_types codes (order_products.scenario_types)

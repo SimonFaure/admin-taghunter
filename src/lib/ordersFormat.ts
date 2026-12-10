@@ -11,8 +11,15 @@ export function pickText(t: I18nText | null | undefined, lang: string): string {
   return t[l] || t.fr || t.en || t.es || '';
 }
 
-/** Can this scenario be chosen for the product? Server side: OrdersScenarios::ofTypes(). */
+/**
+ * Can this scenario be chosen for the product? Server side: OrdersScenarios::allowedFor().
+ * A scenario not bought yet (purchasable) only fits a kit (unowned_page) of one of its apps.
+ */
 export function scenarioFits(product: OrderProduct, s: OrderScenarioOption): boolean {
+  if (s.purchasable) {
+    if (!product.unowned_page) return false;
+    if (product.apps.length > 0 && !(s.apps ?? []).some((a) => product.apps.includes(a))) return false;
+  }
   return product.scenario_types.length === 0 || (s.type_code != null && product.scenario_types.includes(s.type_code));
 }
 

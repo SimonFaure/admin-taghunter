@@ -150,6 +150,7 @@ export function OrderProductsView() {
                         {p.scenario_choice && ` · demande le scénario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} uniquement)` : ''}`}
                         {p.set_size && ` · jeu de ${p.set_size} ou au détail`}
                         {p.scenario_page && ' · page du scénario'}
+                        {p.unowned_page && ' · scénarios non achetés'}
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-600">{catName(p.category_id)}</td>
@@ -239,6 +240,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
   const [scenarioTypes, setScenarioTypes] = useState<string[]>(product?.scenario_types ?? []);
   const [setSize, setSetSize] = useState(product?.set_size ? String(product.set_size) : '');
   const [scenarioPage, setScenarioPage] = useState(product?.scenario_page ?? false);
+  const [unownedPage, setUnownedPage] = useState(product?.unowned_page ?? false);
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
@@ -327,7 +329,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         ...(product ? { id: product.id } : {}),
         name_i18n: name, sale_description_i18n: saleDesc, rent_description_i18n: rentDesc,
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
-        scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN, scenario_page: scenarioPage,
+        scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN, scenario_page: scenarioPage, unowned_page: unownedPage,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
         apps, visible, images, variants: vars,
       });
@@ -405,7 +407,28 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
 
           <div>
             <label className="flex items-start gap-2 text-sm text-slate-700">
-              <input type="checkbox" checked={scenarioChoice} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
+              <input
+                type="checkbox"
+                checked={unownedPage}
+                onChange={(e) => {
+                  setUnownedPage(e.target.checked);
+                  // A kit always says which scenario it is for.
+                  if (e.target.checked) setScenarioChoice(true);
+                }}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">Proposé sur les scénarios non achetés</span> <span className="text-slate-500">(GO / Spot)</span>
+                <span className="block text-xs text-slate-500">
+                  Pour les kits complets (« Kit complet GO », « Kit complet Spot »). Un licencié sans Playground voit dans son Catalogue les scénarios qu&apos;il n&apos;a pas encore achetés ; sur leur page, il peut commander cet article pour ce scénario. Cochez l&apos;appli GO ou Spot ci-dessus : l&apos;article n&apos;apparaît que sur les scénarios adaptables à cette appli. Le scénario est alors toujours demandé.
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <div>
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={scenarioChoice} disabled={unownedPage} onChange={(e) => setScenarioChoice(e.target.checked)} className="mt-0.5" />
               <span>
                 <span className="font-medium">Demander le scénario</span> <span className="text-slate-500">(vente et location)</span>
                 <span className="block text-xs text-slate-500">

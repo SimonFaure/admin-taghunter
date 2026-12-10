@@ -27,7 +27,9 @@
     "viewSale_one": "Voir ma demande d'achat ({{count}} article)",
     "viewSale_other": "Voir ma demande d'achat ({{count}} articles)",
     "viewRent_one": "Voir ma demande de location ({{count}} article)",
-    "viewRent_other": "Voir ma demande de location ({{count}} articles)"
+    "viewRent_other": "Voir ma demande de location ({{count}} articles)",
+    "buyTitle": "Acheter ce scénario",
+    "buySubtitle": "Ajoutez le kit à votre demande d'achat : ce scénario y est indiqué automatiquement. Envoyez ensuite la demande depuis Commandes."
   },
   "scenario": {
     "label": "Scénario concerné",

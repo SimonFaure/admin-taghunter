@@ -27,7 +27,9 @@
     "viewSale_one": "View my purchase request ({{count}} item)",
     "viewSale_other": "View my purchase request ({{count}} items)",
     "viewRent_one": "View my rental request ({{count}} item)",
-    "viewRent_other": "View my rental request ({{count}} items)"
+    "viewRent_other": "View my rental request ({{count}} items)",
+    "buyTitle": "Buy this scenario",
+    "buySubtitle": "Add the kit to your purchase request: this scenario is filled in for you. Then send the request from Orders."
   },
   "scenario": {
     "label": "For which scenario",

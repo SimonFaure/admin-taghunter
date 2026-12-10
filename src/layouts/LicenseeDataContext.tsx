@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { authFetch } from '../lib/authFetch';
 import type { AppAccess } from '../auth/appAccess';
-import { fetchGrantedScenarioIds, isHeldScenario, isPlayableInApps } from '../components/client/heldScenarios';
+import { fetchGrantedScenarioIds, goOnlyCatalogRows, isHeldScenario, isPlayableInApps } from '../components/client/heldScenarios';
 import { recencyKey } from '../components/client/scenarioSort';
 import type { ClientScenario } from '../components/client/types';
 
@@ -65,9 +65,9 @@ export function LicenseeDataProvider({ access, children }: { access: AppAccess; 
       if (catalogRes?.ok) {
         const catalogBody = await catalogRes.json().catch(() => null);
         if (Array.isArray(catalogBody?.scenarios)) {
-          // D-052: the GO/SPOT-only catalog lists only the granted scenarios.
-          const rows = catalogBody.scenarios as { id: number | string }[];
-          setCatalogCount(granted ? rows.filter((r) => granted.has(Number(r.id))).length : rows.length);
+          // GO/SPOT-only catalog: the granted scenarios + the ones it could buy (kits).
+          const rows = catalogBody.scenarios as { id: number | string; status?: string | null; adaptable_go?: boolean; adaptable_spot?: boolean }[];
+          setCatalogCount(granted ? goOnlyCatalogRows(rows, granted, access).length : rows.length);
         }
       }
       loadedAt.current = Date.now();

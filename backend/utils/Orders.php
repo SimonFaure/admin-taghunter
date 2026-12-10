@@ -138,6 +138,9 @@ class Orders {
             'set_size' => !empty($r['set_size']) && (int)$r['set_size'] > 1 ? (int)$r['set_size'] : null,
             // Also offered on the licensee's scenario details page (filtered by the scenario's apps + game type).
             'scenario_page' => (int)($r['scenario_page'] ?? 0) === 1,
+            // Offered on a scenario the licensee has NOT bought (GO/Spot-only catalogue page),
+            // e.g. "Kit complet GO"; such a product always asks for the scenario.
+            'unowned_page' => (int)($r['unowned_page'] ?? 0) === 1,
             'rent_enabled' => (int)$r['rent_enabled'] === 1,
             'rent_price_cents_per_day' => $r['rent_price_cents_per_day'] !== null ? (int)$r['rent_price_cents_per_day'] : null,
             'rent_description_i18n' => self::decodeI18n($r['rent_description_i18n']),

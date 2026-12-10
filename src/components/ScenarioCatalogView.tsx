@@ -12,7 +12,10 @@
  *   - 'admin'  (default) - rows open the studio editor.
  *   - 'client' - the whole product line, including scenarios the licensee has
  *                NOT bought. Owned rows carry a badge and open their detail
- *                page; the rest are read-only lines of the catalog.
+ *                page; the rest are read-only lines of the catalog, except for a
+ *                GO/Spot-only licensee: it sees its granted scenarios plus the
+ *                ones adaptable to its apps, and a scenario it has not bought
+ *                opens the simplified shop page /my/catalog/:uniqid (kits).
  * Both read scenarios.php?action=catalog, which only ever returns product rows
  * and computes `owned` (plus the disabled-game-type cascade) server-side.
  */
@@ -36,7 +39,7 @@ import { GAME_TYPE_BG, type HomeGameType } from './client/home/gameTypeStyle';
 import { NewBadge } from './client/GameTypeBadge';
 import { useAuth } from '../auth/AuthContext';
 import { getAppAccess } from '../auth/appAccess';
-import { fetchGrantedScenarioIds } from './client/heldScenarios';
+import { fetchGrantedScenarioIds, goOnlyCatalogRows } from './client/heldScenarios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
@@ -102,10 +105,10 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
   const isClient = audience === 'client';
   const { user } = useAuth();
   const access = getAppAccess(user);
-  // D-052: a GO/SPOT-only licensee sees only the scenarios it holds (its GO /
-  // SPOT grants), so the "owned" column and filter would say nothing.
+  // GO/SPOT-only licensee: its GO / SPOT grants (owned) plus the scenarios
+  // adaptable to its apps that it could buy as a kit (goOnlyCatalogRows).
   const heldOnly = isClient && access.scenariosGoOnly;
-  const showOwned = isClient && !heldOnly;
+  const showOwned = isClient;
   const [scenarios, setScenarios] = useState<CatalogScenario[]>([]);
   const [loading, setLoading] = useState(true);
   // Load failures are shown with the localized message; the effect stays free of
@@ -134,7 +137,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
         if (!res.ok) throw new Error('catalog fetch failed');
         const json = await res.json();
         const all = (json.scenarios || []) as CatalogRow[];
-        const source = granted ? all.filter((s) => granted.has(Number(s.id))).map((s) => ({ ...s, owned: true })) : all;
+        const source = granted ? goOnlyCatalogRows(all, granted, access) : all;
         const rows: CatalogScenario[] = source.map((s) => {
           const bands = resolveBands(s.audience_bands, s.audience);
           return {
@@ -223,14 +226,16 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
   const openScenario = (s: CatalogScenario) => {
     if (!s.uniqid) return;
     if (isClient) {
-      // Only a scenario the licensee holds has a detail page to open.
+      // A scenario the licensee holds opens its detail page; GO/Spot-only, one
+      // it has not bought opens the shop page (no downloads, kits to order).
       if (s.owned) navigate(`/my/scenarios/${s.uniqid}`);
+      else if (heldOnly) navigate(`/my/catalog/${s.uniqid}`);
       return;
     }
     navigate(`/studio/scenarios/${s.uniqid}`);
   };
 
-  const isClickable = (s: CatalogScenario) => !!s.uniqid && (!isClient || s.owned);
+  const isClickable = (s: CatalogScenario) => !!s.uniqid && (!isClient || s.owned || heldOnly);
 
   const exportXlsx = async () => {
     // Build a single sheet mirroring the on-screen catalog: game-type section
