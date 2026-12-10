@@ -33,6 +33,9 @@
     "willAppear": "They'll appear here once they're assigned to your account.",
     "downloadSvg": "Download SVG",
     "showFullscreen": "Show full screen",
-    "exitFullscreen": "Exit full screen"
+    "exitFullscreen": "Exit full screen",
+    "previewGo": "GO preview - codes & answers",
+    "previewSpot": "SPOT preview - answers",
+    "previewFailed": "Preview unavailable for this scenario."
   }
 }

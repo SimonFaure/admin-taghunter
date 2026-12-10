@@ -30,6 +30,8 @@ interface Props {
   enigmas: GoPreviewEnigma[];
   /** e.g. 'no_pattern_bound' - shown as a gentle caveat. */
   warning?: string | null;
+  /** False for Spot: no printed short codes, only the answer images. */
+  showCodes?: boolean;
 }
 
 function esc(s: string): string {
@@ -42,7 +44,12 @@ function esc(s: string): string {
  * Open a clean print window with the preview and trigger the print dialog once
  * the answer images have loaded. The user can pick a printer or "Save as PDF".
  */
-export function printGoPreview(title: string, answerCount: 2 | 4, enigmas: GoPreviewEnigma[]) {
+export function printGoPreview(
+  title: string,
+  answerCount: 2 | 4,
+  enigmas: GoPreviewEnigma[],
+  showCodes = true,
+) {
   const w = window.open('', '_blank', 'width=900,height=1200');
   if (!w) return;
   const cols = answerCount === 4 ? 4 : 2;
@@ -52,7 +59,7 @@ export function printGoPreview(title: string, answerCount: 2 | 4, enigmas: GoPre
       <div class="enigma">
         <div class="head">
           <span class="num">${esc(e.number)}</span>
-          <span class="code">${esc(e.short_code || '-')}</span>
+          ${showCodes ? `<span class="code">${esc(e.short_code || '-')}</span>` : ''}
         </div>
         <div class="answers">
           ${e.answers
@@ -107,7 +114,7 @@ export function printGoPreview(title: string, answerCount: 2 | 4, enigmas: GoPre
   w.document.close();
 }
 
-export function GoPreviewContent({ title, answerCount, enigmas, warning }: Props) {
+export function GoPreviewContent({ title, answerCount, enigmas, warning, showCodes = true }: Props) {
   const { t } = useTranslation();
   const lettersLabel = answerCount === 4 ? 'A / B / C / D' : 'A / B';
 
@@ -122,7 +129,7 @@ export function GoPreviewContent({ title, answerCount, enigmas, warning }: Props
         </p>
         <button
           type="button"
-          onClick={() => printGoPreview(title || 'GO preview', answerCount, enigmas)}
+          onClick={() => printGoPreview(title || 'GO preview', answerCount, enigmas, showCodes)}
           className="inline-flex flex-shrink-0 items-center gap-2 rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700"
         >
           <Printer className="w-4 h-4" />
@@ -138,9 +145,11 @@ export function GoPreviewContent({ title, answerCount, enigmas, warning }: Props
             <div key={idx} className="rounded-lg border border-gray-200 p-3">
               <div className="mb-2 flex items-center gap-3">
                 <span className="text-sm font-semibold text-gray-900">Enigma {e.number}</span>
-                <span className="rounded bg-gray-900 px-2 py-0.5 font-mono text-xs tracking-widest text-white">
-                  {(e.short_code || '-').toUpperCase()}
-                </span>
+                {showCodes && (
+                  <span className="rounded bg-gray-900 px-2 py-0.5 font-mono text-xs tracking-widest text-white">
+                    {(e.short_code || '-').toUpperCase()}
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap gap-3">
                 {e.answers.map((a) => (

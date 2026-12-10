@@ -2357,10 +2357,12 @@ try {
         if (!$clientId) {
             jsonResponse(['error' => 'missing_params', 'reason' => 'client_id required'], 400);
         }
-        // GO must be enabled for this client.
-        $client = $db->fetch('SELECT id, go_enabled FROM clients WHERE id = ?', [$clientId]);
-        if (!$client || empty($client['go_enabled'])) {
-            jsonResponse(['error' => 'refused', 'reason' => 'go_disabled'], 403);
+        // GO by default; `app=spot` previews the Spot answer images (the QR
+        // codes page offers both). The app must be enabled for this client.
+        $app = requestApp($_GET['app'] ?? null);
+        $client = $db->fetch('SELECT id, go_enabled, spot_enabled FROM clients WHERE id = ?', [$clientId]);
+        if (!$client || empty($client[$app === 'spot' ? 'spot_enabled' : 'go_enabled'])) {
+            jsonResponse(['error' => 'refused', 'reason' => $app === 'spot' ? 'spot_disabled' : 'go_disabled'], 403);
         }
         // Scenario by uniqid or id.
         $uniqidParam = $_GET['uniqid'] ?? null;
@@ -2377,9 +2379,9 @@ try {
         if (!$scenario) {
             jsonResponse(['error' => 'refused', 'reason' => 'unknown_scenario'], 403);
         }
-        // The client must hold an explicit GO grant for this scenario (same
-        // rule as `load`).
-        if (!goResolveGrant($db, $clientId, $scenario['id'], 'go')) {
+        // The client must hold an explicit grant for this scenario in this app
+        // (same rule as `load`).
+        if (!goResolveGrant($db, $clientId, $scenario['id'], $app)) {
             jsonResponse(['error' => 'refused', 'reason' => 'not_granted'], 403);
         }
         // A client previews what its phones get; an admin sees every language.
@@ -2391,7 +2393,11 @@ try {
         }
         $data = !empty($scenario['data']) ? json_decode($scenario['data'], true) : null;
         $gm = is_array($data) ? ($data['game_meta'] ?? ($data['data']['game_meta'] ?? [])) : [];
-        if (empty($gm['adaptable_go'])) {
+        if ($app === 'spot') {
+            if (empty($gm['adaptable_spot'])) {
+                jsonResponse(['error' => 'refused', 'reason' => 'not_spot'], 403);
+            }
+        } elseif (empty($gm['adaptable_go'])) {
             jsonResponse(['error' => 'refused', 'reason' => 'not_go'], 403);
         }
         // Answer images are parked in medias.enigmas[] by the editor - without
@@ -2402,6 +2408,37 @@ try {
         $uniqid = $scenario['uniqid'];
         $answerCount = ($gm['go_answer_count'] ?? null) == 4 ? 4 : 2;
         $letters = $answerCount === 4 ? ['A', 'B', 'C', 'D'] : ['A', 'B'];
+
+        // Spot: no pattern, no printed codes - the phone shuffles the tiles, so
+        // the sheet is just each enigma's images with the good one flagged, in
+        // the fixed slot order `load` uses (A = good, B.. = wrong).
+        if ($app === 'spot') {
+            $spotFields = ['good_answer_image', 'wrong_answer_image', 'wrong_answer_image_2', 'wrong_answer_image_3'];
+            $enigmas = [];
+            foreach (($gm['enigmas'] ?? []) as $idx => $e) {
+                if (!is_array($e)) continue;
+                $answers = [];
+                foreach ($letters as $i => $l) {
+                    $filename = $e[$spotFields[$i]] ?? null;
+                    $answers[] = [
+                        'letter' => $l,
+                        'correct' => $i === 0,
+                        'image_url' => $filename ? mediaUrl($uniqid, $filename) : null,
+                    ];
+                }
+                $enigmas[] = [
+                    'number' => (string)($e['number'] ?? ($idx + 1)),
+                    'short_code' => '',
+                    'answers' => $answers,
+                ];
+            }
+            jsonResponse(['data' => [
+                'title' => $gm['title'] ?? $scenario['title'] ?? '',
+                'answer_count' => $answerCount,
+                'enigmas' => $enigmas,
+                'warning' => null,
+            ]]);
+        }
 
         // Build letter→slot per enigma index from the default GO pattern.
         $rowsByIndex = [];

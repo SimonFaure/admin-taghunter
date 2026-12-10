@@ -33,6 +33,9 @@
     "willAppear": "Ils apparaîtront ici dès qu'ils seront attribués à votre compte.",
     "downloadSvg": "Télécharger le SVG",
     "showFullscreen": "Afficher en plein écran",
-    "exitFullscreen": "Quitter le plein écran"
+    "exitFullscreen": "Quitter le plein écran",
+    "previewGo": "Aperçu GO - codes & réponses",
+    "previewSpot": "Aperçu SPOT - réponses",
+    "previewFailed": "Aperçu indisponible pour ce scénario."
   }
 }

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
-import { Download, Eye, QrCode, Smartphone, X } from 'lucide-react';
+import { Download, Eye, Loader2, QrCode, Smartphone, X } from 'lucide-react';
+import { GoPreviewContent, type GoPreviewEnigma } from '../../scenarios/preview/GoPreviewContent';
 import { authFetch } from '../../lib/authFetch';
 import { useAuth } from '../../auth/AuthContext';
 import { getAppAccess } from '../../auth/appAccess';
@@ -38,6 +39,25 @@ interface QrItem {
   scenarioLanguages: string[];
   /** Who may play: free, code of the day, individual codes. */
   accessMode: AccessMode;
+}
+
+/** go.php?action=preview payload (GO answer key, or Spot answer images). */
+interface RawPreview {
+  title: string;
+  answer_count: number;
+  warning: string | null;
+  enigmas: Array<{
+    number: string;
+    short_code: string;
+    answers: Array<{ letter: string; correct: boolean; image_url: string | null }>;
+  }>;
+}
+
+interface PreviewData {
+  title: string;
+  answerCount: 2 | 4;
+  warning: string | null;
+  enigmas: GoPreviewEnigma[];
 }
 
 /**
@@ -133,6 +153,42 @@ function QrSection({
   const [loading, setLoading] = useState(true);
   // Card shown full page - for projecting / holding up to a room.
   const [fullscreen, setFullscreen] = useState<QrItem | null>(null);
+  // "Aperçu - codes & réponses" (same sheet as the scenario details page),
+  // fetched on click so the grid doesn't load every scenario's answer key.
+  const [preview, setPreview] = useState<PreviewData | null>(null);
+  const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const [previewErrorId, setPreviewErrorId] = useState<string | null>(null);
+
+  const openPreview = async (item: QrItem) => {
+    setPreviewLoadingId(item.id);
+    setPreviewErrorId(null);
+    try {
+      const res = await authFetch(
+        `${API_BASE_URL}/go.php?action=preview&app=${app}&scenario_id=${encodeURIComponent(item.id)}`,
+        { credentials: 'include' },
+      );
+      const body = res.ok ? await res.json() : null;
+      const d = body?.data as RawPreview | undefined;
+      if (!d) {
+        setPreviewErrorId(item.id);
+        return;
+      }
+      setPreview({
+        title: typeof d.title === 'string' && d.title ? d.title : item.title,
+        answerCount: d.answer_count === 4 ? 4 : 2,
+        warning: d.warning,
+        enigmas: d.enigmas.map((e) => ({
+          number: e.number,
+          short_code: e.short_code,
+          answers: e.answers.map((a) => ({ letter: a.letter, correct: a.correct, imageUrl: a.image_url })),
+        })),
+      });
+    } catch {
+      setPreviewErrorId(item.id);
+    } finally {
+      setPreviewLoadingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!fullscreen) return;
@@ -247,6 +303,23 @@ function QrSection({
               >
                 <Download className="w-4 h-4" /> {t('clientGameConfig:qrCodes.downloadSvg')}
               </button>
+              <button
+                onClick={() => openPreview(s)}
+                disabled={previewLoadingId === s.id}
+                className={`mt-2 inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg text-white font-medium disabled:opacity-60 ${
+                  app === 'go' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-sky-600 hover:bg-sky-700'
+                }`}
+              >
+                {previewLoadingId === s.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Smartphone className="w-4 h-4" />
+                )}
+                {t(`clientGameConfig:qrCodes.${app === 'go' ? 'previewGo' : 'previewSpot'}`)}
+              </button>
+              {previewErrorId === s.id && (
+                <p className="mt-1 text-xs text-red-600 text-center">{t('clientGameConfig:qrCodes.previewFailed')}</p>
+              )}
 
               {/* Which challenges this QR proposes. One = applied silently;
                   several = the player picks on the setup screen. */}
@@ -304,6 +377,33 @@ function QrSection({
             marginSize={2}
             className="h-[min(70vh,70vw)] w-[min(70vh,70vw)]"
           />
+        </div>
+      )}
+
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreview(null)}>
+          <div
+            className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+              <h2 className="text-lg font-bold text-gray-900">
+                {t(`clientGameConfig:qrCodes.${app === 'go' ? 'previewGo' : 'previewSpot'}`)} · {preview.title}
+              </h2>
+              <button onClick={() => setPreview(null)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-6 py-4">
+              <GoPreviewContent
+                title={preview.title}
+                answerCount={preview.answerCount}
+                enigmas={preview.enigmas}
+                warning={preview.warning}
+                showCodes={app === 'go'}
+              />
+            </div>
+          </div>
         </div>
       )}
     </section>
