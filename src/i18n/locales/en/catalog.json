@@ -1,19 +1,22 @@
 {
   "title": "Scenario catalog",
   "subtitle": "The full Tag Hunter scenario line-up. The scenarios already in your account are marked; click one to open it.",
-  "subtitleHeldOnly": "The GO / SPOT scenarios in your account, and the ones you can buy. Click a scenario to open it.",
+  "subtitleHeldOnly": "The GO / SPOT scenarios in your account, and the ones you can buy (marked “To buy”). Click a scenario to open it.",
   "count_one": "{{count}} product scenario",
   "count_other": "{{count}} product scenarios",
   "exportXls": "Export as XLS",
   "print": "Print",
   "empty": "No product scenarios match these filters",
   "ownedYes": "In your account",
+  "toBuy": "To buy",
+  "notOwned": "Not bought",
   "filters": {
     "age": "Age",
     "difficulty": "Difficulty",
     "apps": "Apps",
     "univers": "Univers",
-    "ownedOnly": "In my account"
+    "ownedOnly": "In my account",
+    "unownedOnly": "Not bought"
   },
   "columns": {
     "scenario": "Scenario",

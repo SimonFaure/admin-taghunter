@@ -23,7 +23,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Printer, Film, FileSpreadsheet, Check } from 'lucide-react';
+import { Printer, Film, FileSpreadsheet, Check, ShoppingBag } from 'lucide-react';
 import { authFetch } from '../lib/authFetch';
 import {
   AUDIENCE_BANDS,
@@ -119,8 +119,8 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
   const [difficultyFilters, setDifficultyFilters] = useState<Set<number>>(new Set());
   const [universFilters, setUniversFilters] = useState<Set<string>>(new Set());
   const [appFilters, setAppFilters] = useState<Set<AppFlag>>(new Set());
-  // Client-only extra axis: narrow to the scenarios already in the account.
-  const [ownedOnly, setOwnedOnly] = useState(false);
+  // Client-only extra axis: the scenarios already in the account, or the others.
+  const [ownership, setOwnership] = useState<'all' | 'owned' | 'unowned'>('all');
 
   const groupLabel = (group: CatalogGroup) => t(`taxonomy:catalogGroup.${group}`);
   const bandLabel = (band: AudienceBand) => getBandLabel(band, t);
@@ -182,7 +182,8 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
     });
 
   const matches = (s: CatalogScenario): boolean => {
-    if (isClient && ownedOnly && !s.owned) return false;
+    if (isClient && ownership === 'owned' && !s.owned) return false;
+    if (isClient && ownership === 'unowned' && s.owned) return false;
     if (bandFilters.size > 0 && !s.bands.some((b) => bandFilters.has(b))) return false;
     if (difficultyFilters.size > 0 && !difficultyFilters.has(s.difficulty)) return false;
     if (universFilters.size > 0) {
@@ -201,7 +202,7 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
 
   const filtered = useMemo(
     () => scenarios.filter(matches),
-    [scenarios, bandFilters, difficultyFilters, universFilters, appFilters, ownedOnly, isClient],
+    [scenarios, bandFilters, difficultyFilters, universFilters, appFilters, ownership, isClient],
   );
 
   const sections = useMemo(
@@ -335,14 +336,25 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
           <>
             <button
               type="button"
-              onClick={() => setOwnedOnly((v) => !v)}
+              onClick={() => setOwnership((v) => (v === 'owned' ? 'all' : 'owned'))}
               className={`px-2.5 py-1 text-sm rounded-full border transition-colors ${
-                ownedOnly
+                ownership === 'owned'
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
               }`}
             >
               {t('catalog:filters.ownedOnly')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOwnership((v) => (v === 'unowned' ? 'all' : 'unowned'))}
+              className={`px-2.5 py-1 text-sm rounded-full border transition-colors ${
+                ownership === 'unowned'
+                  ? 'bg-amber-500 text-white border-amber-500'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              {t('catalog:filters.unownedOnly')}
             </button>
             <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden="true" />
           </>
@@ -459,10 +471,23 @@ export function ScenarioCatalogView({ audience = 'admin' }: { audience?: Catalog
                               onClick={() => openScenario(s)}
                               className={`border-b border-slate-100 ${isClickable(s) ? 'cursor-pointer hover:bg-slate-50' : ''}`}
                             >
-                              <td className="px-3 py-2 font-medium text-slate-900">
+                              <td className={`px-3 py-2 font-medium ${isClient && !s.owned ? 'text-slate-500' : 'text-slate-900'}`}>
                                 <span className="inline-flex flex-wrap items-center gap-2">
                                   {s.title}
                                   {s.isNew && <NewBadge />}
+                                  {/* Not in the account. GO/Spot-only: the row opens
+                                      the page to buy it (kits), hence "À acheter".
+                                      Bordered text, not a fill, so it prints. */}
+                                  {isClient && !s.owned && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold ${
+                                        heldOnly ? 'border-amber-300 text-amber-700' : 'border-slate-300 text-slate-500'
+                                      }`}
+                                    >
+                                      {heldOnly && <ShoppingBag className="w-3 h-3" aria-hidden="true" />}
+                                      {t(heldOnly ? 'catalog:toBuy' : 'catalog:notOwned')}
+                                    </span>
+                                  )}
                                 </span>
                               </td>
                               {AUDIENCE_BANDS.map((b) => (
