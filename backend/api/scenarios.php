@@ -943,14 +943,20 @@ try {
                 jsonResponse(['error' => 'Method not allowed'], 405);
             }
 
-            // Get required fields
+            // Login required. This action used to trust a POSTed email, so
+            // anyone knowing a scenario uniqid and an admin's email could write
+            // files into its media folder. The token (or a typed session) now
+            // says who is calling; `email` is only kept for the logs.
+            requireAuth();
+            $uploaderType = $_SESSION['user_type'] ?? '';
+            $uploaderId = (int)($_SESSION['user_id'] ?? 0);
+
             $uniqid = $_POST['uniqid'] ?? null;
             $email = $_POST['email'] ?? null;
 
-            // Validate required fields
-            if (!$uniqid || !$email) {
-                Logger::log('scenarios', $method, 'upload_media', null, $_POST, ['error' => 'Missing required fields'], 400);
-                jsonResponse(['error' => 'uniqid and email are required'], 400);
+            if (!$uniqid) {
+                Logger::log('scenarios', $method, 'upload_media', $uploaderId, $_POST, ['error' => 'Missing required fields'], 400);
+                jsonResponse(['error' => 'uniqid is required'], 400);
             }
 
             // Validate file upload
@@ -979,18 +985,15 @@ try {
                 jsonResponse(['error' => 'Scenario not found'], 404);
             }
 
-            // Verify ownership - check if email matches scenario's client or creator, or user is an admin
-            $isOwner = ($scenario['client_email'] === $email) || ($scenario['admin_email'] === $email);
-
-            // Also check if the email exists in admin_users table (for any admin)
-            $isAdmin = false;
-            if (!$isOwner) {
-                $adminCheck = $db->fetch('SELECT id FROM admin_users WHERE email = ?', [$email]);
-                $isAdmin = ($adminCheck !== false);
-            }
+            // Ownership from the login, not from the email: an admin may upload
+            // to any scenario, a licensee only to its own (client_id).
+            $isAdmin = $uploaderType === 'admin';
+            $isOwner = $uploaderType === 'client'
+                && $scenario['client_id'] !== null
+                && (int)$scenario['client_id'] === $uploaderId;
 
             if (!$isOwner && !$isAdmin) {
-                Logger::log('scenarios', $method, 'upload_media', null, ['uniqid' => $uniqid, 'email' => $email], ['error' => 'Unauthorized - email mismatch'], 403);
+                Logger::log('scenarios', $method, 'upload_media', $uploaderId, ['uniqid' => $uniqid, 'email' => $email, 'user_type' => $uploaderType], ['error' => 'Forbidden - not the scenario owner'], 403);
                 jsonResponse(['error' => 'Unauthorized - scenario does not belong to this user'], 403);
             }
 
@@ -1030,6 +1033,17 @@ try {
             $originalFilename = basename($file['name']);
             $originalFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalFilename);
 
+            // No dotfiles (a .htaccess here would override media/.htaccess, which
+            // blocks PHP) and no server-executable extensions.
+            $ext = strtolower(pathinfo($originalFilename, PATHINFO_EXTENSION));
+            $blockedExt = ['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'pht', 'phar', 'phps',
+                           'cgi', 'pl', 'py', 'sh', 'shtml', 'asp', 'aspx', 'jsp'];
+            if ($originalFilename === '' || $originalFilename[0] === '.' || in_array($ext, $blockedExt, true)
+                || preg_match('/\.(php\d?|phtml|phar|pht)\./i', $originalFilename)) {
+                Logger::log('scenarios', $method, 'upload_media', $uploaderId, ['uniqid' => $uniqid, 'filename' => $originalFilename], ['error' => 'File type not allowed'], 400);
+                jsonResponse(['error' => 'File type not allowed'], 400);
+            }
+
             // Full path for the file
             $filePath = $scenarioMediaDir . $originalFilename;
 
@@ -1060,7 +1074,7 @@ try {
                 'message' => 'File uploaded successfully'
             ];
 
-            Logger::log('scenarios', $method, 'upload_media', null, ['uniqid' => $uniqid, 'email' => $email, 'filename' => $originalFilename], $responseData, 200, 'creator');
+            Logger::log('scenarios', $method, 'upload_media', $uploaderId, ['uniqid' => $uniqid, 'email' => $email, 'user_type' => $uploaderType, 'filename' => $originalFilename], $responseData, 200, 'creator');
             jsonResponse($responseData, 200);
             break;
 

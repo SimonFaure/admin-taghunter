@@ -308,11 +308,11 @@ export default function ApiDocsView({ onNavigate }: ApiDocsViewProps) {
         {
           method: 'POST',
           path: '/backend/api/scenarios.php?action=upload_media',
-          description: 'Téléverser un fichier média dans un scénario (depuis Creator)',
-          auth: false,
+          description: "Téléverser un fichier média dans un scénario. Connexion obligatoire (X-Auth-Token) : un administrateur peut téléverser dans tout scénario, un licencié seulement dans les siens. Fichiers commençant par un point et extensions exécutables (.php, .phtml, .sh…) refusés.",
+          auth: true,
           creator: true,
           body: [
-            { name: 'email', type: 'string', description: "E-mail de l'utilisateur (licencié ou administrateur) pour l'authentification (obligatoire)" },
+            { name: 'email', type: 'string', description: "Ignoré pour l'authentification, conservé dans les journaux (facultatif)" },
             { name: 'uniqid', type: 'string', description: 'Identifiant unique du scénario (obligatoire)' },
             { name: 'file', type: 'file', description: 'Fichier média à téléverser (obligatoire)' },
           ],
@@ -812,11 +812,11 @@ export default function ApiDocsView({ onNavigate }: ApiDocsViewProps) {
         {
           method: 'POST',
           path: '/backend/api/patterns.php?action=upload',
-          description: 'Téléverser un modèle depuis Taghunter Creator (sans authentification)',
-          auth: false,
+          description: "Enregistrer / publier un modèle depuis l'éditeur de modèles. Connexion obligatoire (X-Auth-Token) : propriétaire et e-mail viennent du jeton ; un licencié ne peut modifier que ses propres modèles et ne peut pas créer de modèle par défaut.",
+          auth: true,
           creator: true,
           body: [
-            { name: 'email', type: 'string', description: "E-mail de l'administrateur ou du licencié (obligatoire)" },
+            { name: 'email', type: 'string', description: "Ignoré pour l'authentification, conservé dans les journaux (facultatif)" },
             { name: 'name', type: 'string', description: 'Nom du modèle (obligatoire)' },
             { name: 'game_type', type: 'string', description: 'Type de jeu (obligatoire)' },
             { name: 'version', type: 'string', description: 'Version du modèle (obligatoire)' },

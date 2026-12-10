@@ -304,7 +304,13 @@ try {
                     'all_keys' => array_keys($data)
                 ]));
 
-                $email = $data['email'] ?? '';
+                // Login required. This action used to trust a POSTed `email`, so
+                // anyone could create, overwrite or publish a pattern (matched by
+                // id or uniqid) in anyone's name. Identity and email now come from
+                // the token (or a typed session); the posted email is only logged.
+                $authUser = requireAuth();
+                $postedEmail = $data['email'] ?? '';
+                $email = $authUser['email'] ?? '';
                 $patternData = $data['pattern_data'] ?? null;
                 $name = $data['name'] ?? '';
                 $version = isset($data['version']) ? (string)$data['version'] : '1.0';
@@ -322,12 +328,6 @@ try {
                 // Studio's editor always carries the row's numeric primary key; the
                 // external Creator app does not. Used to upsert the right row below.
                 $patternRowId = (isset($data['id']) && is_numeric($data['id'])) ? (int)$data['id'] : null;
-
-                if (empty($email)) {
-                    error_log('Upload failed: Email required');
-                    Logger::log('patterns', 'POST', 'upload', null, ['email' => ''], ['error' => 'Email required'], 400, 'creator');
-                    jsonResponse(['error' => 'Email is required'], 400);
-                }
 
                 if (empty($patternData)) {
                     error_log('Upload failed: Pattern data required');
@@ -347,30 +347,12 @@ try {
                     jsonResponse(['error' => 'Game type is required'], 400);
                 }
 
-                error_log('Looking up user by email: ' . $email);
-                $admin = $db->fetch('SELECT id FROM admin_users WHERE email = ?', [$email]);
-                $client = null;
-                $ownerType = 'system';
-                $ownerId = null;
+                $ownerType = ($authUser['user_type'] ?? '') === 'admin' ? 'admin' : 'client';
+                $ownerId = (int)$authUser['user_id'];
 
-                if ($admin) {
-                    error_log('User found: admin, ID: ' . $admin['id']);
-                    $ownerType = 'admin';
-                    $ownerId = $admin['id'];
-                } else {
-                    error_log('Not an admin, checking clients table');
-                    $client = $db->fetch('SELECT id FROM clients WHERE email = ?', [$email]);
-                    if ($client) {
-                        error_log('User found: client, ID: ' . $client['id']);
-                        $ownerType = 'client';
-                        $ownerId = $client['id'];
-                    }
-                }
-
-                if (!$admin && !$client) {
-                    error_log('Upload failed: User not found for email: ' . $email);
-                    Logger::log('patterns', 'POST', 'upload', null, ['email' => $email], ['error' => 'User not found'], 404, 'creator');
-                    jsonResponse(['error' => 'User with this email not found'], 404);
+                if ($ownerType !== 'admin' && ($isDefault === true || $isDefault === 1 || $isDefault === '1')) {
+                    Logger::log('patterns', 'POST', 'upload', $ownerId, ['email' => $email, 'posted_email' => $postedEmail], ['error' => 'Only admins can create default patterns'], 403, 'creator');
+                    jsonResponse(['error' => 'Only admins can create default patterns'], 403);
                 }
 
                 $rawPreview = substr(is_string($patternData) ? $patternData : json_encode($patternData), 0, 500);
@@ -426,6 +408,14 @@ try {
                 }
 
                 if ($existing) {
+                    // A licensee may only overwrite its own patterns; admins any.
+                    if ($ownerType !== 'admin') {
+                        $existingOwner = $db->fetch('SELECT owner_type, owner_id FROM patterns WHERE id = ?', [$existing['id']]);
+                        if (!$existingOwner || $existingOwner['owner_type'] !== 'client' || (int)$existingOwner['owner_id'] !== $ownerId) {
+                            Logger::log('patterns', 'POST', 'upload', $ownerId, ['email' => $email, 'pattern_id' => $existing['id']], ['error' => 'Access denied'], 403, 'creator');
+                            jsonResponse(['error' => 'Access denied'], 403);
+                        }
+                    }
                     $patternId = $existing['id'];
                     $db->execute(
                         'UPDATE patterns SET name = ?, game_type = ?, version = ?, pattern_data = ?, pattern_slug = COALESCE(?, pattern_slug), status = ?, mode = ?, answer_count = ? WHERE id = ?',

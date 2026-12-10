@@ -33,13 +33,13 @@ Fields: `email`, `scenario_id`, `name`, `file`. Stored at `/media/{scenario_uniq
 
 `POST /scenarios.php?action=upload_media` (multipart/form-data)
 
-Fields: `email`, `uniqid`, `file`. Stored at `/media/{scenario_uniqid}/{original}`. Response includes `url` for embedding in the scenario's `media` object.
+Fields: `uniqid`, `file` (`email` optional, logged only). **Requires a login** (`X-Auth-Token`, or an admin session): an admin may upload to any scenario, a licensee only to its own. Dotfiles and server-executable extensions (`.php`, `.phtml`, `.sh`…) are refused. Stored at `/media/{scenario_uniqid}/{original}`. Response includes `url` for embedding in the scenario's `media` object.
 
 ### Upload pattern
 
 `POST /patterns.php?action=upload` (application/json)
 
-Body: `{ email, name, game_type, pattern_data, version, is_default? }`. `is_default: true` is admin-only (403 otherwise). `pattern_data` accepts an object or a JSON string - stored as string.
+Body: `{ name, game_type, pattern_data, version, is_default?, id?, pattern_uniqid? }` (`email` optional, logged only). **Requires a login** (`X-Auth-Token`, or an admin session): owner and `created_by_email` come from the login. An existing pattern (matched by `id`, then `pattern_uniqid`) is updated and published; a licensee may only update its own. `is_default: true` is admin-only (403 otherwise). `pattern_data` accepts an object or a JSON string - stored as string.
 
 For the full authenticated Pattern API (create/list/get/update/delete), see [playground-api.md](playground-api.md).
 
@@ -60,8 +60,8 @@ Body: `{ user_email, meta, version, value }` where `value` must be an object or 
 | Check user                | `check_email.php`                         | GET    | none          |
 | Create/update scenario    | `scenarios.php?action=create`             | POST   | email         |
 | Upload scenario file      | `scenario_files.php?action=upload`        | POST   | email         |
-| Upload scenario media     | `scenarios.php?action=upload_media`       | POST   | email         |
-| Upload pattern            | `patterns.php?action=upload`              | POST   | email         |
+| Upload scenario media     | `scenarios.php?action=upload_media`       | POST   | token         |
+| Upload pattern            | `patterns.php?action=upload`              | POST   | token         |
 | List clients              | `clients.php?action=creator_list`         | GET    | email (admin) |
 | Default config            | `default_config.php?action=create`        | POST   | email (admin) + token |
 | Health                    | `{endpoint}.php?action=health`            | GET    | none          |
