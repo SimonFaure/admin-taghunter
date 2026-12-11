@@ -74,7 +74,7 @@ export function GoPreviewModal({ open, onClose }: { open: boolean; onClose: () =
       ? rawTitle
       : rawTitle && typeof rawTitle === 'object'
         ? (Object.values(rawTitle as Record<string, string>)[0] as string)
-        : '') || 'GO preview';
+        : '') || 'Aperçu GO';
 
   // Normalize the editor's local data (enigmas + the loaded pattern rows) into
   // the shared preview shape, resolving each answer image via the editor.
@@ -99,8 +99,8 @@ export function GoPreviewModal({ open, onClose }: { open: boolean; onClose: () =
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">GO preview - codes & answers</h2>
-            <p className="text-sm text-gray-500">uses the scenario's default GO pattern</p>
+            <h2 className="text-lg font-bold text-gray-900">Aperçu GO - codes & réponses</h2>
+            <p className="text-sm text-gray-500">d'après le modèle GO par défaut du scénario</p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <X className="w-5 h-5" />
@@ -110,11 +110,11 @@ export function GoPreviewModal({ open, onClose }: { open: boolean; onClose: () =
         <div className="overflow-y-auto px-6 py-4">
           {!goPatternUniqid ? (
             <p className="text-amber-600 text-sm">
-              No default GO pattern selected. Set one in the “Default pattern” section (or use “Create
-              random”) to preview the answers.
+              Aucun modèle GO par défaut. Choisissez-en un au champ « Modèle GO par défaut » (ou
+              utilisez « Créer aléatoire ») pour voir les réponses.
             </p>
           ) : loading ? (
-            <p className="text-gray-500 text-sm">Loading pattern…</p>
+            <p className="text-gray-500 text-sm">Chargement du modèle…</p>
           ) : (
             <GoPreviewContent
               title={title}

@@ -49,6 +49,9 @@ export function printGoPreview(
   answerCount: 2 | 4,
   enigmas: GoPreviewEnigma[],
   showCodes = true,
+  /** "Énigme 5": the sheet speaks the page's language, like the screen (D-057). */
+  enigmaLabel: (number: string) => string = (n) => n,
+  lang = 'fr',
 ) {
   const w = window.open('', '_blank', 'width=900,height=1200');
   if (!w) return;
@@ -58,7 +61,7 @@ export function printGoPreview(
       (e) => `
       <div class="enigma">
         <div class="head">
-          <span class="num">${esc(e.number)}</span>
+          <span class="num">${esc(enigmaLabel(e.number))}</span>
           ${showCodes ? `<span class="code">${esc(e.short_code || '-')}</span>` : ''}
         </div>
         <div class="answers">
@@ -80,7 +83,7 @@ export function printGoPreview(
     )
     .join('');
 
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8" />
+  w.document.write(`<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8" />
     <title>${esc(title)}</title>
     <style>
       * { box-sizing: border-box; }
@@ -115,36 +118,46 @@ export function printGoPreview(
 }
 
 export function GoPreviewContent({ title, answerCount, enigmas, warning, showCodes = true }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation('scenarioDetail');
   const lettersLabel = answerCount === 4 ? 'A / B / C / D' : 'A / B';
+  const enigmaLabel = (number: string) => t('goPreviewEnigma', { number });
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm text-gray-500">
-          {lettersLabel} · {enigmas.length} {enigmas.length === 1 ? 'enigma' : 'enigmas'}
+          {lettersLabel} · {t('goPreviewEnigmaCount', { count: enigmas.length })}
           {warning === 'no_pattern_bound' && (
-            <span className="ml-2 text-amber-600">· no GO pattern bound (defaults to A)</span>
+            <span className="ml-2 text-amber-600">· {t('goPreviewNoPattern')}</span>
           )}
         </p>
         <button
           type="button"
-          onClick={() => printGoPreview(title || 'GO preview', answerCount, enigmas, showCodes)}
+          onClick={() =>
+            printGoPreview(
+              title || t('goPreviewDefaultTitle'),
+              answerCount,
+              enigmas,
+              showCodes,
+              enigmaLabel,
+              i18n.language,
+            )
+          }
           className="inline-flex flex-shrink-0 items-center gap-2 rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700"
         >
           <Printer className="w-4 h-4" />
-          {t('scenarioDetail:goPreviewPrint')}
+          {t('goPreviewPrint')}
         </button>
       </div>
 
       {enigmas.length === 0 ? (
-        <p className="text-sm text-gray-500">No enigmas yet.</p>
+        <p className="text-sm text-gray-500">{t('goPreviewNoEnigmas')}</p>
       ) : (
         <div className="space-y-4">
           {enigmas.map((e, idx) => (
             <div key={idx} className="rounded-lg border border-gray-200 p-3">
               <div className="mb-2 flex items-center gap-3">
-                <span className="text-sm font-semibold text-gray-900">Enigma {e.number}</span>
+                <span className="text-sm font-semibold text-gray-900">{enigmaLabel(e.number)}</span>
                 {showCodes && (
                   <span className="rounded bg-gray-900 px-2 py-0.5 font-mono text-xs tracking-widest text-white">
                     {(e.short_code || '-').toUpperCase()}
@@ -168,7 +181,7 @@ export function GoPreviewContent({ title, answerCount, enigmas, warning, showCod
                         <img src={a.imageUrl} alt={a.letter} className="h-full w-full object-contain" />
                       ) : (
                         <div className="flex h-full items-center justify-center text-[10px] text-gray-400">
-                          no image
+                          {t('goPreviewNoImage')}
                         </div>
                       )}
                     </div>
