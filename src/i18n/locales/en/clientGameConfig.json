@@ -32,6 +32,7 @@
     "noScenarios": "No {{heading}} scenarios yet",
     "willAppear": "They'll appear here once they're assigned to your account.",
     "downloadSvg": "Download SVG",
+    "account": "Account: {{name}}",
     "showFullscreen": "Show full screen",
     "exitFullscreen": "Exit full screen",
     "previewGo": "GO preview - codes & answers",

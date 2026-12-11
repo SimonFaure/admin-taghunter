@@ -32,6 +32,7 @@
     "noScenarios": "Aucun scénario {{heading}} pour le moment",
     "willAppear": "Ils apparaîtront ici dès qu'ils seront attribués à votre compte.",
     "downloadSvg": "Télécharger le SVG",
+    "account": "Compte : {{name}}",
     "showFullscreen": "Afficher en plein écran",
     "exitFullscreen": "Quitter le plein écran",
     "previewGo": "Aperçu GO - codes & réponses",

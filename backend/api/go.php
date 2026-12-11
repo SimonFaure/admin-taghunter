@@ -1173,7 +1173,7 @@ try {
         // - that's a Playground-device concept.)
         if ($app === 'spot') {
             $client = $db->fetch(
-                'SELECT id, spot_enabled,
+                'SELECT id, name, spot_enabled,
                         spot_billing_overdue_since, spot_billing_grace_days,
                         language, duration_catalog
                  FROM clients WHERE id = ?',
@@ -1189,7 +1189,7 @@ try {
             $graceDays = (int)($client['spot_billing_grace_days'] ?? 30);
         } else {
             $client = $db->fetch(
-                'SELECT id, go_enabled, go_subscription_active,
+                'SELECT id, name, go_enabled, go_subscription_active,
                         go_billing_overdue_since, go_billing_grace_days,
                         language, duration_catalog
                  FROM clients WHERE id = ?',
@@ -1423,6 +1423,11 @@ try {
             'version' => $scenario['version'],
             'app' => $app,
             'scenario_id' => (int)$scenario['id'],
+            // The licensee this QR belongs to, shown on the phone's first screen
+            // so a QR from the wrong account is noticed before the game: at the
+            // 12-09 demo, phones played on another licensee's QR and their scores
+            // never reached the board being watched (D-056).
+            'operator_name' => trim((string)($client['name'] ?? '')) ?: null,
             'go_answer_count' => $answerCount,
             'default_language' => $playerDefaultLang,
             'available_languages' => $playerLangs,

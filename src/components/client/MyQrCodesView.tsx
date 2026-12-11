@@ -101,6 +101,7 @@ export function MyQrCodesView({ app }: { app: 'go' | 'spot' }) {
         baseUrl={app === 'go' ? GO_BASE_URL : SPOT_BASE_URL}
         heading={heading}
         accent={app === 'go' ? 'emerald' : 'sky'}
+        accountName={user?.name?.trim() || ''}
       />
     </div>
   );
@@ -137,12 +138,15 @@ function QrSection({
   baseUrl,
   heading,
   accent,
+  accountName,
 }: {
   clientId: string;
   app: 'go' | 'spot';
   baseUrl: string;
   heading: string;
   accent: 'emerald' | 'sky';
+  /** The licensee these QR codes belong to: every score lands on ITS board (D-056). */
+  accountName: string;
 }) {
   const { t } = useTranslation();
   // Each app has its own catalog (GO 30/60/90, Spot 15/30/45 by default), loaded
@@ -259,7 +263,12 @@ function QrSection({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tgh-${app}-${(item.title || item.id).toString().replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.svg`;
+    // The account in the file name too, so a QR file passed around still says
+    // whose board its scores go to (D-056). The SVG itself stays a bare QR:
+    // licensees drop it into their own poster layouts.
+    const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
+    const account = accountName ? `${slug(accountName)}-` : '';
+    a.download = `tgh-${app}-${account}${slug((item.title || item.id).toString())}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -292,7 +301,12 @@ function QrSection({
               >
                 <Eye className="w-5 h-5" />
               </button>
-              <h3 className="font-semibold text-slate-900 text-center mb-3 truncate w-full px-7">{s.title}</h3>
+              <h3 className={`font-semibold text-slate-900 text-center truncate w-full px-7 ${accountName ? '' : 'mb-3'}`}>{s.title}</h3>
+              {accountName && (
+                <p className="mb-3 text-xs text-slate-500 text-center truncate w-full px-7">
+                  {t('clientGameConfig:qrCodes.account', { name: accountName })}
+                </p>
+              )}
               <div className="bg-white p-2 rounded-lg border border-slate-100">
                 <QRCodeSVG id={qrId(s.id)} value={playerUrl(baseUrl, clientId, s.id)} size={176} level="M" marginSize={2} />
               </div>
@@ -370,7 +384,8 @@ function QrSection({
             <X className="w-6 h-6" />
           </button>
           <h2 className="mb-1 text-2xl font-bold text-slate-900 text-center">{fullscreen.title}</h2>
-          <p className={`mb-6 text-sm font-semibold uppercase tracking-wide ${headingColor}`}>{heading}</p>
+          <p className={`text-sm font-semibold uppercase tracking-wide ${headingColor} ${accountName ? 'mb-1' : 'mb-6'}`}>{heading}</p>
+          {accountName && <p className="mb-6 text-sm text-slate-500">{accountName}</p>}
           <QRCodeSVG
             value={playerUrl(baseUrl, clientId, fullscreen.id)}
             level="M"
