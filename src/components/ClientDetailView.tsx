@@ -16,6 +16,7 @@ import { DurationCatalogCard, ScenarioDurationPicker, useDurationCatalog } from 
 import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from './go/accessControl';
 import { AppPauseAdminCard } from './go/pauses';
 import { ScenarioLanguagePicker, type PlayerLanguages } from './go/playerLanguages';
+import { AdminGrantQrCode } from './go/AdminGrantQrCode';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
@@ -1900,13 +1901,23 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     />
                   </div>
                 </div>
-                <button
-                  onClick={() => handleRemoveGoGrant(g.scenario_id)}
-                  disabled={goBusy}
-                  className="shrink-0 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
-                >
-                  Retirer
-                </button>
+                {/* The licensee's player QR for this scenario (same as its own QR page). */}
+                <div className="flex shrink-0 flex-col items-center gap-2">
+                  <AdminGrantQrCode
+                    clientId={clientId}
+                    clientName={client?.name ?? ''}
+                    scenarioId={g.scenario_id}
+                    scenarioTitle={g.title}
+                    app="go"
+                  />
+                  <button
+                    onClick={() => handleRemoveGoGrant(g.scenario_id)}
+                    disabled={goBusy}
+                    className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
+                  >
+                    Retirer
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -2098,13 +2109,23 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                     />
                   </div>
                 </div>
-                <button
-                  onClick={() => handleRemoveSpotGrant(g.scenario_id)}
-                  disabled={spotBusy}
-                  className="shrink-0 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
-                >
-                  Retirer
-                </button>
+                {/* The licensee's player QR for this scenario (same as its own QR page). */}
+                <div className="flex shrink-0 flex-col items-center gap-2">
+                  <AdminGrantQrCode
+                    clientId={clientId}
+                    clientName={client?.name ?? ''}
+                    scenarioId={g.scenario_id}
+                    scenarioTitle={g.title}
+                    app="spot"
+                  />
+                  <button
+                    onClick={() => handleRemoveSpotGrant(g.scenario_id)}
+                    disabled={spotBusy}
+                    className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
+                  >
+                    Retirer
+                  </button>
+                </div>
               </div>
             ))}
           </div>
