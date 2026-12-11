@@ -281,19 +281,11 @@ function goMediaIsResizable($name) {
  * original, so a resize problem can never make an image disappear.
  */
 function goMediaReducedImage($path) {
-    if (!goMediaIsResizable($path)) return $path;
-    $info = @getimagesize($path);
-    if (!$info || empty($info[0]) || empty($info[1])) return $path;
-    [$w, $h, $type] = $info;
-    if ($w * $h <= GO_MEDIA_MAX_PIXELS) return $path;
-    if (!in_array($type, [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) return $path;
-
-    $dir = __DIR__ . '/../storage/go_media_cache';
+    $plan = goMediaReducedPlan($path);
+    if (!$plan) return $path;
+    [$cached, $type, $w, $h] = $plan;
+    $dir = dirname($cached);
     if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) return $path;
-    $ext = $type === IMAGETYPE_PNG ? 'png' : ($type === IMAGETYPE_JPEG ? 'jpg' : 'webp');
-    // Keyed on the file's identity AND its size/date, so a file replaced under
-    // the same name gets a new copy.
-    $cached = $dir . '/' . sha1($path . '|' . filesize($path) . '|' . filemtime($path) . '|' . GO_MEDIA_MAX_PIXELS) . '.' . $ext;
     if (is_file($cached)) return $cached;
 
     // One resize at a time: decoding a 31 MP image takes ~130 MB, and a phone
@@ -309,6 +301,86 @@ function goMediaReducedImage($path) {
         flock($lock, LOCK_UN);
         fclose($lock);
     }
+}
+
+/**
+ * Where the reduced copy of $path lives, when $path needs one:
+ * [cachedPath, imageType, width, height]. Null = the original is served as is.
+ * Creates nothing.
+ */
+function goMediaReducedPlan($path) {
+    if (!goMediaIsResizable($path)) return null;
+    $info = @getimagesize($path);
+    if (!$info || empty($info[0]) || empty($info[1])) return null;
+    [$w, $h, $type] = $info;
+    if ($w * $h <= GO_MEDIA_MAX_PIXELS) return null;
+    if (!in_array($type, [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true)) return null;
+    $ext = $type === IMAGETYPE_PNG ? 'png' : ($type === IMAGETYPE_JPEG ? 'jpg' : 'webp');
+    // Keyed on the file's identity AND its size/date, so a file replaced under
+    // the same name gets a new copy.
+    $cached = __DIR__ . '/../storage/go_media_cache/'
+        . sha1($path . '|' . filesize($path) . '|' . filemtime($path) . '|' . GO_MEDIA_MAX_PIXELS) . '.' . $ext;
+    return [$cached, $type, $w, $h];
+}
+
+/** The scenario media file the proxy serves for u/f, or null (bad or missing). */
+function goMediaSourcePath($u, $f) {
+    $u = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$u);
+    $f = basename((string)$f);
+    if ($u === '' || $f === '') return null;
+    $base = realpath(__DIR__ . '/../../media/' . $u);
+    $path = realpath(__DIR__ . '/../../media/' . $u . '/' . $f);
+    // Guard against path traversal: the resolved file must live under the
+    // scenario's own media dir.
+    if (!$base || !$path || strncmp($path, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) !== 0 || !is_file($path)) {
+        return null;
+    }
+    return $path;
+}
+
+/**
+ * Byte size of what the media/font proxy will send for one of OUR asset URLs,
+ * or null when it can't be told cheaply (a reduced copy not made yet, a URL
+ * that isn't ours). Never resizes anything.
+ */
+function goMediaServedSize($url) {
+    $q = [];
+    parse_str((string)parse_url($url, PHP_URL_QUERY), $q);
+    $action = $q['action'] ?? '';
+    if ($action === 'font') {
+        $path = goCatalogFontPath(basename((string)($q['f'] ?? '')));
+        return $path ? (int)filesize($path) : null;
+    }
+    if ($action !== 'media') return null;
+    $path = goMediaSourcePath($q['u'] ?? '', $q['f'] ?? '');
+    if (!$path) return null;
+    $plan = goMediaReducedPlan($path);
+    if (!$plan) return (int)filesize($path);
+    return is_file($plan[0]) ? (int)filesize($plan[0]) : null;
+}
+
+/**
+ * {url: bytes} for every asset URL in a bundle. The PWA keeps the blobs it has
+ * downloaded under their URL and reuses them on the next load; it now reuses
+ * one only when its size matches, so a blob stored wrong on the phone (an
+ * iPhone showed scenario 138's artwork under 140's URLs, 2026-12-11) is
+ * downloaded again instead of being kept forever.
+ */
+function goBundleMediaSizes($bundle) {
+    $self = $_SERVER['SCRIPT_NAME'] ?? '/backend/api/go.php';
+    $prefix = mediaBaseUrl() . $self . '?action=';
+    $sizes = [];
+    $walk = function ($v) use (&$walk, &$sizes, $prefix) {
+        if (is_string($v)) {
+            if (strncmp($v, $prefix, strlen($prefix)) === 0 && !array_key_exists($v, $sizes)) {
+                $sizes[$v] = goMediaServedSize($v);
+            }
+        } elseif (is_array($v) || is_object($v)) {
+            foreach ((array)$v as $item) $walk($item);
+        }
+    };
+    $walk($bundle);
+    return (object)array_filter($sizes, fn($s) => $s !== null);
 }
 
 function goMediaWriteReduced($path, $type, $w, $h, $dest) {
@@ -1101,11 +1173,8 @@ try {
             http_response_code(400);
             exit;
         }
-        $base = realpath(__DIR__ . '/../../media/' . $u);
-        $path = realpath(__DIR__ . '/../../media/' . $u . '/' . $f);
-        // Guard against path traversal: the resolved file must live under the
-        // scenario's own media dir.
-        if (!$base || !$path || strncmp($path, $base . DIRECTORY_SEPARATOR, strlen($base) + 1) !== 0 || !is_file($path)) {
+        $path = goMediaSourcePath($u, $f);
+        if (!$path) {
             http_response_code(404);
             exit;
         }
@@ -1522,6 +1591,9 @@ try {
             'enigmas' => $enigmas,
         ];
         if ($warning) $bundle['warning'] = $warning;
+        // {url: bytes} of every asset, so the phone re-downloads a stored blob
+        // whose size is wrong (goBundleMediaSizes).
+        $bundle['media_sizes'] = goBundleMediaSizes($bundle);
 
         // (7) Usage tracking - the gated, reliably-online moment. `app` separates
         // GO vs Spot loads in the shared table.
