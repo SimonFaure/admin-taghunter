@@ -182,6 +182,7 @@ function ScenarioProductCard({ product: p, scenario, lang, onAdd }: {
           <PiecesChoice
             setSize={p.set_size}
             price={offer.price}
+            setPrice={offer.setPrice ?? offer.price * p.set_size}
             lang={lang}
             value={pieces}
             onChange={(v) => {

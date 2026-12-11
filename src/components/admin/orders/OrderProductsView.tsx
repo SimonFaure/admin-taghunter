@@ -27,7 +27,21 @@ function priceRange(p: OrderProduct, f: 'sale_price_cents' | 'rent_price_cents_p
   return lo === hi ? formatMoney(lo, 'fr') : `${formatMoney(lo, 'fr')} – ${formatMoney(hi, 'fr')}`;
 }
 
-type VariantDraft = { key: string; id?: number; label: I18nText; sku: string; sale: string; rent: string; image: OrderImage | null };
+/** " (jeu : 25,00 €)" when a full-set price is typed in (product without variants). */
+function setPriceNote(p: OrderProduct): string {
+  if (!p.set_size || p.variants.length) return '';
+  const parts = [
+    p.sale_enabled && p.sale_set_price_cents != null ? formatMoney(p.sale_set_price_cents, 'fr') : null,
+    p.rent_enabled && p.rent_set_price_cents_per_day != null ? `${formatMoney(p.rent_set_price_cents_per_day, 'fr')}/jour` : null,
+  ].filter(Boolean);
+  return parts.length ? ` (jeu : ${parts.join(' · ')})` : '';
+}
+
+type VariantDraft = {
+  key: string; id?: number; label: I18nText; sku: string; sale: string; rent: string;
+  /** Full-set prices (product with set_size); empty = set size × the piece price. */
+  saleSet: string; rentSet: string; image: OrderImage | null;
+};
 const inputCls = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 
 export function OrderProductsView() {
@@ -148,7 +162,7 @@ export function OrderProductsView() {
                         {LANGS.filter((l) => p.name_i18n[l]).map((l) => l.toUpperCase()).join(' · ')}
                         {p.variants.length > 0 && ` · ${p.variants.length} ${p.variants.length > 1 ? 'variantes' : 'variante'}`}
                         {p.scenario_choice && ` · demande le scénario${p.scenario_types.length ? ` (${p.scenario_types.map(typeName).join(', ')} uniquement)` : ''}`}
-                        {p.set_size && ` · jeu de ${p.set_size} ou au détail`}
+                        {p.set_size && ` · jeu de ${p.set_size} ou au détail${setPriceNote(p)}`}
                         {p.scenario_page && ' · page du scénario'}
                         {p.unowned_page && ' · scénarios non achetés'}
                       </span>
@@ -244,12 +258,22 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
   const [salePrice, setSalePrice] = useState(centsToInput(product?.sale_price_cents));
   const [rentEnabled, setRentEnabled] = useState(product?.rent_enabled ?? false);
   const [rentPrice, setRentPrice] = useState(centsToInput(product?.rent_price_cents_per_day));
+  const [saleSetPrice, setSaleSetPrice] = useState(centsToInput(product?.sale_set_price_cents));
+  const [rentSetPrice, setRentSetPrice] = useState(centsToInput(product?.rent_set_price_cents_per_day));
   const [apps, setApps] = useState<OrderApp[]>(product?.apps ?? []);
   const [visible, setVisible] = useState(product?.visible ?? true);
   const [images, setImages] = useState(product?.images ?? []);
   const [variants, setVariants] = useState<VariantDraft[]>(() => (product?.variants ?? []).map((v) => ({
-    key: `v${v.id}`, id: v.id, label: v.label_i18n, sku: v.sku ?? '', sale: centsToInput(v.sale_price_cents), rent: centsToInput(v.rent_price_cents_per_day), image: v.image,
+    key: `v${v.id}`, id: v.id, label: v.label_i18n, sku: v.sku ?? '', sale: centsToInput(v.sale_price_cents), rent: centsToInput(v.rent_price_cents_per_day),
+    saleSet: centsToInput(v.sale_set_price_cents), rentSet: centsToInput(v.rent_set_price_cents_per_day), image: v.image,
   })));
+  // Full set on (2..200 pieces): the editor asks for the piece price AND the full-set price.
+  const setOn = /^\d+$/.test(setSize.trim()) && Number(setSize) >= 2 && Number(setSize) <= 200;
+  /** Placeholder of a full-set price field: N × the piece price, used when left empty. */
+  const setDefault = (piece: string) => {
+    const c = parseEuros(piece);
+    return c == null ? '' : centsToInput(c * Number(setSize));
+  };
   const [uploading, setUploading] = useState(false);
   const editVariant = (key: string, patch: Partial<VariantDraft>) => setVariants((list) => list.map((v) => (v.key === key ? { ...v, ...patch } : v)));
   const moveVariant = (i: number, d: -1 | 1) => setVariants((list) => {
@@ -311,9 +335,16 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
     if (!saleEnabled && !rentEnabled) return setErr('Activez « En vente » et/ou « En location ».');
     const setN = setSize.trim() === '' ? null : Number(setSize);
     if (setN != null && (!Number.isInteger(setN) || setN < 2 || setN > 200)) return setErr('Le jeu complet doit compter entre 2 et 200 pièces (vide = désactivé).');
+    // Full-set prices: empty = N × the piece price; only kept while the full set is on.
+    const badSet = (s: string) => setN != null && s.trim() !== '' && parseEuros(s) == null;
+    if ([saleSetPrice, rentSetPrice, ...variants.flatMap((v) => [v.saleSet, v.rentSet])].some(badSet)) {
+      return setErr('Prix du jeu complet invalide (vide = nombre de pièces × prix à la pièce).');
+    }
+    const setCents = (s: string) => (setN != null ? parseEuros(s) : null);
     const vars = variants.map((v, i) => ({
       id: v.id, label_i18n: v.label, sku: v.sku.trim() || null, image: v.image, sort_order: i,
       sale_price_cents: parseEuros(v.sale), rent_price_cents_per_day: parseEuros(v.rent),
+      sale_set_price_cents: setCents(v.saleSet), rent_set_price_cents_per_day: setCents(v.rentSet),
     }));
     if (vars.length) {
       if (vars.some((v) => !v.label_i18n.fr?.trim())) return setErr('Chaque variante doit avoir un libellé en français.');
@@ -331,6 +362,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
         sku: sku.trim() || null, category_id: categoryId ? Number(categoryId) : null, sort_order: Number(sortOrder) || 0,
         scenario_choice: scenarioChoice, scenario_types: scenarioTypes, set_size: setN, scenario_page: scenarioPage, unowned_page: unownedPage,
         sale_enabled: saleEnabled, sale_price_cents: vars.length ? null : sp, rent_enabled: rentEnabled, rent_price_cents_per_day: vars.length ? null : rp,
+        sale_set_price_cents: vars.length ? null : setCents(saleSetPrice), rent_set_price_cents_per_day: vars.length ? null : setCents(rentSetPrice),
         apps, visible, images, variants: vars,
       });
       onSaved(saved);
@@ -462,7 +494,7 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
               <span className="text-slate-500">pièces</span>
             </label>
             <span className="block text-xs text-slate-500 mt-1">
-              Vide = désactivé. Rempli (ex. 12 pour les cartes PVC, 24 pour les plaques de jeu) : le licencié commande le jeu complet (×12 dans sa demande), ou des pièces au détail en cochant les numéros de visuels voulus (1 à 12). Le prix saisi est celui d&apos;une pièce.
+              Vide = désactivé. Rempli (ex. 12 pour les cartes PVC, 24 pour les plaques de jeu) : le licencié commande le jeu complet, ou des pièces au détail en cochant les numéros de visuels voulus (1 à 12). Vous saisissez alors deux prix : le prix à la pièce (au détail) et le prix du jeu complet (vide = nombre de pièces × prix à la pièce).
             </span>
           </div>
 
@@ -488,9 +520,17 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
               {variants.length ? (
                 <p className="text-xs text-slate-500">Les prix de vente sont définis par variante ci-dessous.</p>
               ) : (
-                <label className="block text-sm text-slate-700">Prix HT (€)
-                  <input value={salePrice} onChange={(e) => setSalePrice(e.target.value)} inputMode="decimal" disabled={!saleEnabled} className={`mt-1 ${inputCls}`} />
-                </label>
+                <div className={setOn ? 'grid grid-cols-2 gap-3' : ''}>
+                  <label className="block text-sm text-slate-700">{setOn ? 'Prix à la pièce HT (€)' : 'Prix HT (€)'}
+                    <input value={salePrice} onChange={(e) => setSalePrice(e.target.value)} inputMode="decimal" disabled={!saleEnabled} className={`mt-1 ${inputCls}`} />
+                  </label>
+                  {setOn && (
+                    <label className="block text-sm text-slate-700">Prix du jeu complet HT (€)
+                      <input value={saleSetPrice} onChange={(e) => setSaleSetPrice(e.target.value)} inputMode="decimal" disabled={!saleEnabled}
+                        placeholder={setDefault(salePrice)} className={`mt-1 ${inputCls}`} />
+                    </label>
+                  )}
+                </div>
               )}
               {descBox('Description vente', saleDesc, setSaleDesc)}
             </div>
@@ -502,9 +542,17 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
               {variants.length ? (
                 <p className="text-xs text-slate-500">Les prix de location sont définis par variante ci-dessous.</p>
               ) : (
-                <label className="block text-sm text-slate-700">Prix par jour HT (€)
-                  <input value={rentPrice} onChange={(e) => setRentPrice(e.target.value)} inputMode="decimal" disabled={!rentEnabled} className={`mt-1 ${inputCls}`} />
-                </label>
+                <div className={setOn ? 'grid grid-cols-2 gap-3' : ''}>
+                  <label className="block text-sm text-slate-700">{setOn ? 'Prix à la pièce par jour HT (€)' : 'Prix par jour HT (€)'}
+                    <input value={rentPrice} onChange={(e) => setRentPrice(e.target.value)} inputMode="decimal" disabled={!rentEnabled} className={`mt-1 ${inputCls}`} />
+                  </label>
+                  {setOn && (
+                    <label className="block text-sm text-slate-700">Prix du jeu complet par jour HT (€)
+                      <input value={rentSetPrice} onChange={(e) => setRentSetPrice(e.target.value)} inputMode="decimal" disabled={!rentEnabled}
+                        placeholder={setDefault(rentPrice)} className={`mt-1 ${inputCls}`} />
+                    </label>
+                  )}
+                </div>
               )}
               {descBox('Description location', rentDesc, setRentDesc)}
             </div>
@@ -516,7 +564,11 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                 <p className="text-sm font-medium text-slate-700">Variantes <span className="font-normal text-slate-500">(facultatif, ex. 100 / 250 livrets, sans / avec balise)</span></p>
                 <p className="text-xs text-slate-500">Prix vide = cette variante n&apos;est pas proposée à la vente / à la location. Les libellés suivent l&apos;onglet de langue ci-dessus ({lang.toUpperCase()}).</p>
               </div>
-              <button type="button" onClick={() => setVariants((list) => [...list, { key: `n${Date.now()}`, label: emptyI18n(), sku: '', sale: list.length ? '' : salePrice, rent: list.length ? '' : rentPrice, image: null }])}
+              <button type="button" onClick={() => setVariants((list) => [...list, {
+                key: `n${Date.now()}`, label: emptyI18n(), sku: '', image: null,
+                sale: list.length ? '' : salePrice, rent: list.length ? '' : rentPrice,
+                saleSet: list.length ? '' : saleSetPrice, rentSet: list.length ? '' : rentSetPrice,
+              }])}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm shrink-0">
                 <Plus className="w-4 h-4" />Ajouter une variante
               </button>
@@ -527,8 +579,10 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                   <tr>
                     <th className="py-1 pr-2 font-medium">Libellé ({lang.toUpperCase()}){lang === 'fr' ? ' *' : ''}</th>
                     <th className="py-1 pr-2 font-medium w-28">SKU</th>
-                    <th className="py-1 pr-2 font-medium w-24">Vente €</th>
-                    <th className="py-1 pr-2 font-medium w-24">Loc. €/jour</th>
+                    <th className="py-1 pr-2 font-medium w-24">{setOn ? 'Vente € / pièce' : 'Vente €'}</th>
+                    {setOn && <th className="py-1 pr-2 font-medium w-24">Vente € / jeu</th>}
+                    <th className="py-1 pr-2 font-medium w-24">{setOn ? 'Loc. €/jour / pièce' : 'Loc. €/jour'}</th>
+                    {setOn && <th className="py-1 pr-2 font-medium w-24">Loc. €/jour / jeu</th>}
                     <th className="py-1 pr-2 font-medium w-28">Photo</th>
                     <th className="py-1 w-20" />
                   </tr>
@@ -542,7 +596,13 @@ function ProductEditor({ product, categories, gameTypes, onClose, onSaved }: {
                       </td>
                       <td className="py-1 pr-2"><input value={v.sku} placeholder={sku} onChange={(e) => editVariant(v.key, { sku: e.target.value })} maxLength={60} className={inputCls} /></td>
                       <td className="py-1 pr-2"><input value={v.sale} inputMode="decimal" disabled={!saleEnabled} onChange={(e) => editVariant(v.key, { sale: e.target.value })} className={inputCls} /></td>
+                      {setOn && (
+                        <td className="py-1 pr-2"><input value={v.saleSet} inputMode="decimal" disabled={!saleEnabled} placeholder={setDefault(v.sale)} onChange={(e) => editVariant(v.key, { saleSet: e.target.value })} className={inputCls} /></td>
+                      )}
                       <td className="py-1 pr-2"><input value={v.rent} inputMode="decimal" disabled={!rentEnabled} onChange={(e) => editVariant(v.key, { rent: e.target.value })} className={inputCls} /></td>
+                      {setOn && (
+                        <td className="py-1 pr-2"><input value={v.rentSet} inputMode="decimal" disabled={!rentEnabled} placeholder={setDefault(v.rent)} onChange={(e) => editVariant(v.key, { rentSet: e.target.value })} className={inputCls} /></td>
+                      )}
                       <td className="py-1 pr-2">
                         <div className="flex items-center gap-1">
                           {v.image ? (

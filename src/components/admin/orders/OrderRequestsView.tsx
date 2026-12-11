@@ -119,10 +119,13 @@ function toEditLines(r: OrderRequestDetail): EditLine[] {
   }));
 }
 
-/** "Jeu complet (12 pièces)" / "Au détail : visuels n° 3, 7 (×2 chacun)", from the quantity sent. */
+/**
+ * "Jeu complet (12 pièces)" / "Au détail : visuels n° 3, 7 (×2 chacun)", from the quantity sent
+ * (unit "set": quantity = sets at the set price; older full-set lines: quantity in pieces).
+ */
 function piecesText(p: OrderLinePieces, qty: number): string {
   if (p.mode === 'set') {
-    const sets = Math.max(1, Math.floor(qty / p.size));
+    const sets = Math.max(1, p.unit === 'set' ? qty : Math.floor(qty / p.size));
     return sets > 1 ? `${sets} jeux complets (${p.size} pièces chacun)` : `Jeu complet (${p.size} pièces)`;
   }
   const copies = Math.floor(qty / Math.max(1, p.visuals.length));

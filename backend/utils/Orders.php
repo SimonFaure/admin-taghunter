@@ -92,6 +92,9 @@ class Orders {
             'sku' => $v['sku'],
             'sale_price_cents' => $v['sale_price_cents'] !== null ? (int)$v['sale_price_cents'] : null,
             'rent_price_cents_per_day' => $v['rent_price_cents_per_day'] !== null ? (int)$v['rent_price_cents_per_day'] : null,
+            // Full-set prices (products with set_size); null = set_size x the piece price.
+            'sale_set_price_cents' => self::intOrNull($v['sale_set_price_cents'] ?? null),
+            'rent_set_price_cents_per_day' => self::intOrNull($v['rent_set_price_cents_per_day'] ?? null),
             'image' => $v['image'] ? ['file' => $v['image'], 'url' => self::mediaPath($v['image'])] : null,
             'sort_order' => (int)$v['sort_order'],
         ];
@@ -117,6 +120,28 @@ class Orders {
         return $variantId ? null : $p[$field];
     }
 
+    private static function intOrNull($v): ?int {
+        return $v !== null && $v !== '' ? (int)$v : null;
+    }
+
+    /**
+     * Price of one FULL SET of a product with set_size (or of one of its variants):
+     * the set price typed in the editor, else set_size x the piece price.
+     * Null = not orderable that way, or the product has no set_size.
+     */
+    public static function setPrice(array $p, string $kind, ?int $variantId): ?int {
+        if (!$p['set_size']) return null;
+        $piece = self::unitPrice($p, $kind, $variantId);
+        if ($piece === null) return null;
+        $field = $kind === 'rent' ? 'rent_set_price_cents_per_day' : 'sale_set_price_cents';
+        $own = $p[$field] ?? null;
+        if ($p['variants']) {
+            $own = null;
+            foreach ($p['variants'] as $v) if ($v['id'] === $variantId) $own = $v[$field] ?? null;
+        }
+        return $own ?? $piece * $p['set_size'];
+    }
+
     public static function productOut(array $r, array $variants = []): array {
         $apps = json_decode($r['apps'] ?? 'null', true);
         $scenarioTypes = json_decode($r['scenario_types'] ?? 'null', true);
@@ -136,6 +161,9 @@ class Orders {
             'scenario_types' => is_array($scenarioTypes) ? array_values(array_filter($scenarioTypes, 'is_string')) : [],
             // D-033: pieces in a full set (orderable as the set, or by the piece with visual numbers 1..N); null = normal.
             'set_size' => !empty($r['set_size']) && (int)$r['set_size'] > 1 ? (int)$r['set_size'] : null,
+            // Price of the full set, apart from the piece price; null = set_size x the piece price.
+            'sale_set_price_cents' => self::intOrNull($r['sale_set_price_cents'] ?? null),
+            'rent_set_price_cents_per_day' => self::intOrNull($r['rent_set_price_cents_per_day'] ?? null),
             // Also offered on the licensee's scenario details page (filtered by the scenario's apps + game type).
             'scenario_page' => (int)($r['scenario_page'] ?? 0) === 1,
             // Offered on a scenario the licensee has NOT bought (GO/Spot-only catalogue page),
@@ -294,15 +322,16 @@ class Orders {
     public const MAX_SET_SIZE = 200;
 
     /**
-     * Submitted choice -> line snapshot, or null when invalid. Quantity is always
-     * in pieces: a multiple of the set size, or of the number of visuals.
-     *   {"mode":"set"}                      -> {"mode":"set","size":N}
+     * Submitted choice -> line snapshot, or null when invalid. The submitted quantity
+     * is always in pieces: a multiple of the set size, or of the number of visuals.
+     * (submit then stores a full-set line as sets x the set price, "unit":"set").
+     *   {"mode":"set"}                      -> {"mode":"set","size":N,"unit":"set"}
      *   {"mode":"pieces","visuals":[7,3,3]} -> {"mode":"pieces","visuals":[3,7]}
      */
     public static function resolvePieces($choice, int $setSize, int $qty): ?array {
         if (!is_array($choice)) return null;
         if (($choice['mode'] ?? '') === 'set') {
-            return $qty % $setSize === 0 ? ['mode' => 'set', 'size' => $setSize] : null;
+            return $qty % $setSize === 0 ? ['mode' => 'set', 'size' => $setSize, 'unit' => 'set'] : null;
         }
         if (($choice['mode'] ?? '') !== 'pieces' || !is_array($choice['visuals'] ?? null)) return null;
         $visuals = [];
@@ -317,11 +346,17 @@ class Orders {
         return ['mode' => 'pieces', 'visuals' => array_values($visuals)];
     }
 
-    /** Line column -> snapshot (null when the line has none). */
+    /**
+     * Line column -> snapshot (null when the line has none). A full-set line with
+     * "unit":"set" counts sets (quantity) at the set price; without it (lines sent
+     * before the set price existed) it counts pieces at the piece price.
+     */
     public static function decodePieces(?string $json): ?array {
         $v = $json ? json_decode($json, true) : null;
         if (!is_array($v)) return null;
-        if (($v['mode'] ?? '') === 'set' && (int)($v['size'] ?? 0) > 0) return ['mode' => 'set', 'size' => (int)$v['size']];
+        if (($v['mode'] ?? '') === 'set' && (int)($v['size'] ?? 0) > 0) {
+            return ['mode' => 'set', 'size' => (int)$v['size']] + (($v['unit'] ?? '') === 'set' ? ['unit' => 'set'] : []);
+        }
         if (($v['mode'] ?? '') === 'pieces' && is_array($v['visuals'] ?? null)) {
             return ['mode' => 'pieces', 'visuals' => array_values(array_map('intval', $v['visuals']))];
         }
@@ -331,7 +366,7 @@ class Orders {
     /** "Jeu complet (12)" / "Visuels n° 3, 7 (×2 chacun)" for the emails. */
     public static function piecesLabel(array $p, int $qty, string $lang): string {
         if ($p['mode'] === 'set') {
-            $sets = intdiv($qty, max(1, $p['size']));
+            $sets = ($p['unit'] ?? '') === 'set' ? $qty : intdiv($qty, max(1, $p['size']));
             return self::t($lang, $sets > 1 ? 'pieces_sets' : 'pieces_set', ['n' => $p['size'], 's' => $sets]);
         }
         $copies = intdiv($qty, max(1, count($p['visuals'])));
@@ -365,7 +400,7 @@ class Orders {
             'scenario' => 'Scénario', 'scenarios' => 'Scénarios',
             'pieces_set' => 'Jeu complet ({n} pièces)', 'pieces_sets' => '{s} jeux complets ({n} pièces chacun)',
             'pieces_visual' => 'Au détail : visuel n° {v}', 'pieces_visuals' => 'Au détail : visuels n° {v}', 'pieces_each' => '(×{c} chacun)',
-            'per_day' => '/jour', 'days' => 'Période : du {a} au {b} ({d} jours)', 'estimate' => 'Total estimé HT',
+            'per_day' => '/jour', 'per_set' => ' le jeu', 'days' => 'Période : du {a} au {b} ({d} jours)', 'estimate' => 'Total estimé HT',
             'vat_note' => 'Frais de port et TVA en sus, confirmés par Tag Hunter.', 'view' => 'Voir ma demande',
             'new' => 'Nouvelle', 'confirmed' => 'Confirmée', 'shipped' => 'Expédiée', 'done' => 'Terminée', 'cancelled' => 'Annulée',
         ],
@@ -377,7 +412,7 @@ class Orders {
             'scenario' => 'Scenario', 'scenarios' => 'Scenarios',
             'pieces_set' => 'Full set ({n} pieces)', 'pieces_sets' => '{s} full sets ({n} pieces each)',
             'pieces_visual' => 'Single pieces: visual no. {v}', 'pieces_visuals' => 'Single pieces: visuals no. {v}', 'pieces_each' => '(×{c} each)',
-            'per_day' => '/day', 'days' => 'Period: {a} to {b} ({d} days)', 'estimate' => 'Estimated total excl. VAT',
+            'per_day' => '/day', 'per_set' => ' per set', 'days' => 'Period: {a} to {b} ({d} days)', 'estimate' => 'Estimated total excl. VAT',
             'vat_note' => 'Shipping and VAT extra, confirmed by Tag Hunter.', 'view' => 'View my request',
             'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'done' => 'Completed', 'cancelled' => 'Cancelled',
         ],
@@ -389,7 +424,7 @@ class Orders {
             'scenario' => 'Escenario', 'scenarios' => 'Escenarios',
             'pieces_set' => 'Juego completo ({n} piezas)', 'pieces_sets' => '{s} juegos completos ({n} piezas cada uno)',
             'pieces_visual' => 'Por unidades: visual n.º {v}', 'pieces_visuals' => 'Por unidades: visuales n.º {v}', 'pieces_each' => '(×{c} cada uno)',
-            'per_day' => '/día', 'days' => 'Periodo: del {a} al {b} ({d} días)', 'estimate' => 'Total estimado sin IVA',
+            'per_day' => '/día', 'per_set' => ' el juego', 'days' => 'Periodo: del {a} al {b} ({d} días)', 'estimate' => 'Total estimado sin IVA',
             'vat_note' => 'Gastos de envío e IVA aparte, confirmados por Tag Hunter.', 'view' => 'Ver mi solicitud',
             'new' => 'Nueva', 'confirmed' => 'Confirmada', 'shipped' => 'Enviada', 'done' => 'Finalizada', 'cancelled' => 'Cancelada',
         ],
@@ -426,7 +461,8 @@ class Orders {
             . '<tr><th ' . $th . '>' . self::h(self::t($lang, 'product')) . '</th><th ' . $th . '>' . self::h(self::t($lang, 'qty'))
             . '</th><th ' . $th . '>' . self::h(self::t($lang, 'unit')) . '</th><th ' . $th . '>' . self::h(self::t($lang, 'total')) . '</th></tr>';
         foreach ($out['lines'] as $l) {
-            $unit = self::money($l['unit_price_cents'], $lang) . ($rent && $l['product_id'] !== null ? self::t($lang, 'per_day') : '');
+            $unit = self::money($l['unit_price_cents'], $lang) . ($rent && $l['product_id'] !== null ? self::t($lang, 'per_day') : '')
+                . (($l['pieces']['unit'] ?? '') === 'set' ? self::t($lang, 'per_set') : '');
             $name = self::h($l['display_name']) . ($l['sku'] ? ' <span style="color:#888;font-size:12px">' . self::h($l['sku']) . '</span>' : '');
             if ($l['scenarios']) {
                 $name .= '<br><span style="color:#555;font-size:12px">' . self::h(self::t($lang, count($l['scenarios']) > 1 ? 'scenarios' : 'scenario'))

@@ -25,6 +25,9 @@ export interface OrderVariant {
   sku: string | null;
   sale_price_cents: number | null;
   rent_price_cents_per_day: number | null;
+  /** Full-set prices (product with set_size); null = set_size × the piece price. */
+  sale_set_price_cents: number | null;
+  rent_set_price_cents_per_day: number | null;
   image: OrderImage | null;
   sort_order: number;
 }
@@ -50,8 +53,12 @@ export interface OrderScenarioOption extends OrderLineScenario {
 /** Full set or single pieces, as chosen in the basket (products with set_size). */
 export type OrderPiecesChoice = { mode: 'set' } | { mode: 'pieces'; visuals: number[] };
 
-/** Snapshot on a request line. quantity is in pieces (sets × size, or copies × visuals). */
-export type OrderLinePieces = { mode: 'set'; size: number } | { mode: 'pieces'; visuals: number[] };
+/**
+ * Snapshot on a request line. Full set with unit "set": quantity = sets, at the set
+ * price. Otherwise quantity is in pieces (older full-set lines: sets × size; visuals:
+ * copies × visuals), at the piece price.
+ */
+export type OrderLinePieces = { mode: 'set'; size: number; unit?: 'set' } | { mode: 'pieces'; visuals: number[] };
 
 export interface OrderGameType {
   code: string;
@@ -80,6 +87,12 @@ export interface OrderProduct {
    * orders the full set or single pieces by visual number (1..set_size). Null = normal.
    */
   set_size: number | null;
+  /**
+   * Price of one full set (product without variants; else per variant). Null =
+   * set_size × the piece price (sale_price_cents / rent_price_cents_per_day).
+   */
+  sale_set_price_cents: number | null;
+  rent_set_price_cents_per_day: number | null;
   /** Also offered on the licensee's scenario details page ("Matériel pour ce scénario"). */
   scenario_page: boolean;
   /**

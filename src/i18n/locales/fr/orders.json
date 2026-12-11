@@ -48,6 +48,7 @@
   "pieces": {
     "set": "Jeu complet ({{n}} pièces) · {{price}} HT",
     "single": "Au détail · {{price}} HT la pièce",
+    "perSet": "le jeu",
     "visualsLabel": "Numéro(s) du visuel",
     "visualsHint": "Cliquez sur les visuels à recevoir (1 à {{n}}).",
     "required": "Choisissez au moins un numéro de visuel.",

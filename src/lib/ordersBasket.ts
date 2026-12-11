@@ -51,13 +51,32 @@ export function saveBasket(kind: OrderKind, b: Basket) {
 
 export const priceField = (kind: OrderKind): 'rent_price_cents_per_day' | 'sale_price_cents' => (kind === 'rent' ? 'rent_price_cents_per_day' : 'sale_price_cents');
 
-/** What can be ordered for this kind: the priced variants, or the product itself. */
-export type Offer = { variant: OrderVariant | null; price: number };
+const setPriceField = (kind: OrderKind): 'rent_set_price_cents_per_day' | 'sale_set_price_cents' => (kind === 'rent' ? 'rent_set_price_cents_per_day' : 'sale_set_price_cents');
+
+/**
+ * What can be ordered for this kind: the priced variants, or the product itself.
+ * price = one piece / one item; setPrice = one full set (products with set_size:
+ * the set price typed in, else set_size × price; server: Orders::setPrice), else null.
+ */
+export type Offer = { variant: OrderVariant | null; price: number; setPrice: number | null };
 export function offersFor(p: OrderProduct, kind: OrderKind): Offer[] {
   const f = priceField(kind);
+  const sf = setPriceField(kind);
   if (!(kind === 'rent' ? p.rent_enabled : p.sale_enabled)) return [];
-  if (p.variants.length) return p.variants.filter((v) => v[f] != null).map((v) => ({ variant: v, price: v[f] as number }));
-  return p[f] != null ? [{ variant: null, price: p[f] as number }] : [];
+  const offer = (variant: OrderVariant | null, price: number, own: number | null | undefined): Offer => ({
+    variant, price, setPrice: p.set_size ? own ?? price * p.set_size : null,
+  });
+  if (p.variants.length) return p.variants.filter((v) => v[f] != null).map((v) => offer(v, v[f] as number, v[sf]));
+  return p[f] != null ? [offer(null, p[f] as number, p[sf])] : [];
+}
+
+/**
+ * Amount of a basket line (per day for a rental). qty is in pieces: a full set
+ * line costs qty / set_size sets at the set price, anything else qty × price.
+ */
+export function lineAmount(p: OrderProduct, offer: Offer, pieces: OrderPiecesChoice | null, qty: number): number {
+  if (pieces?.mode === 'set' && p.set_size && offer.setPrice != null) return Math.floor(qty / p.set_size) * offer.setPrice;
+  return qty * offer.price;
 }
 
 export function fromPrice(offers: Offer[]): { price: number; from: boolean } | null {

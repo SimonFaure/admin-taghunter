@@ -14,20 +14,27 @@ import type { OrderLinePieces, OrderPiecesChoice } from '../../../types/orders';
 
 type TFn = (k: string, o?: Record<string, unknown>) => string;
 
-/** "Jeu complet (12 pièces)" / "Au détail : visuels n° 3, 7 (×2 chacun)". */
+/**
+ * "Jeu complet (12 pièces)" / "Au détail : visuels n° 3, 7 (×2 chacun)". qty is in
+ * pieces, except on a request line with unit "set" (quantity = sets).
+ */
 export function piecesSummary(t: TFn, pieces: OrderPiecesChoice | OrderLinePieces, qty: number, setSize: number): string {
   if (pieces.mode === 'set') {
     const n = 'size' in pieces ? pieces.size : setSize;
-    return t('pieces.summarySet', { count: Math.max(1, Math.floor(qty / n)), n });
+    const sets = 'unit' in pieces && pieces.unit === 'set' ? qty : Math.floor(qty / n);
+    return t('pieces.summarySet', { count: Math.max(1, sets), n });
   }
   const copies = Math.floor(qty / Math.max(1, pieces.visuals.length));
   return t('pieces.summaryVisuals', { count: pieces.visuals.length, list: pieces.visuals.join(', ') })
     + (copies > 1 ? ` ${t('pieces.each', { count: copies })}` : '');
 }
 
-/** Radio "full set / single pieces" + the visual-number grid. `value` may hold no visual yet. */
-export function PiecesChoice({ setSize, price, lang, value, onChange, invalid = false }: {
-  setSize: number; price: number; lang: string; value: OrderPiecesChoice; onChange: (v: OrderPiecesChoice) => void; invalid?: boolean;
+/**
+ * Radio "full set / single pieces" + the visual-number grid. `value` may hold no visual yet.
+ * price = one piece, setPrice = the full set (not always setSize × price).
+ */
+export function PiecesChoice({ setSize, price, setPrice, lang, value, onChange, invalid = false }: {
+  setSize: number; price: number; setPrice: number; lang: string; value: OrderPiecesChoice; onChange: (v: OrderPiecesChoice) => void; invalid?: boolean;
 }) {
   const { t } = useTranslation('orders');
   const name = useId();
@@ -40,7 +47,7 @@ export function PiecesChoice({ setSize, price, lang, value, onChange, invalid = 
     <div className="text-xs text-slate-600 space-y-1">
       <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
         <input type="radio" name={name} checked={value.mode === 'set'} onChange={() => onChange({ mode: 'set' })} />
-        {t('pieces.set', { n: setSize, price: formatMoney(price * setSize, lang) })}
+        {t('pieces.set', { n: setSize, price: formatMoney(setPrice, lang) })}
       </label>
       <label className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
         <input type="radio" name={name} checked={value.mode === 'pieces'} onChange={() => value.mode !== 'pieces' && onChange({ mode: 'pieces', visuals: [] })} />
@@ -74,8 +81,8 @@ export function PiecesChoice({ setSize, price, lang, value, onChange, invalid = 
 }
 
 /** Basket line: the choice as text; a click opens a dialog to change it. `value` null = not chosen yet. */
-export function PiecesLineButton({ setSize, price, lang, qty, value, onChange }: {
-  setSize: number; price: number; lang: string; qty: number; value: OrderPiecesChoice | null; onChange: (v: OrderPiecesChoice) => void;
+export function PiecesLineButton({ setSize, price, setPrice, lang, qty, value, onChange }: {
+  setSize: number; price: number; setPrice: number; lang: string; qty: number; value: OrderPiecesChoice | null; onChange: (v: OrderPiecesChoice) => void;
 }) {
   const { t } = useTranslation('orders');
   const [open, setOpen] = useState(false);
@@ -96,6 +103,7 @@ export function PiecesLineButton({ setSize, price, lang, qty, value, onChange }:
         <PiecesDialog
           setSize={setSize}
           price={price}
+          setPrice={setPrice}
           lang={lang}
           value={value}
           onClose={() => setOpen(false)}
@@ -109,8 +117,8 @@ export function PiecesLineButton({ setSize, price, lang, qty, value, onChange }:
   );
 }
 
-function PiecesDialog({ setSize, price, lang, value, onClose, onConfirm }: {
-  setSize: number; price: number; lang: string; value: OrderPiecesChoice | null; onClose: () => void; onConfirm: (v: OrderPiecesChoice) => void;
+function PiecesDialog({ setSize, price, setPrice, lang, value, onClose, onConfirm }: {
+  setSize: number; price: number; setPrice: number; lang: string; value: OrderPiecesChoice | null; onClose: () => void; onConfirm: (v: OrderPiecesChoice) => void;
 }) {
   const { t } = useTranslation('orders');
   const [draft, setDraft] = useState<OrderPiecesChoice>(value ?? { mode: 'set' });
@@ -132,7 +140,7 @@ function PiecesDialog({ setSize, price, lang, value, onClose, onConfirm }: {
           <button type="button" onClick={onClose} aria-label={t('scenario.cancel')} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
         </div>
         <div className="px-5 pb-5">
-          <PiecesChoice setSize={setSize} price={price} lang={lang} value={draft} onChange={setDraft} />
+          <PiecesChoice setSize={setSize} price={price} setPrice={setPrice} lang={lang} value={draft} onChange={setDraft} />
         </div>
         <div className="flex justify-end gap-2 p-5 border-t border-slate-200">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-300 text-sm">{t('scenario.cancel')}</button>

@@ -15,7 +15,8 @@
 //   POST submit {kind, lang, lines:[{product_id, variant_id?, quantity, scenarios?:[{id}|{title}], pieces?}], rent_start?, rent_end?, pickup_mode?, return_mode?,
 //        scenarios: exactly one per line on products with scenario_choice (else scenario_required / scenario_single);
 //        pieces (products with set_size, required): {mode:"set"} | {mode:"pieces", visuals:[1..set_size]};
-//        quantity is in pieces, a multiple of set_size / of the number of visuals (else pieces_invalid)
+//        quantity is in pieces, a multiple of set_size / of the number of visuals (else pieces_invalid);
+//        a full-set line is STORED as sets x the set price (Orders::setPrice, pieces.unit = "set")
 //                company, contact_name, contact_email, contact_phone, address_line1, address_line2, postal_code, city, country, message}
 //   GET  my_requests                      -> {requests}
 //   GET  my_request&id                    -> {request}
@@ -130,8 +131,20 @@ function productSave($db, array $d): array {
         $variants[] = [
             'id' => (int)($v['id'] ?? 0), 'label' => $label, 'sku' => str($v['sku'] ?? null, 60),
             'sale' => cents($v['sale_price_cents'] ?? null), 'rent' => cents($v['rent_price_cents_per_day'] ?? null),
+            // Full-set prices; absent (admin page older than this option) = keep the saved value.
+            'set_prices' => array_key_exists('sale_set_price_cents', $v) || array_key_exists('rent_set_price_cents_per_day', $v),
+            'sale_set' => cents($v['sale_set_price_cents'] ?? null), 'rent_set' => cents($v['rent_set_price_cents_per_day'] ?? null),
             'image' => $img, 'sort' => $i,
         ];
+    }
+    // Full set (D-033): number of pieces; its prices only mean something with it.
+    $setN = array_key_exists('set_size', $d) ? (int)($d['set_size'] ?? 0) : null;
+    $setN = $setN !== null ? ($setN > 1 ? min($setN, Orders::MAX_SET_SIZE) : 0) : null;
+    if ($setN === 0) {
+        foreach ($variants as &$v) {
+            $v['sale_set'] = $v['rent_set'] = null;
+        }
+        unset($v);
     }
     if ($variants) {
         // Product-level prices are unused when variants exist.
@@ -196,10 +209,16 @@ function productSave($db, array $d): array {
             $cols .= ', scenario_choice = 1';
         }
     }
-    if (array_key_exists('set_size', $d)) {
-        $n = (int)($d['set_size'] ?? 0);
+    if ($setN !== null) {
         $cols .= ', set_size = ?';
-        $vals[] = $n > 1 ? min($n, Orders::MAX_SET_SIZE) : null;
+        $vals[] = $setN ?: null;
+    }
+    // Price of a full set (null = set_size x the piece price). Per variant when there are variants.
+    if (array_key_exists('sale_set_price_cents', $d) || array_key_exists('rent_set_price_cents_per_day', $d)) {
+        $own = $setN !== 0 && !$variants;
+        $cols .= ', sale_set_price_cents = ?, rent_set_price_cents_per_day = ?';
+        $vals[] = $own ? cents($d['sale_set_price_cents'] ?? null) : null;
+        $vals[] = $own ? cents($d['rent_set_price_cents_per_day'] ?? null) : null;
     }
     $db->begin();
     if ($id > 0) {
@@ -214,11 +233,16 @@ function productSave($db, array $d): array {
     $kept = [];
     foreach ($variants as $v) {
         $vv = [json_encode($v['label'], JSON_UNESCAPED_UNICODE), $v['sku'], $v['sale'], $v['rent'], $v['image'], $v['sort']];
+        $setCols = '';
+        if ($v['set_prices'] || $setN === 0) {
+            $setCols = ', sale_set_price_cents = ?, rent_set_price_cents_per_day = ?';
+            array_push($vv, $v['sale_set'], $v['rent_set']);
+        }
         if ($v['id'] && in_array($v['id'], $existing, true)) {
-            $db->execute('UPDATE order_product_variants SET label_i18n = ?, sku = ?, sale_price_cents = ?, rent_price_cents_per_day = ?, image = ?, sort_order = ? WHERE id = ?', array_merge($vv, [$v['id']]));
+            $db->execute("UPDATE order_product_variants SET label_i18n = ?, sku = ?, sale_price_cents = ?, rent_price_cents_per_day = ?, image = ?, sort_order = ?$setCols WHERE id = ?", array_merge($vv, [$v['id']]));
             $kept[] = $v['id'];
         } else {
-            $db->execute('INSERT INTO order_product_variants (label_i18n, sku, sale_price_cents, rent_price_cents_per_day, image, sort_order, product_id) VALUES (?, ?, ?, ?, ?, ?, ?)', array_merge($vv, [$id]));
+            $db->execute("INSERT INTO order_product_variants SET label_i18n = ?, sku = ?, sale_price_cents = ?, rent_price_cents_per_day = ?, image = ?, sort_order = ?$setCols, product_id = ?", array_merge($vv, [$id]));
         }
     }
     foreach (array_diff($existing, $kept) as $gone) {
@@ -380,12 +404,18 @@ function submitRequest($db, array $client, array $d): array {
                 $nameI18n[$l] = Orders::pick($p['name_i18n'], $l) . ' – ' . Orders::pick($variant['label_i18n'], $l);
             }
         }
+        // Full set: the line counts sets at the set price (not always N x the piece price).
+        $unit = Orders::unitPrice($p, $kind, $variant ? $vid : null);
+        if ($pieces && $pieces['mode'] === 'set') {
+            $unit = Orders::setPrice($p, $kind, $variant ? $vid : null);
+            $q = intdiv($q, $pieces['size']);
+        }
         $db->execute(
             'INSERT INTO order_request_lines (request_id, product_id, variant_id, sku, name, name_i18n, scenarios, pieces, unit_price_cents, quantity, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$rid, $pid, $variant ? $vid : null, ($variant['sku'] ?? null) ?: $p['sku'], mb_substr(Orders::pick($nameI18n, 'fr'), 0, 190),
              json_encode($nameI18n, JSON_UNESCAPED_UNICODE), $scenarios ? json_encode($scenarios, JSON_UNESCAPED_UNICODE) : null,
              $pieces ? json_encode($pieces) : null,
-             Orders::unitPrice($p, $kind, $variant ? $vid : null), $q, $i++]
+             $unit, $q, $i++]
         );
     }
     Orders::logEvent($db, $rid, 'created', 'new', null, 'client', (int)$client['id']);

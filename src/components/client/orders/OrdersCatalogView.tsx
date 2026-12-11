@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ImageOff, Minus, Package, Plus, ShoppingCart, Trash2, Truck, X } from 'lucide-react';
 import { ordersApi, OrdersApiError } from '../../../lib/ordersApi';
 import { clampQty, formatMoney, isoDayFromNow, mediaUrl, parsePiecesSig, pickText, piecesStep, rentalDays, scenarioFits } from '../../../lib/ordersFormat';
-import { EMPTY_BASKET, fromPrice, lineKey, loadBasket, offersFor, parseKey, saveBasket, type Basket, type Offer } from '../../../lib/ordersBasket';
+import { EMPTY_BASKET, fromPrice, lineAmount, lineKey, loadBasket, offersFor, parseKey, saveBasket, type Basket, type Offer } from '../../../lib/ordersBasket';
 import type { OrderCategory, OrderContact, OrderImage, OrderKind, OrderLineScenario, OrderMode, OrderPiecesChoice, OrderProduct, OrderProfile, OrderScenarioOption } from '../../../types/orders';
 import { OrderMarkdown } from '../../orders/OrderMarkdown';
 import { PiecesChoice, PiecesLineButton } from './PiecesPicker';
@@ -148,7 +148,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
     .filter((l): l is { key: string; qty: number; r: BasketLine } => !!l.r && l.qty > 0);
   const scenarioMissing = lines.some((l) => (l.r.product.scenario_choice && l.r.scenarios.length === 0) || (l.r.product.set_size && !l.r.pieces));
   const days = kind === 'rent' ? rentalDays(basket.start, basket.end) : 1;
-  const total = lines.reduce((s, l) => s + l.r.offer.price * l.qty * (kind === 'rent' ? days : 1), 0);
+  const total = lines.reduce((s, l) => s + lineAmount(l.r.product, l.r.offer, l.r.pieces, l.qty) * (kind === 'rent' ? days : 1), 0);
   const minStart = isoDayFromNow(1);
   const datesOk = kind === 'sale' || (days > 0 && basket.start >= minStart);
 
@@ -291,7 +291,11 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-slate-900 truncate">{pickText(p.name_i18n, lang)}</p>
                           {offer.variant && <p className="text-xs text-slate-700 truncate">{pickText(offer.variant.label_i18n, lang)}</p>}
-                          <p className="text-xs text-slate-500">{unitLabel(offer.price)}</p>
+                          <p className="text-xs text-slate-500">
+                            {r.pieces?.mode === 'set' && offer.setPrice != null
+                              ? `${unitLabel(offer.setPrice)} ${t('pieces.perSet')}`
+                              : unitLabel(offer.price)}
+                          </p>
                         </div>
                         <QtyStepper value={qty} step={lineStep(r)} onChange={(q) => setQty(key, q)} />
                         <button type="button" onClick={() => setQty(key, 0)} className="text-slate-400 hover:text-rose-600" title={t('basket.remove')}>
@@ -302,7 +306,7 @@ export function OrdersCatalogView({ kind }: { kind: OrderKind }) {
                         <ScenarioPicker product={p} scenarios={scenarios} value={picked} onChange={(v) => setLineScenarios(key, r, v)} invalid={picked.length === 0} />
                       )}
                       {p.set_size && (
-                        <PiecesLineButton setSize={p.set_size} price={offer.price} lang={lang} qty={qty} value={r.pieces} onChange={(v) => setLinePieces(key, r, v)} />
+                        <PiecesLineButton setSize={p.set_size} price={offer.price} setPrice={offer.setPrice ?? offer.price * p.set_size} lang={lang} qty={qty} value={r.pieces} onChange={(v) => setLinePieces(key, r, v)} />
                       )}
                     </li>
                   );
@@ -524,7 +528,7 @@ function ProductCard({ product: p, kind, lang, scenarios, basketQty, highlighted
         <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
         {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
         {p.set_size && offer && (
-          <PiecesChoice setSize={p.set_size} price={offer.price} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
+          <PiecesChoice setSize={p.set_size} price={offer.price} setPrice={offer.setPrice ?? offer.price * p.set_size} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
         )}
         {/* Card preview: plain text, always 3 full lines (ellipsis beyond); the popup shows the formatted text. */}
         {description && <p className="text-sm text-slate-700 line-clamp-3">{markdownToPlain(description)}</p>}
@@ -597,7 +601,7 @@ function ProductDetailModal({ product: p, kind, lang, scenarios, basketQty, othe
             <VariantSelect offers={offers} value={offer?.variant?.id ?? null} onChange={setVariantId} lang={lang} kind={kind} />
             {choice.asks && <ScenarioPicker product={p} scenarios={scenarios} value={choice.picked} onChange={choice.pick} invalid={choice.missing} />}
             {p.set_size && offer && (
-              <PiecesChoice setSize={p.set_size} price={offer.price} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
+              <PiecesChoice setSize={p.set_size} price={offer.price} setPrice={offer.setPrice ?? offer.price * p.set_size} lang={lang} value={choice.pieces} onChange={choice.pickPieces} invalid={choice.piecesMissing} />
             )}
             <CrossBadge product={p} kind={kind} lang={lang} otherPath={otherPath} />
             <OrderMarkdown source={description} />

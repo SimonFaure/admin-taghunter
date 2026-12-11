@@ -48,6 +48,7 @@
   "pieces": {
     "set": "Juego completo ({{n}} piezas) · {{price}} sin IVA",
     "single": "Por unidades · {{price}} sin IVA la pieza",
+    "perSet": "el juego",
     "visualsLabel": "Número(s) del visual",
     "visualsHint": "Haga clic en los visuales que necesita (1 a {{n}}).",
     "required": "Elija al menos un número de visual.",

@@ -169,7 +169,7 @@ export function MyOrderRequestDetailView() {
                       {l.pieces && <span className="block text-xs text-slate-600">{piecesSummary(t, l.pieces, l.quantity, 0)}</span>}
                     </td>
                     <td className="px-4 py-3 text-right">{l.quantity}</td>
-                    <td className="px-4 py-3 text-right">{formatMoney(l.unit_price_cents, lang)}{rent && l.product_id != null ? t('requests.perDay') : ''}</td>
+                    <td className="px-4 py-3 text-right">{formatMoney(l.unit_price_cents, lang)}{rent && l.product_id != null ? t('requests.perDay') : ''}{l.pieces?.mode === 'set' && l.pieces.unit === 'set' ? ` ${t('pieces.perSet')}` : ''}</td>
                     <td className="px-4 py-3 text-right">{formatMoney(l.total_cents, lang)}</td>
                   </tr>
                 ))}

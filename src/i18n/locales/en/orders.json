@@ -48,6 +48,7 @@
   "pieces": {
     "set": "Full set ({{n}} pieces) · {{price}} excl. VAT",
     "single": "Single pieces · {{price}} excl. VAT each",
+    "perSet": "per set",
     "visualsLabel": "Visual number(s)",
     "visualsHint": "Click the visuals you need (1 to {{n}}).",
     "required": "Choose at least one visual number.",
