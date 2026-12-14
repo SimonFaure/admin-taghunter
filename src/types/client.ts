@@ -14,6 +14,9 @@ export interface Client {
   update_channel?: string;
   playground_version?: string;
   creator_version?: string;
+  // Admin list only (clients.php?action=list): highest Playground version
+  // reported by any of the licensee's devices; null when none reported one.
+  highest_device_version?: string | null;
   // Per-app provisioning + billing live in the "Client App" admin section
   // (project_client_app_section). Each app has a master {app}_enabled plus an
   // independent overdue_since + grace billing clock.

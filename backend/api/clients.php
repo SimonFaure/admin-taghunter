@@ -149,6 +149,25 @@ try {
 
             $clients = array_map('formatClientData', $clients);
 
+            // Highest Playground version among each licensee's devices. Compared
+            // with version_compare, not SQL MAX: as strings "1.1.99" > "1.1.180".
+            $highest = [];
+            $deviceRows = $db->fetchAll(
+                "SELECT client_id, playground_version FROM devices WHERE playground_version <> ''"
+            );
+            foreach ($deviceRows as $row) {
+                $cid = (string)$row['client_id'];
+                $v = trim((string)$row['playground_version']);
+                if ($v === '') continue;
+                if (!isset($highest[$cid]) || version_compare($v, $highest[$cid], '>')) {
+                    $highest[$cid] = $v;
+                }
+            }
+            foreach ($clients as &$c) {
+                $c['highest_device_version'] = $highest[(string)$c['id']] ?? null;
+            }
+            unset($c);
+
             $response = ['data' => $clients];
             Logger::log('clients', 'GET', 'list', $userId, [], $response, 200);
             jsonResponse($response);

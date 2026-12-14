@@ -210,6 +210,12 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
                   Playground
                 </th>
+                <th
+                  className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider"
+                  title="Version de Playground la plus récente parmi les appareils du licencié"
+                >
+                  Version max.
+                </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
                   Go
                 </th>
@@ -224,7 +230,7 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
             <tbody className="divide-y divide-slate-200">
               {filteredClients.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                     Aucun licencié
                   </td>
                 </tr>
@@ -286,6 +292,9 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
                             <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${playground.cls}`}>
                               {playground.label}
                             </span>
+                          </td>
+                          <td className="px-6 py-4 text-sm font-mono text-slate-900 whitespace-nowrap">
+                            {client.highest_device_version || <span className="text-slate-400">-</span>}
                           </td>
                           <td className="px-6 py-4">
                             <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${go.cls}`}>
