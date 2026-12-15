@@ -30,8 +30,14 @@
   "empty": {
     "title": "No scenarios match",
     "description": "Try a different filter, or create a new scenario.",
-    "cta": "Create a scenario"
+    "cta": "Create a scenario",
+    "noMatch": "No scenario matches “{{query}}”"
   },
+  "search": {
+    "placeholder": "Search a scenario…",
+    "clear": "Clear search"
+  },
+  "stationVisualsPerLanguage": "Station visuals: one set per language",
   "editInStudio": "Edit in Studio",
   "view": "View",
   "versionShort": "v{{version}}",

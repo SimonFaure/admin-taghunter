@@ -10,6 +10,9 @@ import {
   Pencil,
   User,
   Globe,
+  Languages,
+  Search,
+  X,
 } from 'lucide-react';
 import { GUIDES_OPEN } from '../../creation-guides/release';
 import { useMemo, useState, useEffect } from 'react';
@@ -89,6 +92,22 @@ const GROUP_OPTIONS = [
   { value: 'scenario_type', labelKey: 'groupBy.scenarioType' },
 ];
 
+/** Case- and accent-insensitive form for the name search (same as the admin list). */
+const normalizeSearch = (v: string) =>
+  v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** D-049 card badge: the admin set one set of station visuals per language. */
+function StationVisualsBadge({ scenario }: { scenario: ClientScenario }) {
+  const { t } = useTranslation('scenariosList');
+  if (!scenario.station_visuals_per_language) return null;
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 rounded-full text-xs font-semibold">
+      <Languages className="w-3 h-3" />
+      {t('stationVisualsPerLanguage')}
+    </span>
+  );
+}
+
 const SORT_OPTIONS = [
   { value: 'recent', labelKey: 'sortBy.recent' },
   { value: 'created', labelKey: 'sortBy.created' },
@@ -122,6 +141,9 @@ export function MyScenariosView() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
   const [sortBy, setSortBy] = useState<SortBy>('recent');
+  // Free-text search on the scenario name, ANDed with the chips.
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchNeedle = normalizeSearch(searchQuery);
 
   const toggleSetItem = <T,>(setState: React.Dispatch<React.SetStateAction<Set<T>>>, item: T) =>
     setState((prev) => {
@@ -259,9 +281,15 @@ export function MyScenariosView() {
 
     // GO-only portal: hard-restrict to scenarios playable in the client's apps
     // (GO and/or Spot) regardless of the active filter.
+    const passesSearch = (s: ClientScenario): boolean =>
+      searchNeedle === '' || normalizeSearch(s.title || '').includes(searchNeedle);
+
     const filtered = scenarios.filter(
       (s) =>
-        (!goClientOnly || isPlayableInApps(s, appAccess)) && passesProvenance(s) && passesFacets(s),
+        (!goClientOnly || isPlayableInApps(s, appAccess)) &&
+        passesProvenance(s) &&
+        passesFacets(s) &&
+        passesSearch(s),
     );
 
     const sorted = [...filtered].sort((a, b) => {
@@ -285,6 +313,7 @@ export function MyScenariosView() {
     bandFilter,
     difficultyFilter,
     universFilter,
+    searchNeedle,
     sortBy,
     user?.client_id,
     goClientOnly,
@@ -333,6 +362,31 @@ export function MyScenariosView() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="relative mr-auto">
+          <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchQuery('');
+            }}
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.placeholder')}
+            className="w-64 pl-8 pr-7 py-1.5 text-sm rounded-full border border-slate-200 bg-white text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              title={t('search.clear')}
+              aria-label={t('search.clear')}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
         <ScenarioListControls
           viewMode={viewMode}
           onViewModeChange={setViewMode}
@@ -541,7 +595,9 @@ export function MyScenariosView() {
       ) : visible.length === 0 ? (
         <div className="bg-white p-12 rounded-xl shadow-sm border border-slate-200 text-center">
           <Film className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">{t('empty.title')}</h3>
+          <h3 className="text-lg font-semibold text-slate-900 mb-2">
+            {searchNeedle !== '' ? t('empty.noMatch', { query: searchQuery.trim() }) : t('empty.title')}
+          </h3>
           <p className="text-slate-600 mb-6">
             {t('empty.description')}
           </p>
@@ -726,7 +782,7 @@ function ScenarioGrid({
               </div>
               <p className="text-sm text-slate-500 line-clamp-2 mb-3">{scenario.description}</p>
 
-              {(scenario.difficulty || bands.length > 0 || languages.length > 0 || scenario.scenario_type || scenario.version || scenario.adaptable_go || scenario.adaptable_spot) && (
+              {(scenario.difficulty || bands.length > 0 || languages.length > 0 || scenario.scenario_type || scenario.version || scenario.adaptable_go || scenario.adaptable_spot || scenario.station_visuals_per_language) && (
                 <div className="flex gap-1.5 flex-wrap items-center">
                   {scenario.adaptable_go && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold">
@@ -759,6 +815,7 @@ function ScenarioGrid({
                       {formatLangCode(code)}
                     </span>
                   ))}
+                  <StationVisualsBadge scenario={scenario} />
                   {scenario.version && (
                     <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium">
                       {t('versionShort', { version: scenario.version })}
@@ -865,6 +922,7 @@ function ScenarioTable({
                           {formatLangCode(code)}
                         </span>
                       ))}
+                      <StationVisualsBadge scenario={scenario} />
                     </span>
                   ) : <span className="text-slate-400">-</span>}
                 </td>

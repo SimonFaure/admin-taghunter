@@ -226,7 +226,7 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
             {visuals.per_language
               ? visualsDocLangs.length > 0
                 ? `Un jeu par langue : visuels disponibles en ${visualsDocLangs.join(', ')}. Playground indique au lancement ceux à installer.`
-                : 'Un jeu par langue, mais aucun document « Visuels balises » pour l\'instant.'
+                : 'Un jeu par langue.'
               : visualsDocLangs.length > 1
                 ? `Un seul jeu de visuels pour toutes les langues, alors que le document « Visuels balises » existe en ${visualsDocLangs.join(', ')} : décochez si chaque langue a ses propres visuels.`
                 : 'Un seul jeu de visuels pour toutes les langues.'}

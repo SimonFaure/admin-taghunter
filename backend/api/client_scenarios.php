@@ -344,13 +344,22 @@ try {
         require_once __DIR__ . '/../utils/ScenarioLanguages.php';
         require_once __DIR__ . '/../utils/ScenarioFileApps.php';
         require_once __DIR__ . '/../utils/ScenarioNew.php';
+        require_once __DIR__ . '/../utils/StationVisuals.php';
         $pdo = $db->getConnection();
         $newIds = ScenarioNew::ids($db);
-        $scenarios = array_map(function($s) use ($db, $pdo, $clientId, $isPremium, $newIds) {
+        // D-049: scenarios an admin set to one set of station visuals per language.
+        $perLangIds = [];
+        foreach ($db->fetchAll('SELECT id FROM scenarios WHERE station_visuals_per_language = 1') ?: [] as $r) {
+            $perLangIds[(int)$r['id']] = true;
+        }
+        $scenarios = array_map(function($s) use ($db, $pdo, $clientId, $isPremium, $newIds, $perLangIds) {
             $s = ScenarioLanguages::narrowRow($db, $s, (int)$clientId);
             unset($s['validated_languages']);
             // "Nouveau" badge: a product published in the last ScenarioNew::DAYS days.
             $s['is_new'] = isset($newIds[(int)$s['id']]);
+            // "Visuels balises : un jeu par langue" badge on the list cards.
+            $s['station_visuals_per_language'] = isset($perLangIds[(int)$s['id']])
+                && in_array($s['game_type'] ?? null, StationVisuals::GAME_TYPES, true);
             // Count only the documents meant for the apps this client holds the
             // scenario in (files can be restricted to Playground / GO / Spot).
             // Premium products reach this list released in the client's language.

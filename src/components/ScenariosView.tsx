@@ -124,6 +124,24 @@ function getScenarioLanguages(scenario: Scenario): string[] {
   return scenarioLanguagesFromData(scenario.data || scenario.game_data);
 }
 
+// D-049: the admin set one set of station visuals per language ("1" from PDO).
+function hasPerLanguageVisuals(scenario: Scenario): boolean {
+  return (
+    Number(scenario.station_visuals_per_language ?? 0) === 1 &&
+    requiredDocuments(scenario.game_type ?? '').some((d) => d.id === 'visuels_balises')
+  );
+}
+
+/** List card badge for hasPerLanguageVisuals. */
+function StationVisualsBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold text-amber-800 bg-amber-50">
+      <Languages className="w-3 h-3" />
+      Visuels balises : un jeu par langue
+    </span>
+  );
+}
+
 // Tag Hunter GO: whether the scenario exists in GO mode.
 function isScenarioGo(scenario: Scenario): boolean {
   return getScenarioMeta(scenario).adaptable_go === true;
@@ -1209,9 +1227,8 @@ export function ScenariosView({
                         {perLanguage ? (
                           <>
                             <strong>Visuels balises : un jeu par langue.</strong>{' '}
-                            {docLangs.length > 0
-                              ? `Visuels disponibles en ${docLangs.join(', ')} (versions du document « Visuels balises »).`
-                              : 'Aucun document « Visuels balises » pour l\'instant.'}
+                            {docLangs.length > 0 &&
+                              `Visuels disponibles en ${docLangs.join(', ')} (versions du document « Visuels balises »).`}
                             {missing.length > 0 && docLangs.length > 0 && ` Pas encore de visuels en ${missing.join(', ')}.`}{' '}
                             On installe sur le terrain les visuels de la langue de la partie ; Playground l'indique au
                             lancement.
@@ -1982,6 +1999,7 @@ export function ScenariosView({
                 {formatLangCode(code)}
               </span>
             ))}
+            {hasPerLanguageVisuals(scenario) && <StationVisualsBadge />}
             {univers.map((tag) => (
               <span key={tag} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-violet-700 bg-violet-50">
                 {tag}
@@ -2049,6 +2067,11 @@ export function ScenariosView({
           <div className="font-medium text-slate-900 group-hover:text-slate-700">{scenario.title}</div>
           {scenario.description && (
             <div className="text-xs text-slate-400 truncate max-w-xs mt-0.5">{scenario.description}</div>
+          )}
+          {hasPerLanguageVisuals(scenario) && (
+            <div className="mt-1">
+              <StationVisualsBadge />
+            </div>
           )}
         </td>
         <td className="px-4 py-3">

@@ -26,4 +26,6 @@ export interface ClientScenario extends Scenario {
   adaptable_spot?: boolean;
   // Product published less than two weeks ago ("Nouveau" badge).
   is_new?: boolean;
+  // D-049: an admin set one set of station visuals per language.
+  station_visuals_per_language?: boolean;
 }

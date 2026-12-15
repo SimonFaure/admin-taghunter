@@ -30,8 +30,14 @@
   "empty": {
     "title": "Aucun scénario correspondant",
     "description": "Essayez un autre filtre, ou créez un nouveau scénario.",
-    "cta": "Créer un scénario"
+    "cta": "Créer un scénario",
+    "noMatch": "Aucun scénario ne correspond à « {{query}} »"
   },
+  "search": {
+    "placeholder": "Rechercher un scénario…",
+    "clear": "Effacer la recherche"
+  },
+  "stationVisualsPerLanguage": "Visuels balises : un jeu par langue",
   "editInStudio": "Modifier dans Studio",
   "view": "Voir",
   "versionShort": "v{{version}}",

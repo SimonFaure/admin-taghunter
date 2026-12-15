@@ -30,8 +30,14 @@
   "empty": {
     "title": "Ningún escenario coincide",
     "description": "Prueba con otro filtro o crea un nuevo escenario.",
-    "cta": "Crear un escenario"
+    "cta": "Crear un escenario",
+    "noMatch": "Ningún escenario coincide con «{{query}}»"
   },
+  "search": {
+    "placeholder": "Buscar un escenario…",
+    "clear": "Borrar la búsqueda"
+  },
+  "stationVisualsPerLanguage": "Visuales de balizas: un juego por idioma",
   "editInStudio": "Editar en Studio",
   "view": "Ver",
   "versionShort": "v{{version}}",
