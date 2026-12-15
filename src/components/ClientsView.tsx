@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Trash2, X, Eye, EyeOff, User } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, Eye, EyeOff, User, Mail } from 'lucide-react';
 import { clientApi } from '../lib/clientApi';
 import { Client, CreateClientData } from '../types/client';
 import { LANGUAGES, isLang } from '../i18n/languages';
+import { APP_STATUS_CLASSES, APP_STATUS_LABELS, licenseeAppStatuses } from '../lib/licenseeAppStatus';
+import { LicenseeEmailExportModal } from './LicenseeEmailExportModal';
 
 interface ClientsViewProps {
   onViewClient?: (clientId: string) => void;
@@ -33,6 +35,7 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
   });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showEmailExport, setShowEmailExport] = useState(false);
   // D-052: the apps of a new licensee, chosen at creation (nothing preselected).
   // Quick edit leaves them alone: they live on the licensee's detail page.
   const [apps, setApps] = useState(NO_APPS);
@@ -127,40 +130,6 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
     setError('');
   };
 
-  // Per-app (Go / Spot) status badge for the list. Mirrors ClientDetailView's
-  // appBillingBadge: app off ⇒ "Not enabled"; on ⇒ Active / Overdue / Locked
-  // from the billing-ok flag + overdue_since/grace lock clock.
-  const lockDateFrom = (overdueSince: string | null | undefined, graceDays?: number): Date | null => {
-    if (!overdueSince) return null;
-    const d = new Date(overdueSince);
-    if (isNaN(d.getTime())) return null;
-    d.setDate(d.getDate() + (graceDays || 0));
-    return d;
-  };
-
-  const appStatusBadge = (opts: {
-    enabled?: boolean;
-    billingOk?: boolean;
-    overdueSince?: string | null;
-    graceDays?: number;
-    devicesDisabled?: boolean;
-  }): { label: string; cls: string } => {
-    if (!opts.enabled) {
-      return { label: 'Non activé', cls: 'bg-slate-100 text-slate-500' };
-    }
-    if (opts.devicesDisabled) {
-      return { label: 'Verrouillé', cls: 'bg-red-100 text-red-800' };
-    }
-    if (!opts.billingOk) {
-      const lockDate = lockDateFrom(opts.overdueSince, opts.graceDays);
-      if (lockDate && new Date() > lockDate) {
-        return { label: 'Verrouillé', cls: 'bg-red-100 text-red-800' };
-      }
-      return { label: 'Impayé', cls: 'bg-amber-100 text-amber-800' };
-    }
-    return { label: 'Actif', cls: 'bg-green-100 text-green-800' };
-  };
-
   const filteredClients = clients.filter(client =>
     client.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     client.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -180,14 +149,32 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
             className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
           />
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center space-x-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all"
-        >
-          <Plus className="w-5 h-5" />
-          <span>Nouveau licencié</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowEmailExport(true)}
+            disabled={loading || clients.length === 0}
+            className="flex items-center space-x-2 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Mail className="w-5 h-5" />
+            <span>Exporter les e-mails</span>
+          </button>
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center space-x-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all"
+          >
+            <Plus className="w-5 h-5" />
+            <span>Nouveau licencié</span>
+          </button>
+        </div>
       </div>
+
+      {showEmailExport && (
+        <LicenseeEmailExportModal
+          clients={clients}
+          searchTerm={searchTerm}
+          onClose={() => setShowEmailExport(false)}
+        />
+      )}
 
       {loading ? (
         <div className="flex justify-center items-center py-12">
@@ -266,26 +253,11 @@ export function ClientsView({ onViewClient }: ClientsViewProps = {}) {
                       })()}
                     </td>
                     {(() => {
-                      // playground_enabled absent ⇒ ON (column defaults to 1).
-                      const playground = appStatusBadge({
-                        enabled: client.playground_enabled !== false,
-                        billingOk: client.billing_up_to_date,
-                        overdueSince: client.billing_overdue_since,
-                        graceDays: client.billing_grace_days,
-                        devicesDisabled: client.devices_disabled,
-                      });
-                      const go = appStatusBadge({
-                        enabled: client.go_enabled,
-                        billingOk: client.go_subscription_active,
-                        overdueSince: client.go_billing_overdue_since,
-                        graceDays: client.go_billing_grace_days,
-                      });
-                      const spot = appStatusBadge({
-                        enabled: client.spot_enabled,
-                        billingOk: client.spot_billing_ok,
-                        overdueSince: client.spot_billing_overdue_since,
-                        graceDays: client.spot_billing_grace_days,
-                      });
+                      const s = licenseeAppStatuses(client);
+                      const badge = (k: keyof typeof s) => ({ label: APP_STATUS_LABELS[s[k]], cls: APP_STATUS_CLASSES[s[k]] });
+                      const playground = badge('playground');
+                      const go = badge('go');
+                      const spot = badge('spot');
                       return (
                         <>
                           <td className="px-6 py-4">
