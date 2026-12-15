@@ -46,7 +46,12 @@
   "fileLanguages": "Languages:",
   "downloadLanguageVersion": "Download the {{lang}} version",
   "downloadAllLanguagesZip": "All languages (ZIP)",
-  "downloadAllLanguagesZipHint": "Every document in every available language",
+  "availableLanguages": "Available languages",
+  "stationVisualsShared": "Station visuals: the same for every language.",
+  "stationVisualsSharedHint": "One set of visuals to put on the field, whatever language the game is played in.",
+  "stationVisualsPerLanguage": "Station visuals: one set per language ({{languages}}).",
+  "stationVisualsPerLanguageHint": "Put the visuals in the game's language on the field (station visuals document below, one version per language).",
+  "downloadAllLanguagesZipHint":"Every document in every available language",
   "notOwned": {
     "title": "This scenario is not in your account yet",
     "body": "Order the complete kit below to add it. Files, the codes preview and the downloadable video become available once the scenario is added."

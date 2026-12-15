@@ -46,7 +46,12 @@
   "fileLanguages": "Idiomas:",
   "downloadLanguageVersion": "Descargar la versión {{lang}}",
   "downloadAllLanguagesZip": "Todos los idiomas (ZIP)",
-  "downloadAllLanguagesZipHint": "Todos los documentos en todos los idiomas disponibles",
+  "availableLanguages": "Idiomas disponibles",
+  "stationVisualsShared": "Visuales de balizas: los mismos para todos los idiomas.",
+  "stationVisualsSharedHint": "Un solo juego de visuales que instalar en el terreno, sea cual sea el idioma de la partida.",
+  "stationVisualsPerLanguage": "Visuales de balizas: un juego por idioma ({{languages}}).",
+  "stationVisualsPerLanguageHint": "Instala en el terreno los visuales en el idioma de la partida (documento de visuales de balizas más abajo, una versión por idioma).",
+  "downloadAllLanguagesZipHint":"Todos los documentos en todos los idiomas disponibles",
   "notOwned": {
     "title": "Este escenario aún no está en su cuenta",
     "body": "Pida el kit completo a continuación para añadirlo. Los archivos, la vista previa de los códigos y el vídeo descargable estarán disponibles una vez añadido el escenario."

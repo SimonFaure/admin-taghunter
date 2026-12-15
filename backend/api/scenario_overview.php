@@ -17,9 +17,11 @@
 //   POST ?action=set_finished   { uniqid, finished, user_email }
 //   GET  ?action=meta&uniqid=<u>        checklist settings, for the scenario editor
 //   POST ?action=set_cover_has_text     { uniqid, cover_has_text }
+//   POST ?action=set_station_visuals_shared { uniqid, station_visuals_shared }   (D-049)
 //
 // Migrations: database/add_scenario_finished.sql (finished_at / finished_by),
-// database/add_scenario_file_no_translation.sql (scenario_files.no_translation).
+// database/add_scenario_file_no_translation.sql (scenario_files.no_translation),
+// database/add_scenario_station_visuals_shared.sql (scenarios.station_visuals_shared).
 
 require_once __DIR__ . '/../utils/cors.php';
 setCorsHeaders();
@@ -33,6 +35,7 @@ require_once __DIR__ . '/../database/Database.php';
 require_once __DIR__ . '/../utils/TokenManager.php';
 require_once __DIR__ . '/../utils/LocalizedPath.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
+require_once __DIR__ . '/../utils/StationVisuals.php';
 
 const OVERVIEW_LANGS = ['en','fr','es','de','it','pt','nl','pl','ru','ja','zh','ar'];
 
@@ -87,6 +90,7 @@ try {
         case 'set_finished': handleSetFinished($pdo); break;
         case 'meta':         handleMeta($pdo); break;
         case 'set_cover_has_text': handleSetCoverHasText($pdo); break;
+        case 'set_station_visuals_shared': handleSetStationVisualsShared($pdo); break;
         default:
             respond(['error' => 'Unknown action'], 400);
     }
@@ -130,7 +134,8 @@ function handleMeta(PDO $pdo): void {
     if ($uniqid === '') respond(['error' => 'uniqid required'], 400);
 
     $stmt = $pdo->prepare(
-        'SELECT data, client_id, validated_languages, target_languages, cover_has_text
+        'SELECT id, game_type, data, client_id, validated_languages, target_languages, cover_has_text,
+                station_visuals_shared
            FROM scenarios WHERE uniqid = ?'
     );
     $stmt->execute([$uniqid]);
@@ -144,6 +149,44 @@ function handleMeta(PDO $pdo): void {
         'target_languages'    => ScenarioLanguages::targetLanguages($row),
         'validated_languages' => ScenarioLanguages::validatedLanguages($row),
         'cover_has_text'      => (int)$row['cover_has_text'] === 1,
+        // D-049, null for a game type without a "Visuels balises" document.
+        'station_visuals'     => in_array($row['game_type'], StationVisuals::GAME_TYPES, true)
+            ? StationVisuals::forScenario($pdo, $row)
+            : null,
+    ]);
+}
+
+/**
+ * D-049 manual setting: 1 = "Visuels balises : les mêmes pour toutes les
+ * langues", whatever languages the visuals document exists in; 0 = automatic.
+ * Playground picks it up at its next sync (the manifest is rebuilt every
+ * time). Replies with the resulting station visuals state.
+ */
+function handleSetStationVisualsShared(PDO $pdo): void {
+    $body = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($body)) respond(['error' => 'Invalid JSON body'], 400);
+
+    $uniqid = $body['uniqid'] ?? '';
+    if (!is_string($uniqid) || $uniqid === '') respond(['error' => 'uniqid required'], 400);
+    $value = !empty($body['station_visuals_shared']) ? 1 : 0;
+
+    $stmt = $pdo->prepare('SELECT id, game_type, data FROM scenarios WHERE uniqid = ?');
+    $stmt->execute([$uniqid]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) respond(['error' => 'Scenario not found'], 404);
+    if (!in_array($row['game_type'], StationVisuals::GAME_TYPES, true)) {
+        respond(['error' => 'Ce type de jeu n\'a pas de visuels balises'], 400);
+    }
+
+    // `updated_at` is pinned: this is not a content edit.
+    $upd = $pdo->prepare('UPDATE scenarios SET station_visuals_shared = ?, updated_at = updated_at WHERE uniqid = ?');
+    $upd->execute([$value, $uniqid]);
+
+    $row['station_visuals_shared'] = $value;
+    respond([
+        'success'                => true,
+        'station_visuals_shared' => $value === 1,
+        'station_visuals'        => StationVisuals::forScenario($pdo, $row),
     ]);
 }
 

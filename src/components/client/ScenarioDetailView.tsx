@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages } from 'lucide-react';
+import { ArrowLeft, Download, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe } from 'lucide-react';
+import { formatLangCode } from '../../types/scenarioLanguages';
 import { secureAuth } from '../../lib/secureAuth';
 import { authFetch } from '../../lib/authFetch';
 import { useAuth } from '../../auth/AuthContext';
@@ -17,6 +18,13 @@ import { ScenarioOrdersSection } from './orders/ScenarioOrdersSection';
 
 /** Game types the scenario recap covers - the three the old app had one for. */
 const RECAP_GAME_TYPES = ['mystery', 'tagquest', 'tracks'];
+
+/** D-049: one set of station visuals per language, or the same set for all. */
+interface StationVisualsInfo {
+  per_language: boolean;
+  languages: string[];
+  shared_forced: boolean;
+}
 
 interface GoPreviewData {
   title: string;
@@ -170,6 +178,10 @@ export function ScenarioDetailView() {
   // Files across every language edition; above files.length when translated
   // versions exist, which offers the "all languages" ZIP.
   const [editionsCount, setEditionsCount] = useState(0);
+  // The languages this licensee is served the scenario in, and (D-049) the
+  // station visuals rule; null = a game type without station visuals.
+  const [servedLanguages, setServedLanguages] = useState<string[]>([]);
+  const [stationVisuals, setStationVisuals] = useState<StationVisualsInfo | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -215,6 +227,16 @@ export function ScenarioDetailView() {
         setInformation(typeof body.data.information === 'string' ? body.data.information : null);
         setFiles(Array.isArray(body.data.files) ? body.data.files : []);
         setEditionsCount(typeof body.data.editions_count === 'number' ? body.data.editions_count : 0);
+        setServedLanguages(
+          Array.isArray(body.data.languages)
+            ? body.data.languages.filter((l: unknown): l is string => typeof l === 'string')
+            : [],
+        );
+        setStationVisuals(
+          body.data.station_visuals && typeof body.data.station_visuals === 'object'
+            ? (body.data.station_visuals as StationVisualsInfo)
+            : null,
+        );
       } catch {
         // Non-fatal: the core scenario view still renders without these extras.
       }
@@ -691,6 +713,54 @@ export function ScenarioDetailView() {
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mb-3">{scenario.title}</h1>
             <p className="text-slate-600 leading-relaxed">{scenario.description}</p>
+
+            {/* Available languages, and (D-049) whether the printed station
+                visuals change with the game's language. */}
+            {servedLanguages.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-semibold text-slate-500 inline-flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5" />
+                    {t('availableLanguages')}
+                  </span>
+                  {servedLanguages.map((code) => (
+                    <span
+                      key={code}
+                      className="px-2 py-0.5 bg-cyan-50 text-cyan-700 rounded-full text-xs font-semibold"
+                    >
+                      {formatLangCode(code)}
+                    </span>
+                  ))}
+                </div>
+                {stationVisuals && (servedLanguages.length > 1 || stationVisuals.per_language) && (
+                  <div
+                    className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
+                      stationVisuals.per_language
+                        ? 'border-amber-200 bg-amber-50 text-amber-900'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                    <span>
+                      {stationVisuals.per_language ? (
+                        <>
+                          <strong>
+                            {t('stationVisualsPerLanguage', {
+                              languages: stationVisuals.languages.map(formatLangCode).join(', '),
+                            })}
+                          </strong>{' '}
+                          {t('stationVisualsPerLanguageHint')}
+                        </>
+                      ) : (
+                        <>
+                          <strong>{t('stationVisualsShared')}</strong> {t('stationVisualsSharedHint')}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {information && (

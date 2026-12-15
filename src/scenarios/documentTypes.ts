@@ -88,6 +88,10 @@ const STATION_VISUALS_NAME = /visuels?\s+(de\s+|des\s+)?balises?/;
  * is in the scenario's default language; a document ticked "Pas de traduction
  * nécessaire" never counts.
  *
+ * These are the DOCUMENT's languages only: an admin can still set the scenario
+ * by hand to "the same for every language" (`scenarios.station_visuals_shared`),
+ * which the caller checks; the server applies it in StationVisuals::fromFiles.
+ *
  * Mirrored server-side by backend/utils/StationVisuals.php (what Playground
  * gets) - KEEP IN SYNC.
  */

@@ -7,6 +7,7 @@ require_once __DIR__ . '/../utils/ScenarioHashes.php';
 require_once __DIR__ . '/../utils/LocalizedCompat.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
 require_once __DIR__ . '/../utils/ScenarioFileApps.php';
+require_once __DIR__ . '/../utils/StationVisuals.php';
 
 setCorsHeaders();
 session_start();
@@ -274,7 +275,7 @@ function handleGetScenario($pdo) {
     $stmt = $pdo->prepare("
         SELECT s.id, s.title, s.description, s.uniqid, s.medias, s.data,
                s.game_type, s.scenario_type, IFNULL(s.version, '1.0') as version, s.client_id,
-               s.validated_languages, c.email as client_email
+               s.validated_languages, s.station_visuals_shared, c.email as client_email
         FROM scenarios s
         LEFT JOIN clients c ON s.client_id = c.id
         WHERE s.uniqid = ?
@@ -406,6 +407,20 @@ function handleGetScenario($pdo) {
     $editionsCount = 0;
     foreach ($fileList as $f) $editionsCount += count($f['editions']);
 
+    // The languages this caller is served the scenario in, and (D-049) whether
+    // it is played with one set of station visuals per language or the same
+    // set for all; null for a game type without a "Visuels balises" document.
+    $servedLangs = visibleLanguagesFor($pdo, $email, $scenario);
+    $stationVisuals = null;
+    if (in_array($scenario['game_type'], StationVisuals::GAME_TYPES, true)) {
+        $sv = StationVisuals::forScenario($pdo, $scenario, $servedLangs);
+        $stationVisuals = [
+            'per_language'  => $sv['per_language'],
+            'languages'     => $sv['languages'],
+            'shared_forced' => $sv['shared_forced'],
+        ];
+    }
+
     echo json_encode([
         'success' => true,
         'data' => [
@@ -428,6 +443,8 @@ function handleGetScenario($pdo) {
             // documents are translated): drives the "all languages" ZIP.
             'editions_count' => $editionsCount,
             'files' => $fileList,
+            'languages' => $servedLangs,
+            'station_visuals' => $stationVisuals,
         ]
     ]);
 }

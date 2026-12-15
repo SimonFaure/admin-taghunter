@@ -65,6 +65,8 @@ interface Scenario {
   scenario_layout?: string | null;
   status?: string | null;
   version?: string | null;
+  /** D-049: 1 = station visuals set by hand to "the same for every language". */
+  station_visuals_shared?: number | string | boolean | null;
 }
 
 function getGameVersion(scenario: Scenario): string | null {
@@ -711,6 +713,39 @@ export function ScenariosView({
   };
 
   /**
+   * D-049 manual setting: "Visuels balises : les mêmes pour toutes les
+   * langues", whatever languages the visuals document exists in (unticked =
+   * automatic). Saved immediately, outside `data`; Playground follows at its
+   * next sync. Optimistic; reverts on failure.
+   */
+  const [visualsSharedSaving, setVisualsSharedSaving] = useState(false);
+  const handleSetStationVisualsShared = async (shared: boolean) => {
+    if (!selectedScenario?.uniqid) return;
+    const previous = selectedScenario;
+    const apply = (s: Scenario): Scenario => ({ ...s, station_visuals_shared: shared ? 1 : 0 });
+    setSelectedScenario(apply(selectedScenario));
+    setVisualsSharedSaving(true);
+    try {
+      const response = await authFetch(`${API_BASE_URL}/scenario_overview.php?action=set_station_visuals_shared`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uniqid: selectedScenario.uniqid, station_visuals_shared: shared }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible d\'enregistrer le réglage des visuels balises');
+      }
+      setScenarios((prev) => prev.map((s) => (s.id === previous.id ? apply(s) : s)));
+    } catch (err) {
+      setSelectedScenario(previous);
+      alert(err instanceof Error ? err.message : 'Impossible d\'enregistrer le réglage des visuels balises');
+    } finally {
+      setVisualsSharedSaving(false);
+    }
+  };
+
+  /**
    * Say which required document a file is ('' = automatic, recognised from
    * its name). Read by the Scenario overview only. Optimistic; reverts on failure.
    */
@@ -1145,6 +1180,69 @@ export function ScenariosView({
                 </div>
               </div>
             )}
+
+            {/* D-049: one set of station visuals per language, or one for all.
+                Automatic from the languages of the "Visuels balises" document
+                (files below), unless set by hand to "the same for every
+                language". Playground shows the same thing at launch. */}
+            {requiredDocuments(selectedScenario.game_type ?? '').some((d) => d.id === 'visuels_balises') &&
+              (() => {
+                const docLangs = stationVisualsLanguages(
+                  selectedScenario.game_type ?? '',
+                  scenarioFiles,
+                  (typeof parsedGameData?.default_language === 'string' && parsedGameData.default_language) || 'fr',
+                );
+                // "1" (PDO string), 1 or true.
+                const forcedShared = Number(selectedScenario.station_visuals_shared ?? 0) === 1;
+                const perLanguage = !forcedShared && docLangs.length > 0;
+                const docLangsLabel = docLangs.map((l) => l.toUpperCase()).join(', ');
+                return (
+                  <div
+                    className={`mt-4 rounded-lg border px-3 py-2 text-xs ${
+                      perLanguage ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                      <span>
+                        {perLanguage ? (
+                          <>
+                            <strong>Visuels balises : un jeu par langue</strong> ({docLangsLabel}). Le document « Visuels
+                            balises » existe en plusieurs langues : on installe sur le terrain les visuels de la langue de la
+                            partie. Playground l'indique au lancement.
+                          </>
+                        ) : forcedShared ? (
+                          <>
+                            <strong>Visuels balises : les mêmes pour toutes les langues</strong> (réglé manuellement). Un seul
+                            jeu de visuels sert pour toutes les langues
+                            {docLangs.length > 0 ? `, même si le document « Visuels balises » existe en ${docLangsLabel}` : ''}.
+                            Les licenciés le voient sur la fiche du scénario, Playground au lancement.
+                          </>
+                        ) : (
+                          <>
+                            <strong>Visuels balises : les mêmes pour toutes les langues.</strong> Ajoutez une version dans une
+                            autre langue au document « Visuels balises » si ce scénario demande des visuels différents par
+                            langue.
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    <label
+                      className="mt-2 ml-6 inline-flex items-center gap-1.5 text-slate-700 cursor-pointer"
+                      title="Coché : un seul jeu de visuels pour toutes les langues, même si le document « Visuels balises » a des versions dans d'autres langues. Décoché : automatique, selon les langues de ce document."
+                    >
+                      <input
+                        type="checkbox"
+                        checked={forcedShared}
+                        disabled={visualsSharedSaving}
+                        onChange={(e) => void handleSetStationVisualsShared(e.target.checked)}
+                      />
+                      Les mêmes visuels pour toutes les langues (réglage manuel)
+                      {visualsSharedSaving && <span className="text-slate-400 animate-pulse">Enregistrement…</span>}
+                    </label>
+                  </div>
+                );
+              })()}
           </div>
 
           <div className="p-6">
@@ -1199,36 +1297,6 @@ export function ScenariosView({
                   </button>
                 )}
               </div>
-
-              {/* D-049: one set of station visuals per language, or one for all.
-                  Automatic, from the languages of the "Visuels balises"
-                  document below; Playground shows the same thing. */}
-              {requiredDocuments(selectedScenario?.game_type ?? '').some((d) => d.id === 'visuels_balises') &&
-                (() => {
-                  const visualLangs = stationVisualsLanguages(
-                    selectedScenario?.game_type ?? '',
-                    scenarioFiles,
-                    (typeof parsedGameData?.default_language === 'string' && parsedGameData.default_language) || 'fr',
-                  );
-                  return visualLangs.length > 0 ? (
-                    <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                      <span>
-                        <strong>Visuels balises : un jeu par langue</strong> ({visualLangs.map((l) => l.toUpperCase()).join(', ')}).
-                        Le document « Visuels balises » existe en plusieurs langues : on installe sur le terrain les visuels de la
-                        langue de la partie. Playground l'indique au lancement.
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="mb-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                      <Languages className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                      <span>
-                        <strong>Visuels balises : les mêmes pour toutes les langues.</strong> Ajoutez une version dans une autre
-                        langue au document « Visuels balises » si ce scénario demande des visuels différents par langue.
-                      </span>
-                    </div>
-                  );
-                })()}
 
               {scenarioFiles.length > 0 ? (
                 <div className="space-y-2">

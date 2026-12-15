@@ -4,10 +4,14 @@
  * Station visuals ("visuels balises") per language (D-049).
  *
  * Some translated scenarios are played with the SAME printed station visuals in
- * every language; others need one set of visuals per language. Nothing is set by
- * hand: a scenario needs one set per language exactly when its "Visuels
+ * every language; others need one set of visuals per language. Automatic by
+ * default: a scenario needs one set per language exactly when its "Visuels
  * balises" document exists in several languages in the scenario files (a
  * primary file plus language versions).
+ *
+ * Manual override: `scenarios.station_visuals_shared = 1` (an admin ticked
+ * "Visuels balises : les mêmes pour toutes les langues") makes the scenario
+ * one set for all, whatever languages that document exists in.
  *
  * Which file is the "Visuels balises" document: `scenario_files.doc_type =
  * 'visuels_balises'` (the checklist type an admin picks), or no explicit type
@@ -53,14 +57,25 @@ class StationVisuals
         return preg_match(self::NAME_PATTERN, self::normalizeName($primary['name'] ?? '')) === 1;
     }
 
+    /** Was "the same visuals for every language" set by hand on this scenario row? */
+    public static function isSharedForced(array $scenario)
+    {
+        return (int)($scenario['station_visuals_shared'] ?? 0) === 1;
+    }
+
     /**
-     * `{per_language: bool, languages: [codes]}` for a scenario, from its rows
-     * in scenario_files (each needing id, name, language, parent_file_id,
-     * doc_type, no_translation). `languages` lists the languages the visuals
-     * exist in (only filled when per_language). Languages outside $visibleLangs
-     * (not released to the caller yet) are ignored, as everywhere else.
+     * `{per_language, languages, document_languages, shared_forced}` for a
+     * scenario, from its rows in scenario_files (each needing id, name,
+     * language, parent_file_id, doc_type, no_translation).
+     * - document_languages: the languages the "Visuels balises" document exists
+     *   in, when at least two (else empty), whatever the manual setting.
+     * - per_language: one set of visuals per language - document_languages is
+     *   not empty and $sharedForced (the manual setting) is off.
+     * - languages: document_languages when per_language, else empty.
+     * Languages outside $visibleLangs (not released to the caller yet) are
+     * ignored, as everywhere else.
      */
-    public static function fromFiles($gameType, $defaultLang, array $files, ?array $visibleLangs = null)
+    public static function fromFiles($gameType, $defaultLang, array $files, ?array $visibleLangs = null, $sharedForced = false)
     {
         $groups = [];
         foreach ($files as $f) {
@@ -91,7 +106,14 @@ class StationVisuals
 
         $codes = array_keys($languages);
         sort($codes);
-        return ['per_language' => count($codes) >= 2, 'languages' => $codes];
+        $sharedForced = (bool)$sharedForced;
+        $perLanguage = !$sharedForced && count($codes) >= 2;
+        return [
+            'per_language'       => $perLanguage,
+            'languages'          => $perLanguage ? $codes : [],
+            'document_languages' => $codes,
+            'shared_forced'      => $sharedForced,
+        ];
     }
 
     /**
@@ -108,7 +130,7 @@ class StationVisuals
         $marks = implode(',', array_fill(0, count($uniqids), '?'));
         $typeMarks = implode(',', array_fill(0, count(self::GAME_TYPES), '?'));
         $scenarios = $db->fetchAll(
-            "SELECT id, uniqid, game_type, data, client_id, validated_languages, scenario_type
+            "SELECT id, uniqid, game_type, data, client_id, validated_languages, scenario_type, station_visuals_shared
              FROM scenarios WHERE uniqid IN ($marks) AND game_type IN ($typeMarks)",
             array_merge($uniqids, self::GAME_TYPES)
         );
@@ -127,6 +149,8 @@ class StationVisuals
 
         $map = [];
         foreach ($scenarios as $s) {
+            // Set by hand to "the same for every language": nothing to send.
+            if (self::isSharedForced($s)) continue;
             $files = $byScenario[(int)$s['id']] ?? [];
             if (!$files) continue;
             $result = self::fromFiles(
@@ -135,20 +159,38 @@ class StationVisuals
                 $files,
                 ScenarioLanguages::visibleLanguages($db, $s, $clientId)
             );
-            if ($result['per_language']) $map[$s['uniqid']] = $result;
+            // Same shape as before the manual setting existed (Playground reads these two).
+            if ($result['per_language']) {
+                $map[$s['uniqid']] = ['per_language' => true, 'languages' => $result['languages']];
+            }
         }
         return $map;
     }
 
-    /** Same, reading the scenario's files from the database (Database wrapper). */
+    /**
+     * Same, reading the scenario's files from the database. $db is a PDO or
+     * the Database wrapper; $scenario needs id, game_type, data and
+     * station_visuals_shared.
+     */
     public static function forScenario($db, array $scenario, ?array $visibleLangs = null)
     {
-        $files = $db->fetchAll(
-            'SELECT id, name, language, parent_file_id, doc_type, no_translation
-             FROM scenario_files WHERE scenario_id = ?',
-            [(int)$scenario['id']]
-        );
+        $sql = 'SELECT id, name, language, parent_file_id, doc_type, no_translation
+                FROM scenario_files WHERE scenario_id = ?';
+        $params = [(int)$scenario['id']];
+        if ($db instanceof PDO) {
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $files = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $files = $db->fetchAll($sql, $params);
+        }
         $defaultLang = ScenarioLanguages::fromData($scenario['data'] ?? null)[0];
-        return self::fromFiles((string)($scenario['game_type'] ?? ''), $defaultLang, $files ?: [], $visibleLangs);
+        return self::fromFiles(
+            (string)($scenario['game_type'] ?? ''),
+            $defaultLang,
+            $files ?: [],
+            $visibleLangs,
+            self::isSharedForced($scenario)
+        );
     }
 }
