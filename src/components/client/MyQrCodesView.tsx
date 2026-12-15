@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, Eye, Loader2, QrCode, Smartphone, X } from 'lucide-react';
@@ -30,6 +30,8 @@ function playerUrl(base: string, clientId: string, scenarioId: string): string {
 /** Normalized QR target - one card per scenario. */
 interface QrItem {
   id: string;
+  /** For the title link to the scenario details page (/my/scenarios/:uniqid). */
+  uniqid: string | null;
   title: string;
   /** The challenges offered for this scenario in this app (minutes). */
   durations: number[];
@@ -222,6 +224,7 @@ function QrSection({
           const json = await res.json();
           const rows = (json.data || []) as Array<{
             scenario_id: string | number;
+            uniqid?: string | null;
             title: string;
             durations?: number[];
             player_languages?: PlayerLanguages;
@@ -232,6 +235,7 @@ function QrSection({
             setItems(
               rows.map((r) => ({
                 id: String(r.scenario_id),
+                uniqid: r.uniqid || null,
                 title: r.title,
                 durations: r.durations ?? [],
                 playerLanguages: r.player_languages,
@@ -301,7 +305,20 @@ function QrSection({
               >
                 <Eye className="w-5 h-5" />
               </button>
-              <h3 className={`font-semibold text-slate-900 text-center truncate w-full px-7 ${accountName ? '' : 'mb-3'}`}>{s.title}</h3>
+              <h3 className={`font-semibold text-slate-900 text-center truncate w-full px-7 ${accountName ? '' : 'mb-3'}`}>
+                {/* The title opens the scenario details page (any GO/Spot grant counts as owned there). */}
+                {s.uniqid ? (
+                  <Link
+                    to={`/my/scenarios/${s.uniqid}`}
+                    title={s.title}
+                    className={`hover:underline ${app === 'go' ? 'hover:text-emerald-700' : 'hover:text-sky-700'}`}
+                  >
+                    {s.title}
+                  </Link>
+                ) : (
+                  s.title
+                )}
+              </h3>
               {accountName && (
                 <p className="mb-3 text-xs text-slate-500 text-center truncate w-full px-7">
                   {t('clientGameConfig:qrCodes.account', { name: accountName })}
