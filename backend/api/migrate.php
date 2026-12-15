@@ -73,7 +73,8 @@ try {
         'add_scenario_finished.sql',
         'add_scenario_checklist_columns.sql',
         'add_scenario_file_apps.sql',
-        'add_scenario_station_visuals_shared.sql'
+        'add_scenario_station_visuals_shared.sql',
+        'add_scenario_station_visuals_per_language.sql'
     ];
 
     $results = [];

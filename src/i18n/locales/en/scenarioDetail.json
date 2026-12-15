@@ -50,6 +50,7 @@
   "stationVisualsShared": "Station visuals: the same for every language.",
   "stationVisualsSharedHint": "One set of visuals to put on the field, whatever language the game is played in.",
   "stationVisualsPerLanguage": "Station visuals: one set per language ({{languages}}).",
+  "stationVisualsPerLanguageNoList": "Station visuals: one set per language.",
   "stationVisualsPerLanguageHint": "Put the visuals in the game's language on the field (station visuals document below, one version per language).",
   "downloadAllLanguagesZipHint":"Every document in every available language",
   "notOwned": {

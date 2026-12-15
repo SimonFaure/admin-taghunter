@@ -22,8 +22,8 @@ const RECAP_GAME_TYPES = ['mystery', 'tagquest', 'tracks'];
 /** D-049: one set of station visuals per language, or the same set for all. */
 interface StationVisualsInfo {
   per_language: boolean;
+  /** The languages the visuals exist in (may be empty when not uploaded yet). */
   languages: string[];
-  shared_forced: boolean;
 }
 
 interface GoPreviewData {
@@ -745,9 +745,11 @@ export function ScenarioDetailView() {
                       {stationVisuals.per_language ? (
                         <>
                           <strong>
-                            {t('stationVisualsPerLanguage', {
-                              languages: stationVisuals.languages.map(formatLangCode).join(', '),
-                            })}
+                            {stationVisuals.languages.length > 0
+                              ? t('stationVisualsPerLanguage', {
+                                  languages: stationVisuals.languages.map(formatLangCode).join(', '),
+                                })
+                              : t('stationVisualsPerLanguageNoList')}
                           </strong>{' '}
                           {t('stationVisualsPerLanguageHint')}
                         </>

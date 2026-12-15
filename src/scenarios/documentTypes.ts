@@ -81,16 +81,14 @@ export interface StationVisualsFile {
 const STATION_VISUALS_NAME = /visuels?\s+(de\s+|des\s+)?balises?/;
 
 /**
- * Station visuals per language (D-049): the languages the "Visuels balises"
- * document exists in when there are at least two of them, i.e. the scenario is
- * played with one set of printed visuals per language. Empty = one set for
- * every language (or no visuals document). A primary file without a language
- * is in the scenario's default language; a document ticked "Pas de traduction
- * nécessaire" never counts.
+ * Station visuals (D-049): the languages the "Visuels balises" document exists
+ * in (primary file + language versions), sorted. Empty = no visuals document.
+ * A primary file without a language is in the scenario's default language; a
+ * document ticked "Pas de traduction nécessaire" never counts.
  *
- * These are the DOCUMENT's languages only: an admin can still set the scenario
- * by hand to "the same for every language" (`scenarios.station_visuals_shared`),
- * which the caller checks; the server applies it in StationVisuals::fromFiles.
+ * Informative only: whether the scenario uses one set per language is the
+ * admin's setting (`scenarios.station_visuals_per_language`, default "the same
+ * for every language"), never deduced from these languages.
  *
  * Mirrored server-side by backend/utils/StationVisuals.php (what Playground
  * gets) - KEEP IN SYNC.
@@ -113,12 +111,10 @@ export function stationVisualsLanguages(
     const primary = members.find((m) => m.parent_file_id == null);
     if (!primary || primary.no_translation) continue;
     if (!isVisuals(primary)) continue;
-    const docLangs = new Set(
-      members
-        .map((m) => m.language || (m.parent_file_id == null ? defaultLang : ''))
-        .filter((l): l is string => !!l),
-    );
-    if (docLangs.size >= 2) docLangs.forEach((l) => langs.add(l));
+    for (const m of members) {
+      const l = m.language || (m.parent_file_id == null ? defaultLang : '');
+      if (l) langs.add(l);
+    }
   }
   return [...langs].sort();
 }

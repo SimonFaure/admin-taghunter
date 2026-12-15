@@ -51,6 +51,7 @@
   "stationVisualsShared": "Visuels balises : les mêmes pour toutes les langues.",
   "stationVisualsSharedHint": "Un seul jeu de visuels à installer sur le terrain, quelle que soit la langue de la partie.",
   "stationVisualsPerLanguage": "Visuels balises : un jeu par langue ({{languages}}).",
+  "stationVisualsPerLanguageNoList": "Visuels balises : un jeu par langue.",
   "stationVisualsPerLanguageHint": "Installez sur le terrain les visuels de la langue de la partie (document « Visuels balises » ci-dessous, une version par langue).",
   "notOwned": {
     "title": "Ce scénario n'est pas encore dans votre compte",

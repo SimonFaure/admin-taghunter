@@ -1,7 +1,8 @@
 /**
  * "Available in" - the languages an admin-owned scenario is meant to exist in,
  * plus the "cover contains text" tick and (D-049, tagquest/mystery/clash) the
- * manual "station visuals: the same for every language" tick. Admin only;
+ * "station visuals: the same for every language" tick (on by default; off =
+ * one set per language, never deduced from the files). Admin only;
  * renders nothing for a licensee's own scenario.
  *
  * The target languages cap validation: a language outside them can never be
@@ -24,12 +25,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
 /** D-049 station visuals state (backend/utils/StationVisuals.php fromFiles). */
 interface StationVisualsState {
+  /** The admin setting (default false = the same visuals for every language). */
   per_language: boolean;
   languages: string[];
-  /** Languages the "Visuels balises" document exists in (2+), whatever the setting. */
+  /** Languages the "Visuels balises" document exists in, whatever the setting. */
   document_languages: string[];
-  /** Set by hand to "the same for every language". */
-  shared_forced: boolean;
 }
 
 interface Meta {
@@ -129,11 +129,11 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
     }
   };
 
-  const toggleVisualsShared = async (value: boolean) => {
+  const setVisualsPerLanguage = async (perLanguage: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      const json = await post('scenario_overview.php?action=set_station_visuals_shared', { station_visuals_shared: value });
+      const json = await post('scenario_overview.php?action=set_station_visuals_per_language', { per_language: perLanguage });
       setMeta({ ...meta, station_visuals: json.station_visuals ?? null });
     } catch (e) {
       setError((e as Error).message);
@@ -143,7 +143,7 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
   };
 
   const visuals = meta.station_visuals ?? null;
-  const visualsDocLangs = (visuals?.document_languages ?? []).map((l) => l.toUpperCase()).join(', ');
+  const visualsDocLangs = (visuals?.document_languages ?? []).map((l) => l.toUpperCase());
 
   const choices = showAll
     ? SUPPORTED_LANGS
@@ -206,39 +206,31 @@ export function ScenarioTargetLanguages({ onValidatedChange }: Props) {
         Le visuel de couverture contient du texte (une version par langue cible est nécessaire)
       </label>
 
-      {/* D-049: station visuals per language or one set for all. */}
+      {/* D-049: station visuals per language or one set for all - the
+          admin's choice, default "the same for every language". */}
       {visuals && (
         <div className="mt-2">
-          <p className={`text-xs ${visuals.per_language ? 'text-amber-800' : 'text-gray-500'}`}>
-            {visuals.per_language ? (
-              <>
-                <strong>Visuels balises : un jeu par langue</strong> ({visualsDocLangs}), car le document « Visuels
-                balises » existe en plusieurs langues.
-              </>
-            ) : visuals.shared_forced ? (
-              <>
-                <strong>Visuels balises : les mêmes pour toutes les langues</strong> (réglé manuellement
-                {visualsDocLangs ? `, même si le document « Visuels balises » existe en ${visualsDocLangs}` : ''}).
-              </>
-            ) : (
-              <>
-                <strong>Visuels balises : les mêmes pour toutes les langues.</strong> Automatique : le document « Visuels
-                balises » n'existe que dans une langue.
-              </>
-            )}
-          </p>
           <label
-            className="mt-1 inline-flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer"
-            title="Coché : un seul jeu de visuels pour toutes les langues, même si le document « Visuels balises » a des versions dans d'autres langues. Décoché : automatique, selon les langues de ce document."
+            className="inline-flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer"
+            title="Coché (par défaut) : un seul jeu de visuels pour toutes les langues. Décoché : un jeu par langue, à ajouter en versions de langue du document « Visuels balises » (Détails du scénario > Fichiers)."
           >
             <input
               type="checkbox"
-              checked={visuals.shared_forced}
+              checked={!visuals.per_language}
               disabled={busy}
-              onChange={(e) => void toggleVisualsShared(e.target.checked)}
+              onChange={(e) => void setVisualsPerLanguage(!e.target.checked)}
             />
-            Visuels balises : les mêmes pour toutes les langues (réglage manuel)
+            Visuels balises : les mêmes pour toutes les langues
           </label>
+          <p className={`text-xs ${visuals.per_language ? 'text-amber-800' : 'text-gray-500'}`}>
+            {visuals.per_language
+              ? visualsDocLangs.length > 0
+                ? `Un jeu par langue : visuels disponibles en ${visualsDocLangs.join(', ')}. Playground indique au lancement ceux à installer.`
+                : 'Un jeu par langue, mais aucun document « Visuels balises » pour l\'instant.'
+              : visualsDocLangs.length > 1
+                ? `Un seul jeu de visuels pour toutes les langues, alors que le document « Visuels balises » existe en ${visualsDocLangs.join(', ')} : décochez si chaque langue a ses propres visuels.`
+                : 'Un seul jeu de visuels pour toutes les langues.'}
+          </p>
         </div>
       )}
 

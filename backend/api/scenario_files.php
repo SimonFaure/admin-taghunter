@@ -275,7 +275,7 @@ function handleGetScenario($pdo) {
     $stmt = $pdo->prepare("
         SELECT s.id, s.title, s.description, s.uniqid, s.medias, s.data,
                s.game_type, s.scenario_type, IFNULL(s.version, '1.0') as version, s.client_id,
-               s.validated_languages, s.station_visuals_shared, c.email as client_email
+               s.validated_languages, s.station_visuals_per_language, c.email as client_email
         FROM scenarios s
         LEFT JOIN clients c ON s.client_id = c.id
         WHERE s.uniqid = ?
@@ -415,9 +415,8 @@ function handleGetScenario($pdo) {
     if (in_array($scenario['game_type'], StationVisuals::GAME_TYPES, true)) {
         $sv = StationVisuals::forScenario($pdo, $scenario, $servedLangs);
         $stationVisuals = [
-            'per_language'  => $sv['per_language'],
-            'languages'     => $sv['languages'],
-            'shared_forced' => $sv['shared_forced'],
+            'per_language' => $sv['per_language'],
+            'languages'    => $sv['languages'],
         ];
     }
 
