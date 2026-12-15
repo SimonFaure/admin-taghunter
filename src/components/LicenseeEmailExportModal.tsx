@@ -131,7 +131,13 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
   const [excludeStatsExcluded, setExcludeStatsExcluded] = useState(false);
+  // Licensees flagged "Exclure de l'export des e-mails" on their page.
+  const [includeExportExcluded, setIncludeExportExcluded] = useState(false);
   const [applySearch, setApplySearch] = useState(searchTerm.trim() !== '');
+  // Licensees unticked by hand in the result list. Kept across filter changes,
+  // so one unticked earlier stays unticked if it comes back.
+  const [unchecked, setUnchecked] = useState<Set<string>>(() => new Set());
+  const exportExcludedCount = useMemo(() => clients.filter((c) => c.email_export_excluded).length, [clients]);
 
   const [separator, setSeparator] = useState<Separator>('comma');
   const [columns, setColumns] = useState<Set<string>>(() => new Set(DEFAULT_COLUMNS));
@@ -178,6 +184,7 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
       if (createdTo && (!created || created > createdTo)) return false;
 
       if (excludeStatsExcluded && c.stats_excluded_global) return false;
+      if (!includeExportExcluded && c.email_export_excluded) return false;
 
       if (applySearch && term) {
         const hit =
@@ -189,7 +196,7 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
       return true;
     });
   }, [rows, appStatuses, appCombine, languages, licenseTypes, channelSet, versionMode, versionValue, company, phone,
-    createdFrom, createdTo, excludeStatsExcluded, applySearch, searchTerm]);
+    createdFrom, createdTo, excludeStatsExcluded, includeExportExcluded, applySearch, searchTerm]);
 
   // One row per address (two licensees can share an e-mail).
   const uniqueRows = useMemo(() => {
@@ -202,7 +209,14 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
     });
   }, [filtered]);
 
-  const emailText = uniqueRows.map((r) => r.client.email.trim()).join(SEPARATORS[separator].value);
+  // What actually gets copied / downloaded: the matching rows still ticked.
+  const selectedRows = useMemo(() => uniqueRows.filter((r) => !unchecked.has(r.client.id)), [uniqueRows, unchecked]);
+  const emailText = selectedRows.map((r) => r.client.email.trim()).join(SEPARATORS[separator].value);
+  const setAllShown = (checked: boolean) => {
+    const next = new Set(unchecked);
+    uniqueRows.forEach((r) => (checked ? next.delete(r.client.id) : next.add(r.client.id)));
+    setUnchecked(next);
+  };
   const chosenColumns = COLUMNS.filter((col) => col.key === 'email' || columns.has(col.key));
   const fileName = `licencies-emails-${new Date().toISOString().slice(0, 10)}`;
 
@@ -219,7 +233,9 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
     setCreatedFrom('');
     setCreatedTo('');
     setExcludeStatsExcluded(false);
+    setIncludeExportExcluded(false);
     setApplySearch(false);
+    setUnchecked(new Set());
   };
 
   const copyEmails = async () => {
@@ -253,14 +269,14 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
     const esc = (s: string) => (/[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
     const lines = [
       chosenColumns.map((col) => esc(col.label)).join(';'),
-      ...uniqueRows.map((r) => chosenColumns.map((col) => esc(col.get(r))).join(';')),
+      ...selectedRows.map((r) => chosenColumns.map((col) => esc(col.get(r))).join(';')),
     ];
     downloadBlob(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${fileName}.csv`);
   };
 
   const exportXlsx = async () => {
     const XLSX = await import('xlsx');
-    const aoa = [chosenColumns.map((col) => col.label), ...uniqueRows.map((r) => chosenColumns.map((col) => col.get(r)))];
+    const aoa = [chosenColumns.map((col) => col.label), ...selectedRows.map((r) => chosenColumns.map((col) => col.get(r)))];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = chosenColumns.map((col) => ({ wch: col.width }));
     const wb = XLSX.utils.book_new();
@@ -272,7 +288,7 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
     );
   };
 
-  const empty = uniqueRows.length === 0;
+  const empty = selectedRows.length === 0;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={onClose}>
@@ -420,6 +436,15 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
                 />
                 Exclure les licenciés exclus des statistiques globales (comptes de test)
               </label>
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={includeExportExcluded}
+                  onChange={(e) => setIncludeExportExcluded(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300"
+                />
+                Inclure les licenciés exclus de l'export ({exportExcludedCount})
+              </label>
               {searchTerm.trim() !== '' && (
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input
@@ -439,19 +464,58 @@ export function LicenseeEmailExportModal({ clients, searchTerm, onClose }: Props
             <div className="flex items-baseline justify-between">
               <h4 className="text-sm font-semibold text-slate-900">Résultat</h4>
               <span className="text-sm text-slate-600">
-                <strong className="text-slate-900">{uniqueRows.length}</strong> e-mail{uniqueRows.length > 1 ? 's' : ''}
+                <strong className="text-slate-900">{selectedRows.length}</strong> e-mail{selectedRows.length > 1 ? 's' : ''} sélectionné
+                {selectedRows.length > 1 ? 's' : ''} sur {uniqueRows.length}
                 {filtered.length !== uniqueRows.length && ` (${filtered.length - uniqueRows.length} doublon(s) retiré(s))`}
-                {' '}sur {clients.length} licenciés
               </span>
             </div>
 
-            <textarea
-              readOnly
-              value={emailText}
-              rows={8}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono bg-slate-50 focus:outline-none"
-              placeholder="Aucun licencié ne correspond aux filtres."
-            />
+            <div className="border border-slate-300 rounded-lg overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-xs">
+                <label className="flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={uniqueRows.length > 0 && selectedRows.length === uniqueRows.length}
+                    ref={(el) => {
+                      if (el) el.indeterminate = selectedRows.length > 0 && selectedRows.length < uniqueRows.length;
+                    }}
+                    onChange={(e) => setAllShown(e.target.checked)}
+                    disabled={uniqueRows.length === 0}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Tout cocher / décocher
+                </label>
+                <span className="text-slate-500">{clients.length} licenciés au total</span>
+              </div>
+              <ul className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                {uniqueRows.length === 0 ? (
+                  <li className="px-3 py-6 text-center text-sm text-slate-500">Aucun licencié ne correspond aux filtres.</li>
+                ) : (
+                  uniqueRows.map(({ client: c }) => {
+                    const on = !unchecked.has(c.id);
+                    return (
+                      <li key={c.id}>
+                        <label className={`flex items-start gap-2 px-3 py-1.5 cursor-pointer hover:bg-slate-50 ${on ? '' : 'opacity-50'}`}>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            onChange={() => setUnchecked(toggle(unchecked, c.id))}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                          />
+                          <span className="min-w-0">
+                            <span className="block text-sm text-slate-900 truncate">
+                              {c.name || '-'}
+                              {c.company && <span className="text-slate-500"> · {c.company}</span>}
+                            </span>
+                            <span className="block text-xs font-mono text-slate-500 truncate">{c.email}</span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <select value={separator} onChange={(e) => setSeparator(e.target.value as Separator)} className={selectCls}>

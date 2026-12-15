@@ -59,6 +59,8 @@ export interface Client {
   stats_disabled?: boolean;
   // Tester: also receives scenario languages an admin has not validated yet.
   sees_draft_languages?: boolean;
+  // Admin-only: left out of Licenciés > "Exporter les e-mails" by default.
+  email_export_excluded?: boolean;
   created_at?: string;
   created_by?: string;
   updated_at?: string;
@@ -93,6 +95,7 @@ export interface CreateClientData {
   stats_disabled?: boolean;
   // Tester: also receives scenario languages an admin has not validated yet.
   sees_draft_languages?: boolean;
+  email_export_excluded?: boolean;
 }
 
 export interface UpdateClientData extends Partial<CreateClientData> {

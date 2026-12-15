@@ -211,6 +211,8 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
     stats_disabled: false,
     // Tester: sees unvalidated scenario languages (admin-only).
     sees_draft_languages: false,
+    // Left out of Licenciés > Exporter les e-mails (admin-only).
+    email_export_excluded: false,
   });
   const [resettingStats, setResettingStats] = useState(false);
 
@@ -587,6 +589,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
         stats_excluded_global: Number(data.stats_excluded_global) === 1,
         stats_disabled: Number(data.stats_disabled) === 1,
         sees_draft_languages: Number(data.sees_draft_languages) === 1,
+        email_export_excluded: Number(data.email_export_excluded) === 1,
       });
     }
     setLoading(false);
@@ -657,6 +660,7 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
       stats_excluded_global: formData.stats_excluded_global,
       stats_disabled: formData.stats_disabled,
       sees_draft_languages: formData.sees_draft_languages,
+      email_export_excluded: formData.email_export_excluded,
     });
 
     if (error) {
@@ -1027,6 +1031,21 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
                 placeholder="Informations complémentaires sur le licencié…"
               />
             </div>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.email_export_excluded}
+                onChange={(e) => setFormData({ ...formData, email_export_excluded: e.target.checked })}
+                className="mt-1 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+              />
+              <span>
+                <span className="block text-sm font-medium text-slate-700">Exclure de l'export des e-mails</span>
+                <span className="block text-xs text-slate-500">
+                  Ce licencié n'apparaît pas dans Licenciés › Exporter les e-mails (sauf si vous y cochez « Inclure les licenciés exclus de l'export »).
+                </span>
+              </span>
+            </label>
 
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <div className="flex items-center gap-2">

@@ -103,8 +103,9 @@ function formatClientData($client) {
     if (array_key_exists('report_use_brand_logo', $client)) {
         $client['report_use_brand_logo'] = (bool)$client['report_use_brand_logo'];
     }
-    // Per-client statistics flags (add_client_stats_flags.sql).
-    foreach (['stats_excluded_global', 'stats_disabled', 'sees_draft_languages'] as $flag) {
+    // Per-client statistics flags (add_client_stats_flags.sql) + e-mail export
+    // exclusion (add_client_email_export_excluded.sql).
+    foreach (['stats_excluded_global', 'stats_disabled', 'sees_draft_languages', 'email_export_excluded'] as $flag) {
         if (array_key_exists($flag, $client)) {
             $client[$flag] = (bool)$client[$flag];
         }
@@ -384,7 +385,8 @@ try {
             if (($_SESSION['user_type'] ?? '') === 'admin') {
                 // sees_draft_languages: tester flag - this client also gets the
                 // scenario languages an admin has not validated yet.
-                foreach (['stats_excluded_global', 'stats_disabled', 'sees_draft_languages'] as $flag) {
+                // email_export_excluded: left out of Licenciés > Exporter les e-mails.
+                foreach (['stats_excluded_global', 'stats_disabled', 'sees_draft_languages', 'email_export_excluded'] as $flag) {
                     if (array_key_exists($flag, $data)) {
                         $updates[] = "$flag = ?";
                         $values[] = $data[$flag] ? 1 : 0;
