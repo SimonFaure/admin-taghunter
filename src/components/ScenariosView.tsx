@@ -13,6 +13,7 @@ import { DIFFICULTY_LEVELS, coerceDifficulty, formatDifficultyStars, getDifficul
 import { normalizeUnivers } from '../types/univers';
 import { formatLangCode, scenarioLanguagesFromData } from '../types/scenarioLanguages';
 import { detectLanguageFromFileName, fileBaseName } from '../lib/fileNameLanguage';
+import { canPreviewFile } from '../lib/filePreview';
 import { listRegisteredAdapters } from '../scenarios';
 import { GameTypeIcon } from './icons/GameTypeIcons';
 import { HelpButton } from '../help';
@@ -863,6 +864,12 @@ export function ScenariosView({
     document.body.removeChild(a);
   };
 
+  /** Open the file in a new tab instead of saving it (eye button). */
+  const handleViewFile = (file: { file_path?: string }) => {
+    if (!file.file_path) return;
+    window.open(`${MEDIA_BASE_URL}/media/${file.file_path}`, '_blank', 'noopener');
+  };
+
   const handleDownloadZip = async () => {
     if (!selectedScenario?.uniqid) return;
     try {
@@ -1489,6 +1496,16 @@ export function ScenariosView({
                               title="Ajouter une version linguistique de ce fichier"
                             >
                               <Plus className="w-4 h-4" />
+                            </button>
+                          )}
+                          {canPreviewFile(file.mime_type, file.file_path, file.name) && (
+                            <button
+                              onClick={() => handleViewFile(file)}
+                              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all"
+                              title="Ouvrir sans télécharger"
+                              aria-label="Ouvrir sans télécharger"
+                            >
+                              <Eye className="w-4 h-4" />
                             </button>
                           )}
                           <button

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe } from 'lucide-react';
+import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe } from 'lucide-react';
+import { canPreviewFile, openFileInNewTab, previewMimeType } from '../../lib/filePreview';
 import { formatLangCode } from '../../types/scenarioLanguages';
 import { secureAuth } from '../../lib/secureAuth';
 import { authFetch } from '../../lib/authFetch';
@@ -183,6 +184,7 @@ export function ScenarioDetailView() {
   const [servedLanguages, setServedLanguages] = useState<string[]>([]);
   const [stationVisuals, setStationVisuals] = useState<StationVisualsInfo | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<number | null>(null);
+  const [viewingFileId, setViewingFileId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -453,6 +455,25 @@ export function ScenarioDetailView() {
     } finally {
       setDownloadingFileId(null);
     }
+  };
+
+  /** Open one file in a new browser tab instead of saving it (eye button). */
+  const handleViewFile = async (fileId: number, mime: string | null, filename: string) => {
+    const type = previewMimeType(mime, filename);
+    if (!type) return;
+    setViewingFileId(fileId);
+    setDownloadError(null);
+    const error = await openFileInNewTab(
+      () =>
+        fetch(`${API_BASE_URL}/scenario_files.php?action=download_file&id=${encodeURIComponent(fileId)}`, {
+          credentials: 'include',
+          headers: getAuthHeaders(),
+        }),
+      type,
+      t('openFailed'),
+    );
+    if (error) setDownloadError(error);
+    setViewingFileId(null);
   };
 
   if (loadingScenario) {
@@ -918,27 +939,64 @@ export function ScenarioDetailView() {
                                 const edBusy = downloadingFileId === ed.id;
                                 const current = ed.id === file.id;
                                 const lang = (ed.language ?? '?').toUpperCase();
+                                const edViewable = canPreviewFile(ed.mime_type, ed.filename);
+                                const edViewing = viewingFileId === ed.id;
+                                const chipColors = current
+                                  ? 'bg-slate-700 text-white hover:bg-slate-600'
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
                                 return (
-                                  <button
-                                    key={ed.id}
-                                    onClick={() => handleDownloadFile(ed.id, editionDownloadName(file.name, ed))}
-                                    disabled={downloadingFileId !== null}
-                                    title={`${t('downloadLanguageVersion', { lang })} - ${formatFileSize(ed.file_size)}`}
-                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold uppercase transition-colors ${
-                                      current
-                                        ? 'bg-slate-700 text-white hover:bg-slate-600'
-                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                    } ${downloadingFileId !== null && !edBusy ? 'opacity-60 cursor-not-allowed' : ''}`}
-                                  >
-                                    {edBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                                    {lang}
-                                  </button>
+                                  <span key={ed.id} className="inline-flex items-stretch">
+                                    <button
+                                      onClick={() => handleDownloadFile(ed.id, editionDownloadName(file.name, ed))}
+                                      disabled={downloadingFileId !== null}
+                                      title={`${t('downloadLanguageVersion', { lang })} - ${formatFileSize(ed.file_size)}`}
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-semibold uppercase transition-colors ${
+                                        edViewable ? 'rounded-l' : 'rounded'
+                                      } ${chipColors} ${downloadingFileId !== null && !edBusy ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                    >
+                                      {edBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                                      {lang}
+                                    </button>
+                                    {edViewable && (
+                                      <button
+                                        onClick={() => handleViewFile(ed.id, ed.mime_type, ed.filename)}
+                                        disabled={edViewing}
+                                        title={t('openLanguageVersion', { lang })}
+                                        aria-label={t('openLanguageVersion', { lang })}
+                                        className={`inline-flex items-center px-1 py-0.5 rounded-r border-l transition-colors ${chipColors} ${
+                                          current ? 'border-slate-500' : 'border-slate-200'
+                                        }`}
+                                      >
+                                        {edViewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eye className="w-3 h-3" />}
+                                      </button>
+                                    )}
+                                  </span>
                                 );
                               })}
                             </div>
                           )}
                         </div>
                       </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                      {canPreviewFile(file.mime_type, file.filename) && (
+                        <button
+                          onClick={() => handleViewFile(file.id, file.mime_type, file.filename)}
+                          disabled={viewingFileId === file.id}
+                          title={t('openFile')}
+                          aria-label={t('openFile')}
+                          className={`inline-flex items-center justify-center p-2 rounded-lg transition-all ${
+                            viewingFileId === file.id
+                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95'
+                          }`}
+                        >
+                          {viewingFileId === file.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDownloadFile(file.id, file.name || file.filename)}
                         disabled={busy}
@@ -956,6 +1014,7 @@ export function ScenarioDetailView() {
                         )}
                         {t('download')}
                       </button>
+                      </div>
                     </li>
                   );
                 })}
