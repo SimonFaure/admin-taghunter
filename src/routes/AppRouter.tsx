@@ -37,6 +37,7 @@ import { MyHelpView } from '../components/client/MyHelpView';
 import { MyReleasesView } from '../components/client/MyReleasesView';
 import { PlaygroundLiveRankingsView } from '../components/client/PlaygroundLiveRankingsView';
 import { TutorialVideoDownloadsView } from '../components/client/TutorialVideoDownloadsView';
+import { MyResourcesView } from '../components/client/MyResourcesView';
 import { OrdersCatalogView } from '../components/client/orders/OrdersCatalogView';
 import { MyOrderRequestsView, MyOrderRequestDetailView } from '../components/client/orders/MyOrderRequestsView';
 
@@ -120,6 +121,7 @@ export function AppRouter() {
             <Route path="playground-rankings" element={<PlaygroundLiveRankingsView />} />
             <Route path="game-types" element={<GameTypesView />} />
             <Route path="tutorial-downloads" element={<TutorialVideoDownloadsView />} />
+            <Route path="resources" element={<MyResourcesView />} />
             <Route path="statistics" element={<ClientStatisticsView />} />
             <Route path="customers" element={<MyCustomersView />} />
             <Route path="customers/:id" element={<MyCustomerDetailView />} />

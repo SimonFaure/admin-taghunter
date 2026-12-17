@@ -1,0 +1,225 @@
+// D-063 Ressources (licensee files that replace the licensee Dropbox).
+// Backend: backend/api/resources.php. Memory: project_licensee_resources_d063.
+import { authFetch } from './authFetch';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
+const URL_BASE = `${API_BASE_URL}/resources.php`;
+
+export type ResourceProduct = 'playground' | 'go' | 'spot';
+export const RESOURCE_PRODUCTS: { id: ResourceProduct; label: string }[] = [
+  { id: 'playground', label: 'Tag Hunter' },
+  { id: 'go', label: 'GO' },
+  { id: 'spot', label: 'SPOT' },
+];
+
+export const PRODUCT_LABEL: Record<ResourceProduct, string> = { playground: 'Tag Hunter', go: 'GO', spot: 'SPOT' };
+
+/** Languages a resource can be tagged with (empty = every language). */
+export const RESOURCE_LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'ru', 'ja', 'zh', 'ar'] as const;
+
+export type HiddenReason = 'product' | 'billing' | null;
+
+export interface ResourceItem {
+  id: number;
+  kind: 'file' | 'link';
+  title: string;
+  description: string | null;
+  url: string | null;
+  original_name: string | null;
+  file_size: number;
+  mime_type: string | null;
+  language: string | null;
+  is_new: boolean;
+  updated_at: string;
+  // admin only
+  section_id?: number | null;
+  client_id?: number | null;
+  products?: ResourceProduct[];
+  created_at?: string;
+  // admin preview only
+  hidden_reason?: HiddenReason;
+}
+
+export interface ResourceSection {
+  id: number;
+  name: string;
+  name_i18n: { en?: string; es?: string };
+  sort_order: number;
+  items: ResourceItem[];
+}
+
+export type ScenarioFileCategory = 'game' | 'communication' | 'social';
+
+export interface ScenarioKit {
+  id: number;
+  uniqid: string;
+  title: string;
+  game_type: string;
+  cover: string | null;
+  counts: Partial<Record<ScenarioFileCategory, number>>;
+  hidden_reason: HiddenReason;
+}
+
+export interface ProductState {
+  enabled: boolean;
+  billing_ok: boolean;
+  active: boolean;
+  reason: 'off' | 'billing' | null;
+}
+
+export interface ResourcesView {
+  language: string;
+  products: Record<ResourceProduct, ProductState>;
+  private: ResourceItem[];
+  sections: ResourceSection[];
+  scenarios: ScenarioKit[];
+}
+
+async function json<T>(res: Response): Promise<T> {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body && (body as { error?: string }).error) || `HTTP ${res.status}`);
+  return body as T;
+}
+
+const post = (action: string, body: unknown) =>
+  authFetch(`${URL_BASE}?action=${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+export const resourcesApi = {
+  list: async () => json<ResourcesView>(await authFetch(`${URL_BASE}?action=list`)),
+  previewAs: async (clientId: number) =>
+    json<ResourcesView>(await authFetch(`${URL_BASE}?action=preview_as&client_id=${clientId}`)),
+  adminList: async () => json<{ sections: ResourceSection[] }>(await authFetch(`${URL_BASE}?action=admin_list`)),
+  privateList: async (clientId: number) =>
+    json<{ items: ResourceItem[] }>(await authFetch(`${URL_BASE}?action=private_list&client_id=${clientId}`)),
+  saveSection: async (s: { id?: number; name: string; name_i18n: { en?: string; es?: string } }) =>
+    json<{ section: ResourceSection }>(await post('section_save', s)),
+  deleteSection: async (id: number) => json<{ success: true }>(await post('section_delete', { id })),
+  reorderSections: async (ids: number[]) => json<{ success: true }>(await post('section_reorder', { ids })),
+  saveLink: async (l: {
+    id?: number;
+    section_id?: number;
+    client_id?: number;
+    title: string;
+    description?: string | null;
+    url: string;
+    products?: ResourceProduct[];
+    language?: string | null;
+  }) => json<{ item: ResourceItem }>(await post('link_save', l)),
+  updateItem: async (u: {
+    id: number;
+    title?: string;
+    description?: string | null;
+    products?: ResourceProduct[];
+    language?: string | null;
+    section_id?: number;
+  }) => json<{ item: ResourceItem }>(await post('item_update', u)),
+  deleteItem: async (id: number) => json<{ success: true }>(await post('item_delete', { id })),
+};
+
+/** The token authFetch sends (admin and licensee alike). */
+export function currentToken(): string | null {
+  try {
+    return localStorage.getItem('auth_token');
+  } catch {
+    return null;
+  }
+}
+
+/** A plain link that streams the file (the API also reads ?token=). */
+export function resourceFileUrl(id: number, token: string | null, inline = false): string {
+  const p = new URLSearchParams({ action: 'download', id: String(id) });
+  if (inline) p.set('inline', '1');
+  if (token) p.set('token', token);
+  return `${URL_BASE}?${p.toString()}`;
+}
+
+export function resourceZipUrl(sectionId: number, token: string | null, lang: string, allLanguages: boolean): string {
+  const p = new URLSearchParams({ action: 'zip', section_id: String(sectionId) });
+  if (allLanguages) p.set('all_languages', '1');
+  else p.set('lang', lang);
+  if (token) p.set('token', token);
+  return `${URL_BASE}?${p.toString()}`;
+}
+
+/** Section name in the UI language (EN/ES when set, French otherwise). */
+export function sectionName(s: Pick<ResourceSection, 'name' | 'name_i18n'>, lang: string): string {
+  const l = lang.slice(0, 2) as 'en' | 'es';
+  return (s.name_i18n && s.name_i18n[l]) || s.name;
+}
+
+/** Shown to this viewer by default: no language, or the viewer's language. */
+export function inViewerLanguage(item: Pick<ResourceItem, 'language'>, lang: string): boolean {
+  return !item.language || item.language === lang.slice(0, 2);
+}
+
+export function formatBytes(n: number): string {
+  if (!n) return '';
+  if (n < 1024) return `${n} o`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} Ko`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1).replace('.0', '')} Mo`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} Go`;
+}
+
+/**
+ * Upload one file with progress (fetch cannot report it). Resolves with the
+ * created/replaced item; rejects with the API error code.
+ */
+export function uploadResource(
+  fields: Record<string, string>,
+  file: File,
+  onProgress: (loaded: number, total: number) => void,
+  action: 'upload' | 'replace' = 'upload',
+): { promise: Promise<ResourceItem>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const promise = new Promise<ResourceItem>((resolve, reject) => {
+    xhr.open('POST', `${URL_BASE}?action=${action}`);
+    let token = '';
+    try {
+      token = localStorage.getItem('auth_token') || '';
+    } catch {
+      /* no storage */
+    }
+    if (token) xhr.setRequestHeader('X-Auth-Token', token);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded, e.total);
+    };
+    xhr.onload = () => {
+      let body: { item?: ResourceItem; error?: string } = {};
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* non-JSON error page (e.g. 413 from the server) */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body.item) resolve(body.item);
+      else reject(new Error(body.error || (xhr.status === 413 ? 'file_too_large' : `HTTP ${xhr.status}`)));
+    };
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.onabort = () => reject(new Error('abort'));
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    fd.append('file', file);
+    xhr.send(fd);
+  });
+  return { promise, abort: () => xhr.abort() };
+}
+
+/** French text for an API error code (admin screens are French only). */
+export function adminErrorText(code: string): string {
+  const map: Record<string, string> = {
+    products_required: 'Cochez au moins un produit.',
+    file_too_large: 'Fichier trop volumineux (512 Mo maximum).',
+    file_type_refused: 'Ce type de fichier est refusé.',
+    invalid_url: 'Adresse du lien invalide.',
+    title_required: 'Le titre est obligatoire.',
+    name_required: 'Le nom est obligatoire.',
+    section_not_empty: "La rubrique n'est pas vide : déplacez ou supprimez d'abord ses fichiers.",
+    resources_unavailable: 'Ressources indisponibles : la migration de la base de données n’a pas encore été passée.',
+    network: 'Erreur réseau.',
+    abort: 'Envoi annulé.',
+  };
+  return map[code] || code;
+}

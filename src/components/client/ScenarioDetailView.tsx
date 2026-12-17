@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe } from 'lucide-react';
 import { canPreviewFile, openFileInNewTab, previewMimeType } from '../../lib/filePreview';
 import { formatLangCode } from '../../types/scenarioLanguages';
@@ -46,7 +46,13 @@ interface ScenarioFile {
   created_at?: string;
   /** Every released language edition of this document, this one included. */
   editions?: ScenarioFileEdition[];
+  /** D-063: heading the file is listed under. */
+  category?: FileCategory;
 }
+
+/** D-063 scenario file categories, in page order. */
+type FileCategory = 'game' | 'communication' | 'social';
+const FILE_CATEGORIES: FileCategory[] = ['game', 'communication', 'social'];
 
 interface ScenarioFileEdition {
   id: number;
@@ -179,6 +185,25 @@ export function ScenarioDetailView() {
   // Files across every language edition; above files.length when translated
   // versions exist, which offers the "all languages" ZIP.
   const [editionsCount, setEditionsCount] = useState(0);
+  // D-063: files under their category heading (game files first); headings
+  // only when some file is not a game file.
+  const { t: tRes } = useTranslation('resources');
+  const location = useLocation();
+  const fileGroups = useMemo(
+    () =>
+      FILE_CATEGORIES.map((category) => ({
+        category,
+        files: files.filter((f) => (f.category ?? 'game') === category),
+      })).filter((g) => g.files.length > 0),
+    [files],
+  );
+  const showFileHeadings = fileGroups.some((g) => g.category !== 'game');
+  // "Par scénario" links land on #files-<category>: scroll there once loaded.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!id.startsWith('files-') || files.length === 0) return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [location.hash, files.length]);
   // The languages this licensee is served the scenario in, and (D-049) the
   // station visuals rule; null = a game type without station visuals.
   const [servedLanguages, setServedLanguages] = useState<string[]>([]);
@@ -887,9 +912,15 @@ export function ScenarioDetailView() {
               </div>
             </div>
 
-            {files.length > 0 && (
+            {fileGroups.map((group) => (
+              <div key={group.category} id={`files-${group.category}`} className="scroll-mt-6">
+              {showFileHeadings && (
+                <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {tRes(`category.${group.category}`)} · {group.files.length}
+                </h4>
+              )}
               <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
-                {files.map((file) => {
+                {group.files.map((file) => {
                   const busy = downloadingFileId === file.id;
                   const editions = file.editions ?? [];
                   // Some edition is in the viewer's UI language (it may not be the
@@ -1019,7 +1050,8 @@ export function ScenarioDetailView() {
                   );
                 })}
               </ul>
-            )}
+              </div>
+            ))}
 
             {downloadError && (
               <div className="flex items-center gap-2 p-3 mt-3 bg-red-50 rounded-lg text-sm text-red-600">

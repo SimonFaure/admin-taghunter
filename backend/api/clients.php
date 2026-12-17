@@ -538,6 +538,16 @@ try {
                 [$id]
             );
 
+            // D-063: the licensee's private resources (rows go with the FK
+            // cascade; their files live in backend/storage/resources/private/<id>).
+            $privateDir = __DIR__ . '/../storage/resources/private/' . (int)$id;
+            if (is_dir($privateDir)) {
+                foreach (glob($privateDir . '/*') ?: [] as $f) {
+                    if (is_file($f)) @unlink($f);
+                }
+                @rmdir($privateDir);
+            }
+
             $response = ['message' => 'Client deleted successfully'];
             Logger::log('clients', 'DELETE', 'delete', $userId, ['id' => $id], $response, 200);
             jsonResponse($response);

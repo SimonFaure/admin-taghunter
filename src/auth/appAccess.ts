@@ -22,6 +22,9 @@ export interface AppAccess {
   // controls) when the client has GO/Spot but NOT Playground. This replaces the
   // old standalone `go_client_only` flag.
   scenariosGoOnly: boolean;
+  // D-063: the licensee can see at least one resource (set by ClientLayout
+  // from resources.php, not from the auth payload).
+  resources?: boolean;
 }
 
 export function getAppAccess(user: AuthUser | null | undefined): AppAccess {

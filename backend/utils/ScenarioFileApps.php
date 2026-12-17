@@ -8,9 +8,13 @@
  * scenario through one of those apps. Stored on the PRIMARY file: language
  * variants follow their primary. NULL = every app.
  *
- * "Held apps" is either null (owner or admin: sees every file) or a list of
- * app codes (may be empty = no access at all).
+ * "Held apps" is either null (owner or admin: sees every file), a list of
+ * app codes (empty = no access at all), or false (D-063: holds the scenario,
+ * but no product counts any more - billing past grace or switched off - so
+ * the page opens and no file is offered).
  */
+require_once __DIR__ . '/LicenseeProducts.php';
+
 class ScenarioFileApps {
     const APPS = ['playground', 'go', 'spot'];
 
@@ -62,22 +66,29 @@ class ScenarioFileApps {
         }
         if ($premiumProductAccess) $held[] = 'playground';
         $held = array_values(array_unique($held));
+        if (!$held) return [];
+
+        // D-063: files only while a product counts (enabled + billing within
+        // grace, LicenseeProducts). Past that the licensee still holds the
+        // scenario (its page opens) but gets no file: `false`.
+        $state = LicenseeProducts::state($pdo, (int)$clientId);
+        $enabled = array_keys(array_filter($state, fn($s) => $s['enabled']));
+        $active = array_keys(array_filter($state, fn($s) => $s['active']));
+
         // The restriction only exists for Mystery scenarios (the only type
         // shared by Playground, GO and Spot): elsewhere any holder sees every file.
-        if ($held && !self::appliesTo($scenario)) return null;
+        if (!self::appliesTo($scenario)) return $active ? null : false;
+
         // Keep only the apps the licensee actually has (clients.*_enabled): a
         // GO/SPOT-only licensee must not get the Playground files through a
         // premium licence or an old (empty-mode) grant. When none of the held
         // apps is enabled, the licensee still holds the scenario: show the files
         // of the apps it does have.
-        if ($held) {
-            $enabled = self::enabledApps($pdo, $clientId);
-            if ($enabled) {
-                $usable = array_values(array_intersect($held, $enabled));
-                $held = $usable ?: $enabled;
-            }
-        }
-        return $held;
+        $usable = array_values(array_intersect($held, $enabled));
+        $held = $usable ?: $enabled;
+        // Then only those whose billing is within grace.
+        $held = array_values(array_intersect($held, $active));
+        return $held ?: false;
     }
 
     /** Apps switched on for this licensee (Playground, GO, Spot). */
@@ -101,6 +112,7 @@ class ScenarioFileApps {
     /** May a file restricted to `$fileApps` (stored value) be shown to `$held`? */
     public static function visible($fileApps, $held) {
         if ($held === null) return true;
+        if ($held === false) return false;
         $apps = self::parse($fileApps);
         if ($apps === null) return true;
         return (bool)array_intersect($apps, $held);
@@ -113,6 +125,7 @@ class ScenarioFileApps {
      */
     public static function filter(array $files, $held) {
         if ($held === null) return $files;
+        if ($held === false) return [];
         $primaryApps = [];
         foreach ($files as $f) {
             if ($f['parent_file_id'] === null) $primaryApps[(int)$f['id']] = $f['apps'] ?? null;

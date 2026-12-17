@@ -1,5 +1,5 @@
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, Home, Users, Settings, FileText, Code, Film, TrendingUp, Image, Shield, Activity, Package, Clock, CreditCard, Monitor, AlertTriangle, Languages, Rocket, Terminal, ChevronDown, ChevronRight, Video, FolderOpen, HelpCircle, Printer, Tags, LayoutGrid, FlaskConical, Smartphone, BookOpen, LayoutTemplate, Bug, Ticket, ShoppingCart, CalendarDays, Boxes } from 'lucide-react';
+import { LogOut, Home, Users, Settings, FileText, Code, Film, TrendingUp, Image, Shield, Activity, Package, Clock, CreditCard, Monitor, AlertTriangle, Languages, Rocket, Terminal, ChevronDown, ChevronRight, Video, FolderOpen, HelpCircle, Printer, Tags, LayoutGrid, FlaskConical, Smartphone, BookOpen, LayoutTemplate, Bug, Ticket, ShoppingCart, CalendarDays, Boxes, FolderDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -40,6 +40,7 @@ import { EventsListView } from './admin/events/EventsListView';
 import { OrderRequestsView } from './admin/orders/OrderRequestsView';
 import { OrderProductsView } from './admin/orders/OrderProductsView';
 import { CopyrightNotice } from './CopyrightNotice';
+import { AdminResourcesView } from './admin/resources/AdminResourcesView';
 
 type MenuItem = { id: string; label: string; icon: typeof Home; route?: string };
 type NavGroup = { id: string; label: string; icon: typeof Home; items: MenuItem[]; storageKey: string };
@@ -66,6 +67,8 @@ const mainMenuItems: MenuItem[] = [
 const mediaMenuItems: MenuItem[] = [
   { id: 'media', label: 'Bibliothèque', icon: Image },
   { id: 'game-types', label: 'Vidéos', icon: Video },
+  // D-063: files for the licensees (replaces the licensee Dropbox).
+  { id: 'resources', label: 'Ressources licenciés', icon: FolderDown },
   { id: 'creation-guides', label: 'Guides de création', icon: BookOpen, route: '/studio/guides' },
 ];
 
@@ -419,6 +422,8 @@ export function Dashboard() {
           {activeTab === 'orders-products' && <OrderProductsView />}
 
           {activeTab === 'game-types' && <GameTypesView />}
+
+          {activeTab === 'resources' && <AdminResourcesView />}
 
           {activeTab === 'translations' && <AdminTranslationsView initialScenarioUniqid={focusFor('translations')} />}
 

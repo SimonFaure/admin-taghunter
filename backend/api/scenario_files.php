@@ -7,6 +7,7 @@ require_once __DIR__ . '/../utils/ScenarioHashes.php';
 require_once __DIR__ . '/../utils/LocalizedCompat.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
 require_once __DIR__ . '/../utils/ScenarioFileApps.php';
+require_once __DIR__ . '/../utils/ScenarioFileCategory.php';
 require_once __DIR__ . '/../utils/StationVisuals.php';
 
 setCorsHeaders();
@@ -341,16 +342,18 @@ function handleGetScenario($pdo) {
     // version, the default cover otherwise. Absolute URLs and bare filenames
     // both pass through as stored.
     $gameVisual = ScenarioLanguages::gameVisual($medias['images'] ?? null, $viewerLang);
+    $categoryCol = ScenarioFileCategory::migrated($pdo) ? 'category' : 'NULL AS category';
     $stmt4 = $pdo->prepare("
-        SELECT id, name, name_i18n, language, parent_file_id, file_path, file_size, mime_type, created_at, apps
+        SELECT id, name, name_i18n, language, parent_file_id, file_path, file_size, mime_type, created_at, apps, $categoryCol
         FROM scenario_files WHERE scenario_id = ? ORDER BY created_at DESC
     ");
     $stmt4->execute([$scenario['id']]);
     // Only the documents meant for the apps this caller holds the scenario in,
-    // and only the language editions already released to them.
+    // and only the language editions already released to them. D-063: each
+    // carries its category (variants follow their primary).
     $files = resolveFilesForLanguage(
         filterReleasedVariants(
-            ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps),
+            ScenarioFileCategory::resolve(ScenarioFileApps::filter($stmt4->fetchAll(PDO::FETCH_ASSOC), $heldApps)),
             visibleLanguagesFor($pdo, $email, $scenario)
         ),
         $viewerLang,
@@ -396,6 +399,8 @@ function handleGetScenario($pdo) {
             'filename' => basename($f['file_path']),
             'language' => $f['language'],
             'created_at' => $f['created_at'],
+            // D-063: game | communication | social (heading on the page).
+            'category' => $f['category'] ?? ScenarioFileCategory::GAME,
             // Every released language edition, the one above included; each
             // `id` downloads through download_file like the main one.
             'editions' => array_map(function ($ed) {
@@ -948,10 +953,11 @@ function handleList($pdo) {
     $adminStmt->execute([$email]);
     $isAdmin = ($adminStmt->fetch(PDO::FETCH_ASSOC) !== false);
 
+    $categoryCol = ScenarioFileCategory::migrated($pdo) ? 'sf.category' : 'NULL AS category';
     $stmt = $pdo->prepare("
         SELECT sf.id, sf.scenario_id, sf.name, sf.name_i18n, sf.language,
                sf.parent_file_id, sf.file_path, sf.file_size, sf.mime_type, sf.created_at,
-               sf.no_translation, sf.doc_type, sf.apps,
+               sf.no_translation, sf.doc_type, sf.apps, $categoryCol,
                (SELECT COUNT(*) FROM scenario_file_texts t WHERE t.file_id = sf.id) AS texts_count
         FROM scenario_files sf
         WHERE sf.scenario_id = ?
@@ -959,7 +965,7 @@ function handleList($pdo) {
     ");
     $stmt->execute([$scenarioId]);
     // Files restricted to apps the caller does not hold this scenario in.
-    $files = ScenarioFileApps::filter($stmt->fetchAll(PDO::FETCH_ASSOC), $heldApps);
+    $files = ScenarioFileCategory::resolve(ScenarioFileApps::filter($stmt->fetchAll(PDO::FETCH_ASSOC), $heldApps));
 
     // A client never sees a variant in a language not validated yet.
     if (!$isAdmin) {
@@ -983,6 +989,8 @@ function handleList($pdo) {
             'language'       => $f['language'],
             'parent_file_id' => $f['parent_file_id'] !== null ? (int)$f['parent_file_id'] : null,
             'created_at'     => $f['created_at'],
+            // D-063 (variants carry their primary's).
+            'category'       => $f['category'],
         ];
         if ($isAdmin) {
             $decoded = $f['name_i18n'] ? json_decode($f['name_i18n'], true) : null;

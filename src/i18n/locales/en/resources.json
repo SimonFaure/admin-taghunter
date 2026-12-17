@@ -1,0 +1,34 @@
+{
+  "title": "My resources",
+  "description": "Logos, visuals, wallpapers, print files, manuals and communication kits: everything Tag Hunter provides for your business.",
+  "loading": "Loading resources…",
+  "error": "Could not load the resources.",
+  "retry": "Try again",
+  "empty": "No resources are available yet.",
+  "otherLanguages_one": "Also show the resource in another language",
+  "otherLanguages_other": "Also show the {{count}} resources in other languages",
+  "privateTitle": "My custom files",
+  "privateHint": "Made for you alone: booklets, banners, presentation file with your name…",
+  "isNew": "New",
+  "languageChip": "Resource in {{lang}}",
+  "preview": "Open without downloading",
+  "download": "Download",
+  "openLink": "Open",
+  "downloadAll_one": "Download all",
+  "downloadAll_other": "Download all ({{count}})",
+  "byScenario": "By scenario",
+  "byScenarioHint": "Communication kits and social media visuals for your scenarios. They are on each scenario's page.",
+  "searchScenario": "Search a scenario",
+  "noScenarioMatch": "No scenario matches.",
+  "category": {
+    "game": "Game files",
+    "communication": "Communication kit",
+    "social": "Social media"
+  },
+  "hidden": {
+    "product": "Product not enabled",
+    "billing": "Billing overdue"
+  },
+  "alsoTutorials": "Download the tutorial videos",
+  "alsoGuides": "Scenario creation guides"
+}

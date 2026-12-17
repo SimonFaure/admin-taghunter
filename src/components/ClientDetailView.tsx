@@ -15,6 +15,7 @@ import { GameTypeIcon } from './icons/GameTypeIcons';
 import { DurationCatalogCard, ScenarioDurationPicker, useDurationCatalog } from './go/durations';
 import { ScenarioAccessPicker, TrustedDevicesCard, type AccessMode } from './go/accessControl';
 import { AppPauseAdminCard } from './go/pauses';
+import { ClientPrivateResourcesCard } from './admin/resources/ClientPrivateResourcesCard';
 import { ScenarioLanguagePicker, type PlayerLanguages } from './go/playerLanguages';
 import { AdminGrantQrCode } from './go/AdminGrantQrCode';
 
@@ -1205,6 +1206,9 @@ export function ClientDetailView({ clientId, onBack }: ClientDetailViewProps) {
           )}
         </div>
       </div>
+
+      {/* D-063: files made for this licensee alone (whatever its products). */}
+      <ClientPrivateResourcesCard clientId={Number(clientId)} />
 
       {/* ── Per-app tabs (Playground / Go / Spot). All three always render; the
           enable toggle lives inside each tab. Disabled apps show an "Off" pill. ── */}

@@ -48,6 +48,7 @@ require_once __DIR__ . '/../utils/LocalizedCompat.php';
 require_once __DIR__ . '/../utils/LocalizedPath.php';
 require_once __DIR__ . '/../utils/ScenarioLanguages.php';
 require_once __DIR__ . '/../utils/ScenarioFileApps.php';
+require_once __DIR__ . '/../utils/ScenarioFileCategory.php';
 
 const TRANSLATION_LANGS = ['en','fr','es','de','it','pt','nl','pl','ru','ja','zh','ar'];
 
@@ -722,6 +723,24 @@ function handleSetFileMeta(PDO $pdo): void {
         }
         $sets[] = 'apps = ?';
         $params[] = $apps;
+    }
+
+    if (array_key_exists('category', $body)) {
+        // D-063: heading on the scenario page (Fichiers de jeu / Kit de
+        // communication / Réseaux sociaux). Primary only, variants follow.
+        if (!ScenarioFileCategory::migrated($pdo)) respond(['error' => 'Categories unavailable (migration pending)'], 503);
+        $parent = $pdo->prepare('SELECT parent_file_id FROM scenario_files WHERE id = ?');
+        $parent->execute([$fileId]);
+        if ($parent->fetchColumn() !== null) {
+            respond(['error' => 'Set the category on the main file'], 400);
+        }
+        try {
+            $category = ScenarioFileCategory::encode($body['category']);
+        } catch (InvalidArgumentException $e) {
+            respond(['error' => $e->getMessage()], 400);
+        }
+        $sets[] = 'category = ?';
+        $params[] = $category;
     }
 
     if (!$sets) respond(['error' => 'Nothing to update'], 400);

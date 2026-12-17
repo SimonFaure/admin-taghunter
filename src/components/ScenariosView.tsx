@@ -40,6 +40,13 @@ const FILE_APPS: { id: FileApp; label: string }[] = [
   { id: 'spot', label: 'Spot' },
 ];
 
+/** D-063: scenario file categories (scenario_files.category; null = game). */
+const FILE_CATEGORIES: { id: 'game' | 'communication' | 'social'; label: string }[] = [
+  { id: 'game', label: 'Fichiers de jeu' },
+  { id: 'communication', label: 'Kit de communication' },
+  { id: 'social', label: 'Réseaux sociaux' },
+];
+
 /** Display labels for scenario status / scenario_type values (keys unchanged). */
 const STATUS_LABELS: Record<string, string> = { draft: 'Brouillon', published: 'Publié', archived: 'Archivé' };
 const SCENARIO_TYPE_LABELS: Record<string, string> = {
@@ -849,6 +856,36 @@ export function ScenariosView({
     }
   };
 
+  /**
+   * D-063: heading the file is listed under on the licensee scenario page
+   * (Fichiers de jeu / Kit de communication / Réseaux sociaux). Main file only,
+   * language versions follow. Optimistic; reverts on failure.
+   */
+  const handleSetFileCategory = async (fileId: number, category: string) => {
+    const previous = scenarioFiles;
+    setScenarioFiles(
+      scenarioFiles.map((f) => (f.id === fileId || f.parent_file_id === fileId ? { ...f, category } : f)),
+    );
+    try {
+      const response = await authFetch(
+        `${API_BASE_URL}/scenario_translations.php?action=set_file_meta`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ file_id: fileId, category }),
+        },
+      );
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+        throw new Error(errorData.error || 'Impossible de modifier le fichier');
+      }
+    } catch (err) {
+      setScenarioFiles(previous);
+      alert(err instanceof Error ? err.message : 'Impossible de modifier le fichier');
+    }
+  };
+
   const handleDownloadFile = (file: { name?: string; file_path?: string }) => {
     if (!file.file_path) return;
     const url = `${MEDIA_BASE_URL}/media/${file.file_path}`;
@@ -1475,6 +1512,21 @@ export function ScenariosView({
                                     );
                                   })}
                                 </span>
+                              )}
+                              {!isVariant && (
+                                <select
+                                  value={file.category ?? 'game'}
+                                  onChange={(e) => handleSetFileCategory(file.id, e.target.value)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  title="Rubrique sous laquelle les licenciés voient ce fichier sur la page du scénario (les kits et visuels apparaissent aussi dans leurs Ressources)"
+                                  className="px-1 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600 text-[11px]"
+                                >
+                                  {FILE_CATEGORIES.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                      {c.label}
+                                    </option>
+                                  ))}
+                                </select>
                               )}
                             </p>
                           </div>

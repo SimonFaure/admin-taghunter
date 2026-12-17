@@ -1,0 +1,34 @@
+{
+  "title": "Mis recursos",
+  "description": "Logotipos, imágenes, fondos de pantalla, archivos de impresión, manuales y kits de comunicación: todo lo que Tag Hunter pone a su disposición para su actividad.",
+  "loading": "Cargando los recursos…",
+  "error": "No se pudieron cargar los recursos.",
+  "retry": "Reintentar",
+  "empty": "Todavía no hay ningún recurso disponible.",
+  "otherLanguages_one": "Ver también el recurso en otro idioma",
+  "otherLanguages_other": "Ver también los {{count}} recursos en otros idiomas",
+  "privateTitle": "Mis archivos personalizados",
+  "privateHint": "Preparados solo para usted: folletos, lonas, dossier de presentación con su nombre…",
+  "isNew": "Nuevo",
+  "languageChip": "Recurso en {{lang}}",
+  "preview": "Abrir sin descargar",
+  "download": "Descargar",
+  "openLink": "Abrir",
+  "downloadAll_one": "Descargar todo",
+  "downloadAll_other": "Descargar todo ({{count}})",
+  "byScenario": "Por escenario",
+  "byScenarioHint": "Kits de comunicación e imágenes para redes sociales de sus escenarios. Están en la página de cada escenario.",
+  "searchScenario": "Buscar un escenario",
+  "noScenarioMatch": "Ningún escenario coincide.",
+  "category": {
+    "game": "Archivos de juego",
+    "communication": "Kit de comunicación",
+    "social": "Redes sociales"
+  },
+  "hidden": {
+    "product": "Producto no activado",
+    "billing": "Facturación pendiente"
+  },
+  "alsoTutorials": "Descargar los vídeos tutoriales",
+  "alsoGuides": "Guías de creación de escenarios"
+}

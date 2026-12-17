@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   LogOut, Home, Film, LayoutGrid, Smartphone, Gamepad2, BarChart3, FileText, Building2, Ticket, Wallet,
-  ShoppingCart, Video, Download, HelpCircle, ChevronDown, MapPin, TabletSmartphone,
+  ShoppingCart, Video, Download, HelpCircle, ChevronDown, MapPin, TabletSmartphone, FolderDown,
 } from 'lucide-react';
+import { resourcesApi } from '../lib/resourcesApi';
 import { GUIDES_OPEN } from '../creation-guides/release';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -149,6 +150,8 @@ const NAV: NavSection[] = [
   {
     titleKey: 'navGroups.resources',
     entries: [
+      // D-063: files that replace the licensee Dropbox; shown once at least one is visible.
+      { to: '/my/resources', labelKey: 'nav.resources', icon: FolderDown, show: (a) => !!a.resources },
       { to: '/my/game-types', labelKey: 'nav.gameTypes', icon: Video, show: playground },
       // Download-only Tag Hunter default tutorial videos (mp4 + .vtt).
       { to: '/my/tutorial-downloads', labelKey: 'nav.tutorialDownloads', icon: Download, show: playground },
@@ -330,9 +333,26 @@ export function ClientLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // D-063: is there anything on the Ressources page for this licensee?
+  const [hasResources, setHasResources] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    resourcesApi
+      .list()
+      .then((v) => {
+        if (alive) setHasResources(v.private.length + v.sections.length + v.scenarios.length > 0);
+      })
+      .catch(() => {
+        /* migration not run yet, offline: no menu entry */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user?.user_id]);
+
   const access = useMemo(
-    () => getAppAccess(user),
-    [user?.playground_enabled, user?.go_enabled, user?.spot_enabled, user?.events_enabled, user?.orders_enabled, user?.orders_history], // eslint-disable-line react-hooks/exhaustive-deps
+    () => ({ ...getAppAccess(user), resources: hasResources }),
+    [user?.playground_enabled, user?.go_enabled, user?.spot_enabled, user?.events_enabled, user?.orders_enabled, user?.orders_history, hasResources], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Help only shows the chapters of the products enabled on this account (GO, Spot, Playground).
   const helpProducts = useMemo(

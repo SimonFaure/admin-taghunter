@@ -1,0 +1,34 @@
+{
+  "title": "Mes ressources",
+  "description": "Logos, visuels, fonds d'écran, fichiers d'impression, manuels et kits de communication : tout ce que Tag Hunter met à votre disposition pour votre activité.",
+  "loading": "Chargement des ressources…",
+  "error": "Impossible de charger les ressources.",
+  "retry": "Réessayer",
+  "empty": "Aucune ressource n'est disponible pour le moment.",
+  "otherLanguages_one": "Voir aussi la ressource dans une autre langue",
+  "otherLanguages_other": "Voir aussi les {{count}} ressources dans d'autres langues",
+  "privateTitle": "Mes fichiers personnalisés",
+  "privateHint": "Préparés pour vous seul : livrets, bâches, dossier de présentation à votre nom…",
+  "isNew": "Nouveau",
+  "languageChip": "Ressource en {{lang}}",
+  "preview": "Ouvrir sans télécharger",
+  "download": "Télécharger",
+  "openLink": "Ouvrir",
+  "downloadAll_one": "Tout télécharger",
+  "downloadAll_other": "Tout télécharger ({{count}})",
+  "byScenario": "Par scénario",
+  "byScenarioHint": "Kits de communication et visuels pour les réseaux sociaux de vos scénarios. Ils se trouvent sur la page de chaque scénario.",
+  "searchScenario": "Rechercher un scénario",
+  "noScenarioMatch": "Aucun scénario ne correspond.",
+  "category": {
+    "game": "Fichiers de jeu",
+    "communication": "Kit de communication",
+    "social": "Réseaux sociaux"
+  },
+  "hidden": {
+    "product": "Produit non activé",
+    "billing": "Facturation en retard"
+  },
+  "alsoTutorials": "Télécharger les vidéos tutorielles",
+  "alsoGuides": "Guides de création de scénarios"
+}
