@@ -26,10 +26,14 @@ final class DataRetention {
     const MAX_BATCHES = 20;
     const CHANCE = 200;
 
+    // ON HOLD (2026-12-18): switched on together with the privacy policy that
+    // announces these durations (public/legal/confidentialite.html).
+    const ENABLED = false;
+
     private static $ran = false;
 
     public static function maybePurge(): void {
-        if (self::$ran) return;
+        if (!self::ENABLED || self::$ran) return;
         self::$ran = true;
         try {
             if (mt_rand(1, self::CHANCE) !== 1) return;
