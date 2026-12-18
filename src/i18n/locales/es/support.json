@@ -1,0 +1,9 @@
+{
+  "title": "Contacto y soporte",
+  "emailLabel": "Soporte por correo electrónico",
+  "emailHours": "De lunes a viernes, de 9:00 a 18:00 (hora de París).",
+  "phoneLabel": "Urgencia por teléfono",
+  "phoneWhen": "Solo para una avería que bloquea una partida en curso, mismo horario.",
+  "goSpotLabel": "GO y SPOT",
+  "goSpotTip": "Pida a los jugadores que descarguen la aplicación antes del recorrido y vuelva a conectar los teléfonos a Internet para que las puntuaciones lleguen a Studio."
+}

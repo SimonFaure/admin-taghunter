@@ -2,5 +2,7 @@
   "madeBy": "Creado por",
   "rights": "Todos los derechos reservados",
   "version": "Versión",
-  "copyright": "© {{years}} Ludiom. Todos los derechos reservados."
+  "copyright": "© {{years}} Ludiom. Todos los derechos reservados.",
+  "legalNotice": "Aviso legal",
+  "privacy": "Privacidad"
 }

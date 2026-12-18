@@ -3,6 +3,7 @@ import { Database, CheckCircle, AlertCircle, Loader2, Crown } from 'lucide-react
 import { authFetch } from '../lib/authFetch';
 import { HelpButton } from '../help';
 import { CustomerTypesSettings } from './CustomerTypesSettings';
+import { SupportSettingsCard } from './SupportSettingsCard';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
 
@@ -105,6 +106,7 @@ export function SettingsView() {
       <div className="flex justify-end">
         <HelpButton chapter="settings" className="text-slate-400 hover:text-slate-700" />
       </div>
+      <SupportSettingsCard />
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div className="flex items-center space-x-3 mb-6">
           <div className="p-3 bg-blue-100 rounded-lg">

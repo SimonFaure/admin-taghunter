@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../database/Database.php';
+require_once __DIR__ . '/DataRetention.php';
 
 class Logger {
     private static $lastError = null;
@@ -27,6 +28,8 @@ class Logger {
 
             $db->execute($sql, $params);
             self::$lastError = null;
+            // D-059: trim old logs / GO scores now and then (never throws).
+            DataRetention::maybePurge();
             return true;
         } catch (Exception $e) {
             self::$lastError = $e->getMessage();

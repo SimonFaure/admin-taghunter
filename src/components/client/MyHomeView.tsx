@@ -15,6 +15,7 @@ import { HomeSearch } from './home/HomeSearch';
 import { HomeNotifications, iconButtonClass } from './home/HomeNotifications';
 import { GAME_TYPE_BG, HOME_GAME_TYPES, asHomeGameType, gameTypeLabel, type HomeGameType } from './home/gameTypeStyle';
 import { GameTypeBadge, NewBadge } from './GameTypeBadge';
+import { SupportContactCard } from './SupportContactCard';
 import type { ClientScenario } from './types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/backend/api';
@@ -251,6 +252,9 @@ export function MyHomeView() {
           ))}
         </div>
       </section>
+
+      {/* D-060 Contact et support */}
+      <SupportContactCard />
 
       {/* Mes scénarios */}
       {hasScenarioApp && (
