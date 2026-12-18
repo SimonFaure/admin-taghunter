@@ -605,7 +605,22 @@ try {
                 $rows = array_values(array_filter($rows, fn($r) => resHiddenReason($r, $state) === null));
             }
             $admin = $auth['type'] === 'admin';
-            resJson(['items' => resWithScenarios($pdo, array_map(fn($r) => resItemOut($r, $admin), $rows))]);
+            $items = resWithScenarios($pdo, array_map(fn($r) => resItemOut($r, $admin), $rows));
+            // Each item's section, and the sections above it, so the page can
+            // show which section ("rubrique") an item sits in.
+            $all = resAllSections($pdo);
+            $used = [];
+            foreach ($rows as $i => $r) {
+                $items[$i]['section_id'] = (int)$r['section_id'];
+                for ($sid = (int)$r['section_id']; $sid && isset($all[$sid]) && !isset($used[$sid]); $sid = (int)$all[$sid]['parent_id']) {
+                    $used[$sid] = true;
+                }
+            }
+            $sections = [];
+            foreach ($all as $sid => $s) {
+                if (isset($used[$sid])) $sections[] = resSectionOut($s);
+            }
+            resJson(['items' => $items, 'sections' => $sections]);
         }
 
         case 'zip': {

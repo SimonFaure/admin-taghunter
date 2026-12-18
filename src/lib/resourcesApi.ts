@@ -152,9 +152,12 @@ export const resourcesApi = {
     language?: string | null;
     section_id?: number;
   } & Partial<ResourceTies>) => json<{ item: ResourceItem }>(await post('item_update', u)),
-  /** The general items shown on a scenario's page (tied to it or to its game type). */
+  /**
+   * The general items shown on a scenario's page (tied to it or to its game
+   * type), each with its section_id, and their sections plus those above them.
+   */
   forScenario: async (uniqid: string) =>
-    json<{ items: ResourceItem[] }>(await authFetch(`${URL_BASE}?action=scenario&uniqid=${encodeURIComponent(uniqid)}`)),
+    json<{ items: ResourceItem[]; sections: Omit<ResourceSection, 'items'>[] }>(await authFetch(`${URL_BASE}?action=scenario&uniqid=${encodeURIComponent(uniqid)}`)),
   scenarioChoices: async () => json<{ scenarios: ScenarioChoice[] }>(await authFetch(`${URL_BASE}?action=scenario_choices`)),
   deleteItem: async (id: number) => json<{ success: true }>(await post('item_delete', { id })),
   /** Several general items at once (all or nothing); only the fields given change. */

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe, FolderDown } from 'lucide-react';
+import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe, FolderDown, Folder } from 'lucide-react';
 import { canPreviewFile, openFileInNewTab, previewMimeType } from '../../lib/filePreview';
 import { formatLangCode } from '../../types/scenarioLanguages';
 import { secureAuth } from '../../lib/secureAuth';
@@ -16,7 +16,14 @@ import { GoPreviewContent, type GoPreviewEnigma } from '../../scenarios/preview/
 import { ScenarioRecapView } from './ScenarioRecapView';
 import { GameTypeBadge, NewBadge } from './GameTypeBadge';
 import { ScenarioOrdersSection } from './orders/ScenarioOrdersSection';
-import { inViewerLanguage, resourcesApi, type ResourceItem } from '../../lib/resourcesApi';
+import {
+  inViewerLanguage,
+  resourcesApi,
+  sectionName,
+  sectionOptions,
+  type ResourceItem,
+  type ResourceSection,
+} from '../../lib/resourcesApi';
 import { ResourceItemRow } from '../resources/ResourceViewer';
 
 /** Game types the scenario recap covers - the three the old app had one for. */
@@ -203,18 +210,35 @@ export function ScenarioDetailView() {
   // D-063: "Mes ressources" items tied to this scenario or to its game type
   // (Tag Hunter only; the server drops what this licensee may not see).
   const [tiedResources, setTiedResources] = useState<ResourceItem[]>([]);
+  const [resourceSections, setResourceSections] = useState<Omit<ResourceSection, 'items'>[]>([]);
   useEffect(() => {
     if (!uniqid) return;
     let alive = true;
     resourcesApi
       .forScenario(uniqid)
-      .then((r) => alive && setTiedResources(r.items))
+      .then((r) => {
+        if (!alive) return;
+        setTiedResources(r.items);
+        setResourceSections(r.sections ?? []);
+      })
       .catch(() => alive && setTiedResources([]));
     return () => {
       alive = false;
     };
   }, [uniqid]);
   const shownResources = tiedResources.filter((it) => inViewerLanguage(it, i18n.language));
+  // Grouped by section ("rubrique"), in the Mes ressources order, each headed by
+  // its path in the viewer's language ("Communication › Logos").
+  const resourceGroups = (() => {
+    const opts = sectionOptions(resourceSections.map((sec) => ({ ...sec, name: sectionName(sec, i18n.language) })));
+    const groups = opts
+      .map((o) => ({ id: o.section.id, label: o.label, items: shownResources.filter((it) => it.section_id === o.section.id) }))
+      .filter((g) => g.items.length > 0);
+    const known = new Set(opts.map((o) => o.section.id));
+    const rest = shownResources.filter((it) => it.section_id == null || !known.has(it.section_id));
+    if (rest.length > 0) groups.push({ id: 0, label: '', items: rest });
+    return groups;
+  })();
   // "Par scénario" links land on #files-<category>: scroll there once loaded.
   useEffect(() => {
     const id = location.hash.slice(1);
@@ -295,9 +319,8 @@ export function ScenarioDetailView() {
   // grant for this scenario, so a refusal simply means "don't show it".
   const [goPreview, setGoPreview] = useState<GoPreviewData | null>(null);
   const [goPreviewOpen, setGoPreviewOpen] = useState(false);
-  // Collapsed by default: the recap loads the pattern + station lists, and most
-  // visits to this page are not about the balise correspondence.
-  const [recapOpen, setRecapOpen] = useState(false);
+  // Open by default (Dec 2026, user request); the button folds it away.
+  const [recapOpen, setRecapOpen] = useState(true);
 
   useEffect(() => {
     if (!uniqid) return;
@@ -729,6 +752,48 @@ export function ScenarioDetailView() {
               </div>
             )}
           </div>
+
+          {/* Scenario recap - which balise produces which image, per pattern. The
+              old app's "little book" icon; rebuilt for retour #40. Only the three
+              game types that had one are covered. Playground licensees only.
+              First column, under the video, open by default (Dec 2026). */}
+          {hasPlayground && RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
+            <>
+            <div className="h-px bg-slate-100" />
+            <div>
+              <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <BookOpen className="w-4 h-4" />
+                    {tRecap('sectionTitle')}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{tRecap('sectionSubtitle')}</p>
+                </div>
+                <button
+                  onClick={() => setRecapOpen((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200"
+                >
+                  {recapOpen ? tRecap('hide') : tRecap('show')}
+                </button>
+              </div>
+
+              {recapOpen && (
+                <>
+                  <a
+                    href={`/recap/${scenario.uniqid}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
+                  >
+                    <Printer className="w-4 h-4" />
+                    {tRecap('openPrintable')}
+                  </a>
+                  <ScenarioRecapView uniqid={scenario.uniqid} />
+                </>
+              )}
+            </div>
+            </>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -1074,56 +1139,25 @@ export function ScenarioDetailView() {
                   {tRes('scenarioBlockTitle')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">{tRes('scenarioBlockHint')}</p>
-                <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
-                  {shownResources.map((it) => (
-                    <ResourceItemRow key={it.id} item={it} hideTies />
-                  ))}
-                </ul>
+                {resourceGroups.map((g) => (
+                  <div key={g.id}>
+                    {g.label && (
+                      <h4 className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                        <Folder className="w-3.5 h-3.5" />
+                        {g.label} · {g.items.length}
+                      </h4>
+                    )}
+                    <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+                      {g.items.map((it) => (
+                        <ResourceItemRow key={it.id} item={it} hideTies />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
             </>
           )}
 
-          {/* Scenario recap - which balise produces which image, per pattern. The
-              old app's "little book" icon; rebuilt for retour #40. Only the three
-              game types that had one are covered. Playground licensees only.
-              Sits right under "Fichiers téléchargeables" (Dec 2026). */}
-          {hasPlayground && RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
-            <>
-            <div className="h-px bg-slate-100" />
-            <div>
-              <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                    <BookOpen className="w-4 h-4" />
-                    {tRecap('sectionTitle')}
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{tRecap('sectionSubtitle')}</p>
-                </div>
-                <button
-                  onClick={() => setRecapOpen((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200"
-                >
-                  {recapOpen ? tRecap('hide') : tRecap('show')}
-                </button>
-              </div>
-
-              {recapOpen && (
-                <>
-                  <a
-                    href={`/recap/${scenario.uniqid}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
-                  >
-                    <Printer className="w-4 h-4" />
-                    {tRecap('openPrintable')}
-                  </a>
-                  <ScenarioRecapView uniqid={scenario.uniqid} />
-                </>
-              )}
-            </div>
-            </>
-          )}
         </div>
       </div>
 
