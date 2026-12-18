@@ -598,21 +598,8 @@ export function ScenarioDetailView() {
             </div>
           )}
 
-          {allImages.length > 1 && (
-            <div className="grid grid-cols-5 gap-2">
-              {allImages.map((img, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveImageIndex(i)}
-                  className={`rounded-lg overflow-hidden aspect-square border-2 transition-all ${
-                    i === activeImageIndex ? 'border-slate-900' : 'border-transparent hover:border-slate-300'
-                  }`}
-                >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          {/* No thumbnail strip under the slider (Dec 2026): the slider's arrows
+              and dots are enough. */}
 
           {/* Video under the images (Dec 2026 reorg), for every licensee. */}
           <div className="pt-2">
@@ -1060,46 +1047,50 @@ export function ScenarioDetailView() {
               </div>
             )}
           </div>
-        </div>
-      </div>
 
-      {/* Scenario recap - which balise produces which image, per pattern. The
-          old app's "little book" icon; rebuilt for retour #40. Only the three
-          game types that had one are covered. Playground licensees only. */}
-      {hasPlayground && RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
-        <div className="mt-8">
-          <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                <BookOpen className="w-4 h-4" />
-                {tRecap('sectionTitle')}
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">{tRecap('sectionSubtitle')}</p>
-            </div>
-            <button
-              onClick={() => setRecapOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200"
-            >
-              {recapOpen ? tRecap('hide') : tRecap('show')}
-            </button>
-          </div>
-
-          {recapOpen && (
+          {/* Scenario recap - which balise produces which image, per pattern. The
+              old app's "little book" icon; rebuilt for retour #40. Only the three
+              game types that had one are covered. Playground licensees only.
+              Sits right under "Fichiers téléchargeables" (Dec 2026). */}
+          {hasPlayground && RECAP_GAME_TYPES.includes(scenario.game_type ?? '') && (
             <>
-              <a
-                href={`/recap/${scenario.uniqid}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
-              >
-                <Printer className="w-4 h-4" />
-                {tRecap('openPrintable')}
-              </a>
-              <ScenarioRecapView uniqid={scenario.uniqid} />
+            <div className="h-px bg-slate-100" />
+            <div>
+              <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <BookOpen className="w-4 h-4" />
+                    {tRecap('sectionTitle')}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{tRecap('sectionSubtitle')}</p>
+                </div>
+                <button
+                  onClick={() => setRecapOpen((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200"
+                >
+                  {recapOpen ? tRecap('hide') : tRecap('show')}
+                </button>
+              </div>
+
+              {recapOpen && (
+                <>
+                  <a
+                    href={`/recap/${scenario.uniqid}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
+                  >
+                    <Printer className="w-4 h-4" />
+                    {tRecap('openPrintable')}
+                  </a>
+                  <ScenarioRecapView uniqid={scenario.uniqid} />
+                </>
+              )}
+            </div>
             </>
           )}
         </div>
-      )}
+      </div>
 
       {/* Commandes: products the admin ticked "Visible sur la page du scénario"
           that fit this scenario's apps (Playground / GO / Spot) and game type. */}

@@ -1,5 +1,5 @@
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, Home, Users, Settings, FileText, Code, Film, TrendingUp, Image, Shield, Activity, Package, Clock, CreditCard, Monitor, AlertTriangle, Languages, Rocket, Terminal, ChevronDown, ChevronRight, Video, FolderOpen, HelpCircle, Printer, Tags, LayoutGrid, FlaskConical, Smartphone, BookOpen, LayoutTemplate, Bug, Ticket, ShoppingCart, CalendarDays, Boxes, FolderDown } from 'lucide-react';
+import { LogOut, Home, Users, Settings, FileText, Code, Film, TrendingUp, Image, Shield, Activity, Package, Clock, CreditCard, Monitor, AlertTriangle, Languages, Rocket, Terminal, ChevronDown, ChevronRight, Video, FolderOpen, HelpCircle, Printer, Tags, LayoutGrid, FlaskConical, Smartphone, BookOpen, LayoutTemplate, Bug, Ticket, ShoppingCart, CalendarDays, Boxes, FolderDown, Gamepad2, List } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -42,25 +42,38 @@ import { OrderProductsView } from './admin/orders/OrderProductsView';
 import { CopyrightNotice } from './CopyrightNotice';
 import { AdminResourcesView } from './admin/resources/AdminResourcesView';
 
-type MenuItem = { id: string; label: string; icon: typeof Home; route?: string };
-type NavGroup = { id: string; label: string; icon: typeof Home; items: MenuItem[]; storageKey: string };
+// `title` is the page heading when it differs from the (short) sidebar label.
+type MenuItem = { id: string; label: string; icon: typeof Home; route?: string; title?: string };
+type NavGroup = {
+  id: string;
+  label: string;
+  icon: typeof Home;
+  items: MenuItem[];
+  storageKey: string;
+  /** Expanded on first visit (before the admin ever toggles it). */
+  defaultOpen?: boolean;
+};
 
-// Top-level nav entries (day-to-day content management).
-const mainMenuItems: MenuItem[] = [
-  { id: 'home', label: 'Tableau de bord', icon: Home },
-  { id: 'clients', label: 'Licenciés', icon: Users },
-  { id: 'scenarios', label: 'Scénarios', icon: Film },
+const homeItem: MenuItem = { id: 'home', label: 'Tableau de bord', icon: Home };
+const clientsItem: MenuItem = { id: 'clients', label: 'Licenciés', icon: Users };
+const helpItem: MenuItem = { id: 'help', label: 'Aide', icon: HelpCircle };
+
+// Scenarios: the list, the catalogue and the translations.
+const scenarioMenuItems: MenuItem[] = [
+  { id: 'scenarios', label: 'Liste', title: 'Scénarios', icon: List },
   { id: 'catalog', label: 'Catalogue', icon: LayoutGrid },
+  { id: 'translations', label: 'Traductions', icon: Languages },
+];
+
+// Everything the Playground app uses besides the scenarios themselves.
+const playgroundMenuItems: MenuItem[] = [
   { id: 'patterns', label: 'Modèles', icon: Package },
   { id: 'cards', label: 'Puces', icon: CreditCard },
-  { id: 'team-names', label: "Noms d'équipe", icon: Tags },
+  { id: 'team-names', label: "Noms d'équipes", icon: Tags },
   { id: 'report-layouts', label: 'Rapports PDF', icon: Printer },
-  { id: 'default-layouts', label: 'Mises en page par défaut', icon: LayoutTemplate },
+  { id: 'default-layouts', label: 'Mises en page', title: 'Mises en page par défaut', icon: LayoutTemplate },
   { id: 'devices', label: 'Appareils', icon: Monitor },
   { id: 'statistics', label: 'Statistiques', icon: TrendingUp },
-  { id: 'admin-users', label: 'Administrateurs', icon: Shield },
-  { id: 'translations', label: 'Traductions', icon: Languages },
-  { id: 'help', label: 'Aide', icon: HelpCircle },
 ];
 
 // Media assets, grouped under the collapsible "Media" section.
@@ -118,11 +131,23 @@ const devMenuItems: MenuItem[] = [
   { id: 'releases', label: 'Versions', icon: Rocket },
   { id: 'testers', label: 'Testeurs', icon: FlaskConical },
   { id: 'simulation-runs', label: 'Simulations', icon: FlaskConical },
+  { id: 'admin-users', label: 'Administrateurs', icon: Shield },
   { id: 'settings', label: 'Paramètres', icon: Settings },
 ];
 
-// Collapsible nav sections, rendered after the top-level entries.
+const scenariosGroup: NavGroup = {
+  id: 'scenarios', label: 'Scénarios', icon: Film, items: scenarioMenuItems,
+  storageKey: 'studioScenariosNavOpen', defaultOpen: true,
+};
+const playgroundGroup: NavGroup = {
+  id: 'playground', label: 'Playground', icon: Gamepad2, items: playgroundMenuItems,
+  storageKey: 'studioPlaygroundNavOpen',
+};
+
+// Collapsible nav sections.
 const navGroups: NavGroup[] = [
+  scenariosGroup,
+  playgroundGroup,
   { id: 'go', label: 'GO', icon: Smartphone, items: goMenuItems, storageKey: 'studioGoNavOpen' },
   { id: 'spot', label: 'Spot', icon: Smartphone, items: spotMenuItems, storageKey: 'studioSpotNavOpen' },
   { id: 'events', label: 'Événements', icon: Ticket, items: eventsMenuItems, storageKey: 'studioEventsNavOpen' },
@@ -131,12 +156,30 @@ const navGroups: NavGroup[] = [
   { id: 'dev', label: 'Dev', icon: Terminal, items: devMenuItems, storageKey: 'studioDevNavOpen' },
 ];
 
-const allMenuItems: MenuItem[] = [...mainMenuItems, ...goMenuItems, ...spotMenuItems, ...eventsMenuItems, ...ordersMenuItems, ...mediaMenuItems, ...devMenuItems];
+// Sidebar order, top to bottom: plain entries and collapsible groups.
+const navLayout: (MenuItem | NavGroup)[] = [
+  homeItem,
+  clientsItem,
+  ...navGroups.slice(0, 2), // Scénarios, Playground
+  helpItem,
+  ...navGroups.slice(2),
+];
+
+const allMenuItems: MenuItem[] = [homeItem, clientsItem, helpItem, ...navGroups.flatMap((g) => g.items)];
 
 // Tabs reached from inside another page rather than from the sidebar.
 const hiddenTabTitles: Record<string, string> = {
   'scenario-overview': "Vue d'ensemble des scénarios",
 };
+
+// Tabs opened from inside another one keep that entry highlighted in the sidebar.
+const parentTab: Record<string, string> = {
+  'scenario-overview': 'scenarios',
+};
+const isItemActive = (item: MenuItem, activeTab: string) =>
+  item.id === activeTab || parentTab[activeTab] === item.id;
+const isGroupActive = (group: NavGroup, activeTab: string) =>
+  group.items.some((item) => isItemActive(item, activeTab));
 
 export function Dashboard() {
   const { user, signOut } = useAuth();
@@ -167,7 +210,7 @@ export function Dashboard() {
     for (const group of navGroups) {
       const saved = localStorage.getItem(group.storageKey);
       // Default: expanded when landing directly on one of the group's tabs.
-      state[group.id] = saved !== null ? saved === '1' : group.items.some((item) => item.id === initialTab);
+      state[group.id] = saved !== null ? saved === '1' : (group.defaultOpen || isGroupActive(group, initialTab));
     }
     return state;
   });
@@ -219,7 +262,7 @@ export function Dashboard() {
   // Keep a collapsible group expanded whenever the active tab lives inside it,
   // so navigating there from elsewhere (quick actions, notifications) reveals it.
   useEffect(() => {
-    const group = navGroups.find((g) => g.items.some((item) => item.id === activeTab));
+    const group = navGroups.find((g) => isGroupActive(g, activeTab));
     if (!group) return;
     setOpenGroups((prev) => (prev[group.id] ? prev : { ...prev, [group.id]: true }));
   }, [activeTab]);
@@ -250,8 +293,8 @@ export function Dashboard() {
           setFocus(null);
           setActiveTab(item.id);
         }}
-        className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all ${
-          activeTab === item.id || (item.id === 'scenarios' && activeTab === 'scenario-overview')
+        className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all ${
+          isItemActive(item, activeTab)
             ? 'bg-slate-800 text-white'
             : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
         }`}
@@ -265,13 +308,13 @@ export function Dashboard() {
   const renderCollapsibleGroup = (group: NavGroup) => {
     const GroupIcon = group.icon;
     const open = openGroups[group.id];
-    const groupActive = group.items.some((item) => item.id === activeTab);
+    const groupActive = isGroupActive(group, activeTab);
     return (
       <div key={group.id} className="pt-2">
         <button
           onClick={() => toggleGroup(group)}
           aria-expanded={open}
-          className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all ${
+          className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-left transition-all ${
             groupActive && !open
               ? 'bg-slate-800 text-white'
               : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
@@ -312,8 +355,9 @@ export function Dashboard() {
         </div>
 
         <nav className="p-4 space-y-2 flex-1 overflow-y-auto">
-          {mainMenuItems.map(renderMenuButton)}
-          {navGroups.map(renderCollapsibleGroup)}
+          {navLayout.map((entry) =>
+            'items' in entry ? renderCollapsibleGroup(entry) : renderMenuButton(entry),
+          )}
         </nav>
 
         <div className="p-4 border-t border-slate-800 flex-shrink-0">
@@ -345,7 +389,10 @@ export function Dashboard() {
         <div className="max-w-7xl mx-auto">
           <div className="mb-8">
             <h2 className="text-3xl font-bold text-slate-900 mb-2">
-              {allMenuItems.find((item) => item.id === activeTab)?.label ?? hiddenTabTitles[activeTab]}
+              {(() => {
+                const item = allMenuItems.find((i) => i.id === activeTab);
+                return item ? item.title ?? item.label : hiddenTabTitles[activeTab];
+              })()}
             </h2>
             <p className="text-slate-600">
               {activeTab === 'home' ? "Bon retour ! Voici l'activité du jour." : ''}
