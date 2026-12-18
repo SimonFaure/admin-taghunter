@@ -7,6 +7,7 @@ import { AlertCircle, BookOpen, Download, Loader2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { getAppAccess } from '../../auth/appAccess';
 import { GUIDES_OPEN } from '../../creation-guides/release';
+import { HelpButton } from '../../help';
 import { resourcesApi, type ResourcesView } from '../../lib/resourcesApi';
 import { ResourceViewer } from '../resources/ResourceViewer';
 
@@ -35,9 +36,12 @@ export function MyResourcesView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">{t('title')}</h2>
-        <p className="text-slate-600 mt-1">{t('description')}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">{t('title')}</h2>
+          <p className="text-slate-600 mt-1">{t('description')}</p>
+        </div>
+        <HelpButton chapter="resources" className="text-slate-400 hover:text-slate-700" />
       </div>
 
       {/* Tag Hunter classique: the existing download pages stay where they are. */}
