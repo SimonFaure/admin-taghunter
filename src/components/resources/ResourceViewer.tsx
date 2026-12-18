@@ -8,6 +8,7 @@ import {
   Download, Eye, ExternalLink, FileText, FolderOpen, Image as ImageIcon, Link2, Lock, Megaphone, Search, Share2, Film,
 } from 'lucide-react';
 import { canPreviewFile } from '../../lib/filePreview';
+import { GameTypeBadge } from '../client/GameTypeBadge';
 import {
   currentToken, formatBytes, inViewerLanguage, resourceFileUrl, resourceZipUrl, sectionChildren, sectionName,
   type HiddenReason, type ResourceItem, type ResourceSection, type ResourcesView, type ScenarioKit,
@@ -31,7 +32,11 @@ function ItemIcon({ item }: { item: ResourceItem }) {
   return <FileText className={cls} />;
 }
 
-function ItemRow({ item }: { item: ResourceItem }) {
+/**
+ * One resource: title, chips, description, then open / download. Also used by the
+ * scenario page's "Ressources" block, which passes hideTies (it is that scenario).
+ */
+export function ResourceItemRow({ item, hideTies = false }: { item: ResourceItem; hideTies?: boolean }) {
   const { t } = useTranslation('resources');
   const token = currentToken();
   const hidden: HiddenReason = item.hidden_reason ?? null;
@@ -66,6 +71,18 @@ function ItemRow({ item }: { item: ResourceItem }) {
               </span>
             )}
           </p>
+          {!hideTies && item.game_types.length > 0 && (
+            <div className="mt-1 flex items-center gap-1 flex-wrap">
+              {item.game_types.map((gt) => (
+                <GameTypeBadge key={gt} type={gt} />
+              ))}
+            </div>
+          )}
+          {!hideTies && (item.scenarios ?? []).length > 0 && (
+            <p className="text-xs text-amber-800 mt-0.5">
+              {t('tiedScenarios', { list: (item.scenarios ?? []).map((sc) => sc.title).join(', ') })}
+            </p>
+          )}
           {item.description && <p className="text-xs text-slate-500 mt-0.5">{item.description}</p>}
           {item.kind === 'file' && item.file_size > 0 && (
             <p className="text-xs text-slate-400 mt-0.5">{formatBytes(item.file_size)}</p>
@@ -226,7 +243,7 @@ export function ResourceViewer({ view, preview = false }: { view: ResourcesView;
         {s.items.length > 0 && (
           <ul className="divide-y divide-slate-100" style={indent}>
             {s.items.map((it) => (
-              <ItemRow key={it.id} item={it} />
+              <ResourceItemRow key={it.id} item={it} />
             ))}
           </ul>
         )}
@@ -264,7 +281,7 @@ export function ResourceViewer({ view, preview = false }: { view: ResourcesView;
           </div>
           <ul className="divide-y divide-slate-100">
             {privateItems.map((it) => (
-              <ItemRow key={it.id} item={it} />
+              <ResourceItemRow key={it.id} item={it} />
             ))}
           </ul>
         </section>

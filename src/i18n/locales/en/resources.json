@@ -30,5 +30,8 @@
     "billing": "Billing overdue"
   },
   "alsoTutorials": "Download the tutorial videos",
-  "alsoGuides": "Scenario creation guides"
+  "alsoGuides": "Scenario creation guides",
+  "tiedScenarios": "Scenarios: {{list}}",
+  "scenarioBlockTitle": "Resources",
+  "scenarioBlockHint": "Tag Hunter documents for this scenario. They are also in “My resources”."
 }

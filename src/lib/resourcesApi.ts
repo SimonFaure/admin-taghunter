@@ -19,6 +19,35 @@ export const RESOURCE_LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'nl', 'pl', '
 
 export type HiddenReason = 'product' | 'billing' | null;
 
+/** Game types an item can be tied to (Tag Hunter only), in display order. */
+export const RESOURCE_GAME_TYPES = ['mystery', 'tagquest', 'tracks', 'clash'] as const;
+
+/** A scenario an item is tied to. */
+export interface TiedScenario {
+  id: number;
+  uniqid: string;
+  title: string;
+  game_type: string;
+}
+
+/** An official scenario offered by the admin "tied to" picker. */
+export interface ScenarioChoice extends TiedScenario {
+  published: boolean;
+}
+
+/** What ties a general item to scenarios: its game types and its scenarios (Tag Hunter only). */
+export interface ResourceTies {
+  game_types: string[];
+  scenario_ids: number[];
+}
+
+/** True when the item is tied to at least one game type or scenario. */
+export const isTied = (t: ResourceTies) => t.game_types.length > 0 || t.scenario_ids.length > 0;
+export const tiesOf = (item: { game_types?: string[]; scenarios?: TiedScenario[] } | null): ResourceTies => ({
+  game_types: item?.game_types ?? [],
+  scenario_ids: (item?.scenarios ?? []).map((s) => s.id),
+});
+
 export interface ResourceItem {
   id: number;
   kind: 'file' | 'link';
@@ -29,6 +58,10 @@ export interface ResourceItem {
   file_size: number;
   mime_type: string | null;
   language: string | null;
+  /** Tied game types (Tag Hunter only): listed on the page of every scenario of these types. */
+  game_types: string[];
+  /** Tied scenarios (Tag Hunter only); absent on private items. */
+  scenarios?: TiedScenario[];
   is_new: boolean;
   updated_at: string;
   // admin only
@@ -110,7 +143,7 @@ export const resourcesApi = {
     url: string;
     products?: ResourceProduct[];
     language?: string | null;
-  }) => json<{ item: ResourceItem }>(await post('link_save', l)),
+  } & Partial<ResourceTies>) => json<{ item: ResourceItem }>(await post('link_save', l)),
   updateItem: async (u: {
     id: number;
     title?: string;
@@ -118,8 +151,18 @@ export const resourcesApi = {
     products?: ResourceProduct[];
     language?: string | null;
     section_id?: number;
-  }) => json<{ item: ResourceItem }>(await post('item_update', u)),
+  } & Partial<ResourceTies>) => json<{ item: ResourceItem }>(await post('item_update', u)),
+  /** The general items shown on a scenario's page (tied to it or to its game type). */
+  forScenario: async (uniqid: string) =>
+    json<{ items: ResourceItem[] }>(await authFetch(`${URL_BASE}?action=scenario&uniqid=${encodeURIComponent(uniqid)}`)),
+  scenarioChoices: async () => json<{ scenarios: ScenarioChoice[] }>(await authFetch(`${URL_BASE}?action=scenario_choices`)),
   deleteItem: async (id: number) => json<{ success: true }>(await post('item_delete', { id })),
+  /** Several general items at once (all or nothing); only the fields given change. */
+  bulkUpdate: async (
+    u: { ids: number[]; products?: ResourceProduct[]; language?: string | null; section_id?: number } & Partial<ResourceTies>,
+  ) =>
+    json<{ items: ResourceItem[] }>(await post('item_bulk_update', u)),
+  bulkDelete: async (ids: number[]) => json<{ success: true; deleted: number }>(await post('item_bulk_delete', { ids })),
 };
 
 /** The token authFetch sends (admin and licensee alike). */
@@ -168,20 +211,26 @@ export function sectionChildren<S extends SectionNode>(sections: S[]): Map<numbe
   return out;
 }
 
-/** The sections as an indented list (tree order), for selects. */
-export function sectionOptions<S extends SectionNode>(sections: S[]): { section: S; depth: number }[] {
+/**
+ * The sections in tree order, for selects. `label` is the full path
+ * ("Communication › Photos"), readable in the open list and once chosen.
+ */
+export function sectionOptions<S extends SectionNode & { name: string }>(
+  sections: S[],
+): { section: S; depth: number; label: string }[] {
   const children = sectionChildren(sections);
-  const out: { section: S; depth: number }[] = [];
+  const out: { section: S; depth: number; label: string }[] = [];
   const seen = new Set<number>();
-  const walk = (parent: number | null, depth: number) => {
+  const walk = (parent: number | null, depth: number, prefix: string) => {
     for (const s of children.get(parent) ?? []) {
       if (seen.has(s.id)) continue;
       seen.add(s.id);
-      out.push({ section: s, depth });
-      walk(s.id, depth + 1);
+      const label = prefix + s.name;
+      out.push({ section: s, depth, label });
+      walk(s.id, depth + 1, `${label} › `);
     }
   };
-  walk(null, 0);
+  walk(null, 0, '');
   return out;
 }
 
@@ -259,6 +308,14 @@ export function uploadResource(
 export function adminErrorText(code: string): string {
   const map: Record<string, string> = {
     invalid_products: 'Produit inconnu.',
+    invalid_ids: 'Sélection invalide (500 éléments au plus).',
+    links_need_tag_hunter: 'Un élément lié à un type de jeu ou à des scénarios est réservé à Tag Hunter : cochez Tag Hunter seul.',
+    invalid_game_types: 'Type de jeu inconnu.',
+    invalid_links: 'Liaison invalide.',
+    scenario_not_found: "Un des scénarios n'existe plus. Rechargez la page.",
+    not_general: 'La sélection contient un fichier personnalisé : il ne peut pas être modifié ici.',
+    nothing_to_update: 'Rien à modifier.',
+    not_found: "Un des éléments n'existe plus. Rechargez la page.",
     file_too_large: 'Fichier trop volumineux (512 Mo maximum).',
     file_type_refused: 'Ce type de fichier est refusé.',
     invalid_url: 'Adresse du lien invalide.',

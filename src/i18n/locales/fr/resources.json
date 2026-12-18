@@ -30,5 +30,8 @@
     "billing": "Facturation en retard"
   },
   "alsoTutorials": "Télécharger les vidéos tutorielles",
-  "alsoGuides": "Guides de création de scénarios"
+  "alsoGuides": "Guides de création de scénarios",
+  "tiedScenarios": "Scénarios : {{list}}",
+  "scenarioBlockTitle": "Ressources",
+  "scenarioBlockHint": "Documents Tag Hunter pour ce scénario. Vous les retrouvez aussi dans « Mes ressources »."
 }

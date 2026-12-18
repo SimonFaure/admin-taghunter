@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe } from 'lucide-react';
+import { ArrowLeft, Download, Eye, Upload, Play, ChevronLeft, ChevronRight, Film, FileArchive, FileText, Loader2, AlertCircle, CheckCircle, Pencil, Maximize2, X, Smartphone, BookOpen, Printer, Info, Languages, Globe, FolderDown } from 'lucide-react';
 import { canPreviewFile, openFileInNewTab, previewMimeType } from '../../lib/filePreview';
 import { formatLangCode } from '../../types/scenarioLanguages';
 import { secureAuth } from '../../lib/secureAuth';
@@ -16,6 +16,8 @@ import { GoPreviewContent, type GoPreviewEnigma } from '../../scenarios/preview/
 import { ScenarioRecapView } from './ScenarioRecapView';
 import { GameTypeBadge, NewBadge } from './GameTypeBadge';
 import { ScenarioOrdersSection } from './orders/ScenarioOrdersSection';
+import { inViewerLanguage, resourcesApi, type ResourceItem } from '../../lib/resourcesApi';
+import { ResourceItemRow } from '../resources/ResourceViewer';
 
 /** Game types the scenario recap covers - the three the old app had one for. */
 const RECAP_GAME_TYPES = ['mystery', 'tagquest', 'tracks'];
@@ -198,6 +200,21 @@ export function ScenarioDetailView() {
     [files],
   );
   const showFileHeadings = fileGroups.some((g) => g.category !== 'game');
+  // D-063: "Mes ressources" items tied to this scenario or to its game type
+  // (Tag Hunter only; the server drops what this licensee may not see).
+  const [tiedResources, setTiedResources] = useState<ResourceItem[]>([]);
+  useEffect(() => {
+    if (!uniqid) return;
+    let alive = true;
+    resourcesApi
+      .forScenario(uniqid)
+      .then((r) => alive && setTiedResources(r.items))
+      .catch(() => alive && setTiedResources([]));
+    return () => {
+      alive = false;
+    };
+  }, [uniqid]);
+  const shownResources = tiedResources.filter((it) => inViewerLanguage(it, i18n.language));
   // "Par scénario" links land on #files-<category>: scroll there once loaded.
   useEffect(() => {
     const id = location.hash.slice(1);
@@ -1047,6 +1064,24 @@ export function ScenarioDetailView() {
               </div>
             )}
           </div>
+
+          {shownResources.length > 0 && (
+            <>
+              <div className="h-px bg-slate-100" />
+              <div id="files-resources" className="scroll-mt-6">
+                <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                  <FolderDown className="w-4 h-4" />
+                  {tRes('scenarioBlockTitle')}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">{tRes('scenarioBlockHint')}</p>
+                <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden">
+                  {shownResources.map((it) => (
+                    <ResourceItemRow key={it.id} item={it} hideTies />
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
 
           {/* Scenario recap - which balise produces which image, per pattern. The
               old app's "little book" icon; rebuilt for retour #40. Only the three

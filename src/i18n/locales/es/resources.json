@@ -30,5 +30,8 @@
     "billing": "Facturación pendiente"
   },
   "alsoTutorials": "Descargar los vídeos tutoriales",
-  "alsoGuides": "Guías de creación de escenarios"
+  "alsoGuides": "Guías de creación de escenarios",
+  "tiedScenarios": "Escenarios: {{list}}",
+  "scenarioBlockTitle": "Recursos",
+  "scenarioBlockHint": "Documentos Tag Hunter para este escenario. También están en «Mis recursos»."
 }

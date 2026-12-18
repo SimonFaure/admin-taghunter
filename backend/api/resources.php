@@ -8,7 +8,10 @@
 //   GET  zip&section_id=N[&lang=xx|&all_languages=1]  the section's files it may see,
 //        its sub-sections as folders
 // Admin token:
+//   GET  scenario&uniqid=X        the general items tied to that scenario (directly or
+//        by its game type) that this viewer may see: the scenario page's "Ressources"
 //   GET  admin_list               every section with every item
+//   GET  scenario_choices         official scenarios, for the "tied to" picker
 //   GET  preview_as&client_id=N   what that licensee sees, hidden items with a reason
 //   GET  private_list&client_id=N
 //   GET  download&id=N            any item
@@ -19,8 +22,13 @@
 //        products (csv, general only; empty = every licensee), language?
 //   POST replace (multipart) id, file
 //   POST link_save {id?, section_id | client_id, title, description?, url, products?, language?}
-//   POST item_update {id, title?, description?, products?, language?, section_id?}
+//   POST item_update {id, title?, description?, products?, language?, section_id?, game_types?, scenario_ids?}
+//        game_types / scenario_ids tie a general item to game types / scenarios
+//        (Tag Hunter only: products must then be exactly playground)
 //   POST item_delete {id}
+//   POST item_bulk_update {ids:[], products?, language?, section_id?, game_types?, scenario_ids?}
+//        general items, all or nothing
+//   POST item_bulk_delete {ids:[]}
 //
 // Files live in backend/storage/resources/ (denied by backend/.htaccess and the
 // folder's own .htaccess); every read goes through download/zip here.
@@ -130,6 +138,7 @@ function resItemOut(array $r, bool $admin): array {
         'file_size' => (int)$r['file_size'],
         'mime_type' => $r['mime_type'],
         'language' => $r['language'],
+        'game_types' => resCsv($r['game_types'] ?? null),
         'is_new' => strtotime((string)$r['content_updated_at']) >= time() - RES_NEW_DAYS * 86400,
         'updated_at' => $r['content_updated_at'],
     ];
@@ -140,6 +149,87 @@ function resItemOut(array $r, bool $admin): array {
         $out['created_at'] = $r['created_at'];
     }
     return $out;
+}
+
+function resCsv($raw): array {
+    return $raw === null || $raw === '' ? [] : array_values(array_filter(explode(',', (string)$raw)));
+}
+
+/** Input list: an array, or a comma list (multipart upload). */
+function resList($raw): array {
+    if ($raw === null || $raw === '') return [];
+    if (is_string($raw)) $raw = explode(',', $raw);
+    if (!is_array($raw)) resFail('invalid_links');
+    return array_values(array_unique(array_filter(array_map('trim', array_map('strval', $raw)), fn($v) => $v !== '')));
+}
+
+/** Game types to tie an item to -> stored comma list (game_types.code), NULL = none. */
+function resGameTypes(PDO $pdo, $raw): ?string {
+    $codes = resList($raw);
+    if (!$codes) return null;
+    $known = $pdo->query('SELECT code FROM game_types')->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($codes as $c) {
+        if (!in_array($c, $known, true)) resFail('invalid_game_types');
+    }
+    return implode(',', $codes);
+}
+
+/** Scenarios to tie an item to: official scenarios (no licensee's own), checked to exist. */
+function resScenarioIds(PDO $pdo, $raw): array {
+    $ids = array_values(array_unique(array_filter(array_map('intval', resList($raw)), fn($i) => $i > 0)));
+    if (!$ids) return [];
+    if (count($ids) > 500) resFail('invalid_links');
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM scenarios WHERE id IN ($in) AND client_id IS NULL");
+    $stmt->execute($ids);
+    if ((int)$stmt->fetchColumn() !== count($ids)) resFail('scenario_not_found', 404);
+    return $ids;
+}
+
+/** A general item tied to game types or scenarios is Tag Hunter only. */
+function resCheckTied(?string $products, ?string $gameTypes, array $scenarioIds): void {
+    if (($gameTypes !== null || $scenarioIds) && $products !== 'playground') resFail('links_need_tag_hunter');
+}
+
+function resTiedScenarioIds(PDO $pdo, int $id): array {
+    $stmt = $pdo->prepare('SELECT scenario_id FROM resource_scenarios WHERE resource_id = ?');
+    $stmt->execute([$id]);
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+function resSetScenarios(PDO $pdo, int $id, array $scenarioIds): void {
+    $pdo->prepare('DELETE FROM resource_scenarios WHERE resource_id = ?')->execute([$id]);
+    $stmt = $pdo->prepare('INSERT INTO resource_scenarios (resource_id, scenario_id) VALUES (?, ?)');
+    foreach ($scenarioIds as $sid) $stmt->execute([$id, $sid]);
+}
+
+/** Adds 'scenarios' (the tied scenarios: id, uniqid, title, game_type) to output items. */
+function resWithScenarios(PDO $pdo, array $items): array {
+    if (!$items) return $items;
+    $ids = array_map(fn($i) => (int)$i['id'], $items);
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT rs.resource_id, s.id, s.uniqid, s.title, s.game_type
+           FROM resource_scenarios rs JOIN scenarios s ON s.id = rs.scenario_id
+          WHERE rs.resource_id IN ($in) ORDER BY s.title"
+    );
+    $stmt->execute($ids);
+    $map = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $map[(int)$r['resource_id']][] = ['id' => (int)$r['id'], 'uniqid' => $r['uniqid'], 'title' => $r['title'], 'game_type' => $r['game_type']];
+    }
+    foreach ($items as &$it) $it['scenarios'] = $map[(int)$it['id']] ?? [];
+    unset($it);
+    return $items;
+}
+
+/** One item as the admin screens get it. */
+function resOneOut(PDO $pdo, int $id): array {
+    $stmt = $pdo->prepare('SELECT * FROM resources WHERE id = ?');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) resFail('not_found', 404);
+    return resWithScenarios($pdo, [resItemOut($row, true)])[0];
 }
 
 /** Every section row, keyed by id, in display order (sort_order among siblings). */
@@ -224,6 +314,8 @@ function resClientView(PDO $pdo, int $clientId, bool $withHidden): array {
         }
     }
     $sections = array_values(array_filter($sections, fn($s) => isset($keep[$s['id']])));
+    foreach ($sections as &$sec) $sec['items'] = resWithScenarios($pdo, $sec['items']);
+    unset($sec);
 
     $stmt = $pdo->prepare('SELECT language, license_type FROM clients WHERE id = ?');
     $stmt->execute([$clientId]);
@@ -392,6 +484,27 @@ function resTitleFromName(string $name): string {
     return $t !== '' ? mb_substr($t, 0, 255) : 'Fichier';
 }
 
+/** A bulk request's ids: 1 to 500 distinct positive integers. */
+function resIds($raw): array {
+    if (!is_array($raw)) resFail('invalid_ids');
+    $ids = array_values(array_unique(array_filter(array_map('intval', $raw), fn($i) => $i > 0)));
+    if (!$ids || count($ids) > 500) resFail('invalid_ids');
+    return $ids;
+}
+
+/** The rows of these ids, all of them GENERAL items (in a section), or the request fails. */
+function resGeneralRows(PDO $pdo, array $ids): array {
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT * FROM resources WHERE id IN ($in)");
+    $stmt->execute($ids);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (count($rows) !== count($ids)) resFail('not_found', 404);
+    foreach ($rows as $r) {
+        if ($r['section_id'] === null) resFail('not_general');
+    }
+    return $rows;
+}
+
 /** section_id XOR client_id from the request, both checked to exist. */
 function resTarget(PDO $pdo, array $in): array {
     $sectionId = (int)($in['section_id'] ?? 0);
@@ -473,6 +586,28 @@ try {
             resStream($full, resDownloadName($r), $r['mime_type'], !empty($_GET['inline']));
         }
 
+        case 'scenario': {
+            $stmt = $pdo->prepare('SELECT id, game_type FROM scenarios WHERE uniqid = ?');
+            $stmt->execute([(string)($_GET['uniqid'] ?? '')]);
+            $sc = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$sc) resFail('not_found', 404);
+            $stmt = $pdo->prepare(
+                "SELECT r.* FROM resources r
+                  WHERE r.section_id IS NOT NULL
+                    AND (FIND_IN_SET(?, r.game_types) > 0
+                         OR EXISTS (SELECT 1 FROM resource_scenarios rs WHERE rs.resource_id = r.id AND rs.scenario_id = ?))
+                  ORDER BY r.title"
+            );
+            $stmt->execute([(string)$sc['game_type'], (int)$sc['id']]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($auth['type'] === 'client') {
+                $state = LicenseeProducts::state($pdo, $auth['id']);
+                $rows = array_values(array_filter($rows, fn($r) => resHiddenReason($r, $state) === null));
+            }
+            $admin = $auth['type'] === 'admin';
+            resJson(['items' => resWithScenarios($pdo, array_map(fn($r) => resItemOut($r, $admin), $rows))]);
+        }
+
         case 'zip': {
             $sectionId = (int)($_GET['section_id'] ?? 0);
             $all = resAllSections($pdo);
@@ -541,7 +676,20 @@ try {
             foreach ($pdo->query('SELECT * FROM resources WHERE section_id IS NOT NULL ORDER BY title')->fetchAll(PDO::FETCH_ASSOC) as $r) {
                 if (isset($sections[(int)$r['section_id']])) $sections[(int)$r['section_id']]['items'][] = resItemOut($r, true);
             }
+            foreach ($sections as &$sec) $sec['items'] = resWithScenarios($pdo, $sec['items']);
+            unset($sec);
             resJson(['sections' => array_values($sections)]);
+        }
+
+        case 'scenario_choices': {
+            resRequireAdmin($auth);
+            $rows = $pdo->query(
+                "SELECT id, uniqid, title, game_type, status FROM scenarios WHERE client_id IS NULL ORDER BY game_type, title"
+            )->fetchAll(PDO::FETCH_ASSOC);
+            resJson(['scenarios' => array_map(fn($r) => [
+                'id' => (int)$r['id'], 'uniqid' => $r['uniqid'], 'title' => $r['title'],
+                'game_type' => $r['game_type'], 'published' => $r['status'] === 'published',
+            ], $rows)]);
         }
 
         case 'private_list': {
@@ -634,23 +782,25 @@ try {
             [$sectionId, $clientId] = resTarget($pdo, $_POST);
             $products = resProducts($_POST['products'] ?? '', $sectionId);
             $language = resLang($_POST['language'] ?? null);
+            $gameTypes = $sectionId !== null ? resGameTypes($pdo, $_POST['game_types'] ?? '') : null;
+            $tiedTo = $sectionId !== null ? resScenarioIds($pdo, $_POST['scenario_ids'] ?? '') : [];
+            resCheckTied($products, $gameTypes, $tiedTo);
             $stored = resStoreUpload($sectionId !== null ? 'general/' . $sectionId : 'private/' . $clientId);
             $title = resText($_POST['title'] ?? '', 255) ?? resTitleFromName($stored['original_name']);
             $stmt = $pdo->prepare(
                 "INSERT INTO resources (section_id, client_id, kind, title, description, file_path, original_name,
-                                        file_size, mime_type, products, language, content_updated_at, created_by)
-                 VALUES (?, ?, 'file', ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
+                                        file_size, mime_type, products, game_types, language, content_updated_at, created_by)
+                 VALUES (?, ?, 'file', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)"
             );
             $stmt->execute([
                 $sectionId, $clientId, $title, resText($_POST['description'] ?? '', 500),
                 $stored['file_path'], $stored['original_name'], $stored['file_size'], $stored['mime_type'],
-                $products, $language, $auth['id'],
+                $products, $gameTypes, $language, $auth['id'],
             ]);
             $id = (int)$pdo->lastInsertId();
+            if ($tiedTo) resSetScenarios($pdo, $id, $tiedTo);
             resLog($auth, 'upload', ['id' => $id, 'section_id' => $sectionId, 'client_id' => $clientId]);
-            $stmt = $pdo->prepare('SELECT * FROM resources WHERE id = ?');
-            $stmt->execute([$id]);
-            resJson(['item' => resItemOut($stmt->fetch(PDO::FETCH_ASSOC), true)]);
+            resJson(['item' => resOneOut($pdo, $id)]);
         }
 
         case 'replace': {
@@ -669,9 +819,7 @@ try {
             $stmt->execute([$stored['file_path'], $stored['original_name'], $stored['file_size'], $stored['mime_type'], $id]);
             resDeleteStored($r['file_path']);
             resLog($auth, 'replace', ['id' => $id]);
-            $stmt = $pdo->prepare('SELECT * FROM resources WHERE id = ?');
-            $stmt->execute([$id]);
-            resJson(['item' => resItemOut($stmt->fetch(PDO::FETCH_ASSOC), true)]);
+            resJson(['item' => resOneOut($pdo, $id)]);
         }
 
         case 'link_save': {
@@ -691,26 +839,33 @@ try {
                 if (!$r) resFail('not_found', 404);
                 $sectionId = $r['section_id'] !== null ? (int)$r['section_id'] : null;
                 $products = array_key_exists('products', $in) ? resProducts($in['products'], $sectionId) : $r['products'];
+                $general = $sectionId !== null;
+                $gameTypes = $general && array_key_exists('game_types', $in) ? resGameTypes($pdo, $in['game_types']) : ($r['game_types'] ?? null);
+                $tiedTo = $general && array_key_exists('scenario_ids', $in) ? resScenarioIds($pdo, $in['scenario_ids']) : resTiedScenarioIds($pdo, $id);
+                if ($general) resCheckTied($products, $gameTypes, $tiedTo);
                 $changed = $url !== $r['url'];
                 $stmt = $pdo->prepare(
-                    'UPDATE resources SET title = ?, description = ?, url = ?, products = ?, language = ?'
+                    'UPDATE resources SET title = ?, description = ?, url = ?, products = ?, game_types = ?, language = ?'
                     . ($changed ? ', content_updated_at = NOW()' : '') . ' WHERE id = ?'
                 );
-                $stmt->execute([$title, $description, $url, $products, $language, $id]);
+                $stmt->execute([$title, $description, $url, $products, $gameTypes, $language, $id]);
+                if ($general && array_key_exists('scenario_ids', $in)) resSetScenarios($pdo, $id, $tiedTo);
             } else {
                 [$sectionId, $clientId] = resTarget($pdo, $in);
                 $products = resProducts($in['products'] ?? [], $sectionId);
+                $gameTypes = $sectionId !== null ? resGameTypes($pdo, $in['game_types'] ?? null) : null;
+                $tiedTo = $sectionId !== null ? resScenarioIds($pdo, $in['scenario_ids'] ?? null) : [];
+                resCheckTied($products, $gameTypes, $tiedTo);
                 $stmt = $pdo->prepare(
-                    "INSERT INTO resources (section_id, client_id, kind, title, description, url, products, language, content_updated_at, created_by)
-                     VALUES (?, ?, 'link', ?, ?, ?, ?, ?, NOW(), ?)"
+                    "INSERT INTO resources (section_id, client_id, kind, title, description, url, products, game_types, language, content_updated_at, created_by)
+                     VALUES (?, ?, 'link', ?, ?, ?, ?, ?, ?, NOW(), ?)"
                 );
-                $stmt->execute([$sectionId, $clientId, $title, $description, $url, $products, $language, $auth['id']]);
+                $stmt->execute([$sectionId, $clientId, $title, $description, $url, $products, $gameTypes, $language, $auth['id']]);
                 $id = (int)$pdo->lastInsertId();
+                if ($tiedTo) resSetScenarios($pdo, $id, $tiedTo);
             }
             resLog($auth, 'link_save', ['id' => $id]);
-            $stmt = $pdo->prepare('SELECT * FROM resources WHERE id = ?');
-            $stmt->execute([$id]);
-            resJson(['item' => resItemOut($stmt->fetch(PDO::FETCH_ASSOC), true)]);
+            resJson(['item' => resOneOut($pdo, $id)]);
         }
 
         case 'item_update': {
@@ -745,17 +900,31 @@ try {
                 $sets[] = 'section_id = ?';
                 $params[] = $sectionId;
             }
+            $products = $r['products'];
             if (array_key_exists('products', $in)) {
+                $products = resProducts($in['products'], $sectionId);
                 $sets[] = 'products = ?';
-                $params[] = resProducts($in['products'], $sectionId);
+                $params[] = $products;
             }
-            if (!$sets) resFail('nothing_to_update');
-            $params[] = $id;
-            $pdo->prepare('UPDATE resources SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
+            $tiedTo = null;
+            if ($sectionId !== null) {
+                $gameTypes = $r['game_types'] ?? null;
+                if (array_key_exists('game_types', $in)) {
+                    $gameTypes = resGameTypes($pdo, $in['game_types']);
+                    $sets[] = 'game_types = ?';
+                    $params[] = $gameTypes;
+                }
+                if (array_key_exists('scenario_ids', $in)) $tiedTo = resScenarioIds($pdo, $in['scenario_ids']);
+                resCheckTied($products, $gameTypes, $tiedTo ?? resTiedScenarioIds($pdo, $id));
+            }
+            if (!$sets && $tiedTo === null) resFail('nothing_to_update');
+            if ($sets) {
+                $params[] = $id;
+                $pdo->prepare('UPDATE resources SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
+            }
+            if ($tiedTo !== null) resSetScenarios($pdo, $id, $tiedTo);
             resLog($auth, 'item_update', ['id' => $id]);
-            $stmt = $pdo->prepare('SELECT * FROM resources WHERE id = ?');
-            $stmt->execute([$id]);
-            resJson(['item' => resItemOut($stmt->fetch(PDO::FETCH_ASSOC), true)]);
+            resJson(['item' => resOneOut($pdo, $id)]);
         }
 
         case 'item_delete': {
@@ -770,6 +939,73 @@ try {
             resDeleteStored($r['file_path']);
             resLog($auth, 'item_delete', ['id' => $id]);
             resJson(['success' => true]);
+        }
+
+        // Bulk edit from the admin page: several GENERAL items at once, in one
+        // transaction (all or nothing). Only the fields sent change.
+        case 'item_bulk_update': {
+            resRequireAdmin($auth);
+            if (!$post) resFail('method_not_allowed', 405);
+            $in = resBody();
+            $ids = resIds($in['ids'] ?? null);
+            $rows = resGeneralRows($pdo, $ids);
+            $sets = [];
+            $params = [];
+            if (array_key_exists('language', $in)) {
+                $sets[] = 'language = ?';
+                $params[] = resLang($in['language']);
+            }
+            if (array_key_exists('section_id', $in)) {
+                [$sectionId] = resTarget($pdo, ['section_id' => $in['section_id']]);
+                $sets[] = 'section_id = ?';
+                $params[] = $sectionId;
+            }
+            $newProducts = false;
+            if (array_key_exists('products', $in)) {
+                $newProducts = resProducts($in['products'], 0);
+                $sets[] = 'products = ?';
+                $params[] = $newProducts;
+            }
+            $newGameTypes = false;
+            if (array_key_exists('game_types', $in)) {
+                $newGameTypes = resGameTypes($pdo, $in['game_types']);
+                $sets[] = 'game_types = ?';
+                $params[] = $newGameTypes;
+            }
+            $tiedTo = array_key_exists('scenario_ids', $in) ? resScenarioIds($pdo, $in['scenario_ids']) : null;
+            if (!$sets && $tiedTo === null) resFail('nothing_to_update');
+            // Every item must still follow the Tag Hunter-only rule once changed.
+            foreach ($rows as $r) {
+                resCheckTied(
+                    $newProducts !== false ? $newProducts : $r['products'],
+                    $newGameTypes !== false ? $newGameTypes : ($r['game_types'] ?? null),
+                    $tiedTo ?? resTiedScenarioIds($pdo, (int)$r['id'])
+                );
+            }
+            $in_ = implode(',', array_fill(0, count($ids), '?'));
+            $pdo->beginTransaction();
+            if ($sets) $pdo->prepare('UPDATE resources SET ' . implode(', ', $sets) . " WHERE id IN ($in_)")->execute(array_merge($params, $ids));
+            if ($tiedTo !== null) foreach ($ids as $rid) resSetScenarios($pdo, $rid, $tiedTo);
+            $pdo->commit();
+            resLog($auth, 'item_bulk_update', ['ids' => $ids, 'fields' => array_keys(array_intersect_key($in, ['language' => 1, 'section_id' => 1, 'products' => 1, 'game_types' => 1, 'scenario_ids' => 1]))]);
+            $stmt = $pdo->prepare("SELECT * FROM resources WHERE id IN ($in_) ORDER BY title");
+            $stmt->execute($ids);
+            resJson(['items' => resWithScenarios($pdo, array_map(fn($r) => resItemOut($r, true), $stmt->fetchAll(PDO::FETCH_ASSOC)))]);
+        }
+
+        case 'item_bulk_delete': {
+            resRequireAdmin($auth);
+            if (!$post) resFail('method_not_allowed', 405);
+            $ids = resIds(resBody()['ids'] ?? null);
+            $rows = resGeneralRows($pdo, $ids);
+            $in_ = implode(',', array_fill(0, count($ids), '?'));
+            $pdo->beginTransaction();
+            $pdo->prepare("DELETE FROM resources WHERE id IN ($in_)")->execute($ids);
+            $pdo->commit();
+            // Stored files go once the rows are gone.
+            foreach ($rows as $r) resDeleteStored($r['file_path']);
+            resLog($auth, 'item_bulk_delete', ['ids' => $ids]);
+            resJson(['success' => true, 'deleted' => count($ids)]);
         }
 
         default:
