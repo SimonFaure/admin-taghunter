@@ -8,7 +8,7 @@ import {
 import { canPreviewFile } from '../../../lib/filePreview';
 import {
   PRODUCT_LABEL, RESOURCE_LANGS, RESOURCE_PRODUCTS, adminErrorText, currentToken, formatBytes, resourceFileUrl, resourcesApi,
-  uploadResource, type ResourceItem, type ResourceProduct, type ResourceSection,
+  sectionOptions, uploadResource, type ResourceItem, type ResourceProduct, type ResourceSection,
 } from '../../../lib/resourcesApi';
 
 export function ProductChecks({
@@ -35,6 +35,7 @@ export function ProductChecks({
           </label>
         );
       })}
+      {value.length === 0 && <span className="text-xs text-slate-500">aucun coché : tous les licenciés</span>}
     </div>
   );
 }
@@ -163,8 +164,10 @@ export function ItemEditorModal({
                 onChange={(e) => setSectionId(Number(e.target.value))}
                 className="px-2 py-1.5 border border-slate-300 rounded-lg text-sm"
               >
-                {sections.map((s) => (
+                {sectionOptions(sections).map(({ section: s, depth }) => (
                   <option key={s.id} value={s.id}>
+                    {'\u00a0\u00a0\u00a0'.repeat(depth)}
+                    {depth > 0 ? '└ ' : ''}
                     {s.name}
                   </option>
                 ))}
@@ -179,7 +182,7 @@ export function ItemEditorModal({
           </button>
           <button
             onClick={() => void save()}
-            disabled={saving || !title.trim() || (isLink && !url.trim()) || (!isPrivate && products.length === 0)}
+            disabled={saving || !title.trim() || (isLink && !url.trim())}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-700 disabled:opacity-50"
           >
             {saving ? 'Enregistrement…' : 'Enregistrer'}
@@ -222,10 +225,6 @@ export function UploadBatch({
 
   const start = async (files: File[]) => {
     if (files.length === 0) return;
-    if (!isPrivate && products.length === 0) {
-      alert("Cochez d'abord au moins un produit (Tag Hunter, GO, SPOT).");
-      return;
-    }
     const batch = files.map((f, i) => ({
       key: `${Date.now()}-${i}-${f.name}`,
       name: f.name,
@@ -400,6 +399,9 @@ export function AdminItemList({
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-1.5 flex-wrap">
                   <span className="truncate">{it.title}</span>
                   {it.is_new && <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold uppercase">Nouveau</span>}
+                  {it.section_id != null && (it.products ?? []).length === 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-medium">Tous les licenciés</span>
+                  )}
                   {(it.products ?? []).map((p) => (
                     <span key={p} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-medium">
                       {PRODUCT_LABEL[p]}

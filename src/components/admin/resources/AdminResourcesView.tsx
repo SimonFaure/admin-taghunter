@@ -6,21 +6,33 @@ import { AlertCircle, Eye, FolderPlus, GripVertical, Link2, Loader2, Pencil, Tra
 import { clientApi } from '../../../lib/clientApi';
 import type { Client } from '../../../types/client';
 import {
-  PRODUCT_LABEL, adminErrorText, resourcesApi, type ResourceItem, type ResourceProduct, type ResourceSection, type ResourcesView,
+  PRODUCT_LABEL, adminErrorText, resourcesApi, sectionChildren, sectionDescendants, sectionOptions,
+  type ResourceItem, type ResourceProduct, type ResourceSection, type ResourcesView,
 } from '../../../lib/resourcesApi';
 import { ResourceViewer } from '../../resources/ResourceViewer';
 import { AdminItemList, ItemEditorModal, UploadBatch } from './adminResourceParts';
 
 function SectionModal({
   section,
+  parentId: initialParent,
+  sections,
   onClose,
   onSaved,
 }: {
   section: ResourceSection | null;
+  /** For a new section: the section it goes in (null = top level). */
+  parentId: number | null;
+  sections: ResourceSection[];
   onClose: () => void;
   onSaved: (s: ResourceSection) => void;
 }) {
   const [name, setName] = useState(section?.name ?? '');
+  const [parentId, setParentId] = useState<number | null>(section ? section.parent_id : initialParent);
+  // A section cannot go inside itself or inside one of its own sub-sections.
+  const parentChoices = useMemo(() => {
+    const banned = section ? sectionDescendants(sections, section.id).add(section.id) : new Set<number>();
+    return sectionOptions(sections).filter(({ section: s }) => !banned.has(s.id));
+  }, [section, sections]);
   const [en, setEn] = useState(section?.name_i18n.en ?? '');
   const [es, setEs] = useState(section?.name_i18n.es ?? '');
   const [saving, setSaving] = useState(false);
@@ -31,7 +43,7 @@ function SectionModal({
     setSaving(true);
     setError(null);
     try {
-      const { section: saved } = await resourcesApi.saveSection({ id: section?.id, name, name_i18n: { en, es } });
+      const { section: saved } = await resourcesApi.saveSection({ id: section?.id, name, name_i18n: { en, es }, parent_id: parentId });
       onSaved(saved);
     } catch (e) {
       setError(adminErrorText(e instanceof Error ? e.message : String(e)));
@@ -44,7 +56,9 @@ function SectionModal({
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900">{section ? 'Renommer la rubrique' : 'Nouvelle rubrique'}</h3>
+          <h3 className="text-lg font-bold text-slate-900">
+            {section ? 'Modifier la rubrique' : parentId !== null ? 'Nouvelle sous-rubrique' : 'Nouvelle rubrique'}
+          </h3>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
@@ -62,6 +76,23 @@ function SectionModal({
           <input value={es} onChange={(e) => setEs(e.target.value)} placeholder="Fondos de pantalla" className={field} />
         </label>
         <p className="text-xs text-slate-500">Sans traduction, les licenciés anglais et espagnols voient le nom français.</p>
+        <label className="block text-sm">
+          <span className="font-medium text-slate-700">Rubrique parente</span>
+          <select
+            value={parentId ?? ''}
+            onChange={(e) => setParentId(e.target.value === '' ? null : Number(e.target.value))}
+            className={field}
+          >
+            <option value="">Aucune (rubrique principale)</option>
+            {parentChoices.map(({ section: s, depth }) => (
+              <option key={s.id} value={s.id}>
+                {'\u00a0\u00a0\u00a0'.repeat(depth)}
+                {depth > 0 ? '└ ' : ''}
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {error && <p className="text-sm text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100">
@@ -89,7 +120,7 @@ function lastProducts(section: ResourceSection): ResourceProduct[] {
 export function AdminResourcesView() {
   const [sections, setSections] = useState<ResourceSection[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sectionModal, setSectionModal] = useState<{ section: ResourceSection | null } | null>(null);
+  const [sectionModal, setSectionModal] = useState<{ section: ResourceSection | null; parentId: number | null } | null>(null);
   const [itemModal, setItemModal] = useState<{ item: ResourceItem | null; sectionId: number } | null>(null);
   const [dragId, setDragId] = useState<number | null>(null);
 
@@ -155,12 +186,18 @@ export function AdminResourcesView() {
     }
   };
 
+  const children = useMemo(() => sectionChildren(sections ?? []), [sections]);
+  const parentOf = (id: number) => sections?.find((s) => s.id === id)?.parent_id ?? null;
+  // Drag reorders the sections that share a parent; it does not move a section into another one.
+  const canDropOn = (targetId: number) => dragId !== null && dragId !== targetId && parentOf(dragId) === parentOf(targetId);
+
   const dropOn = async (targetId: number) => {
-    if (!sections || dragId === null || dragId === targetId) return;
-    const order = sections.map((s) => s.id).filter((id) => id !== dragId);
+    if (!sections || dragId === null || !canDropOn(targetId)) return;
+    const siblings = children.get(parentOf(targetId)) ?? [];
+    const order = siblings.map((s) => s.id).filter((id) => id !== dragId);
     order.splice(order.indexOf(targetId), 0, dragId);
     const previous = sections;
-    setSections(order.map((id) => sections.find((s) => s.id === id)!));
+    setSections(sections.map((s) => (order.includes(s.id) ? { ...s, sort_order: order.indexOf(s.id) + 1 } : s)));
     setDragId(null);
     try {
       await resourcesApi.reorderSections(order);
@@ -168,6 +205,101 @@ export function AdminResourcesView() {
       setSections(previous);
       alert(adminErrorText(e instanceof Error ? e.message : String(e)));
     }
+  };
+
+  // One section with its files, then its sub-sections inside it (any depth).
+  const renderSection = (s: ResourceSection, depth: number): JSX.Element => {
+    const subs = children.get(s.id) ?? [];
+    const locked = s.items.length > 0 || subs.length > 0;
+    const dropTarget = canDropOn(s.id);
+    const box =
+      depth === 0
+        ? `bg-white border rounded-xl p-4 space-y-3 ${dropTarget ? 'border-indigo-300' : 'border-slate-200'}`
+        : `border-l-2 pl-4 pt-2 space-y-3 ${dropTarget ? 'border-indigo-300' : 'border-slate-200'}`;
+    return (
+      <section
+        key={s.id}
+        onDragOver={(e) => {
+          e.stopPropagation();
+          if (dropTarget) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          e.stopPropagation();
+          void dropOn(s.id);
+        }}
+        className={box}
+      >
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span
+              draggable
+              onDragStart={(e) => {
+                e.stopPropagation();
+                setDragId(s.id);
+              }}
+              onDragEnd={() => setDragId(null)}
+              className="cursor-grab text-slate-400 hover:text-slate-700"
+              title="Glisser pour réordonner"
+            >
+              <GripVertical className="w-4 h-4" />
+            </span>
+            <h3 className={depth === 0 ? 'font-semibold text-slate-900' : 'font-medium text-slate-800'}>{s.name}</h3>
+            {(s.name_i18n.en || s.name_i18n.es) && (
+              <span className="text-xs text-slate-400">
+                {[s.name_i18n.en && `EN : ${s.name_i18n.en}`, s.name_i18n.es && `ES : ${s.name_i18n.es}`].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            <span className="text-xs text-slate-400">({s.items.length})</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setSectionModal({ section: null, parentId: s.id })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+              title="Ajouter une sous-rubrique dans cette rubrique"
+            >
+              <FolderPlus className="w-4 h-4" />
+              Sous-rubrique
+            </button>
+            <button
+              onClick={() => setItemModal({ item: null, sectionId: s.id })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+            >
+              <Link2 className="w-4 h-4" />
+              Ajouter un lien
+            </button>
+            <button
+              onClick={() => setSectionModal({ section: s, parentId: s.parent_id })}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              title="Renommer ou déplacer"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void removeSection(s)}
+              disabled={locked}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+              title={
+                s.items.length > 0
+                  ? 'Videz la rubrique avant de la supprimer'
+                  : subs.length > 0
+                    ? 'Déplacez ou supprimez ses sous-rubriques avant de la supprimer'
+                    : 'Supprimer la rubrique'
+              }
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <UploadBatch target={{ section_id: s.id }} defaultProducts={lastProducts(s)} onUploaded={upsertItem} />
+        <AdminItemList
+          items={s.items}
+          onEdit={(item) => setItemModal({ item, sectionId: s.id })}
+          onChanged={upsertItem}
+          onDeleted={(id) => patchSection(s.id, (x) => ({ ...x, items: x.items.filter((i) => i.id !== id) }))}
+        />
+        {subs.map((sub) => renderSection(sub, depth + 1))}
+      </section>
+    );
   };
 
   const previewClient = useMemo(() => clients.find((c) => c.id === previewId), [clients, previewId]);
@@ -180,7 +312,8 @@ export function AdminResourcesView() {
           <p className="text-slate-600 max-w-3xl text-sm">
             Fichiers et liens que les licenciés retrouvent dans « Mes ressources » (remplace la Dropbox licenciés).
             Chaque fichier porte ses produits : Tag Hunter, GO, SPOT. Un licencié le voit s'il a l'un de ces produits,
-            activé et avec une facturation dans le délai de grâce. Les kits de communication par scénario se
+            activé et avec une facturation dans le délai de grâce. Sans produit coché, le fichier est pour tous les
+            licenciés qui ont au moins un produit actif. Les kits de communication par scénario se
             déposent sur la page du scénario (rubrique du fichier), les fichiers personnalisés sur la fiche du licencié.
           </p>
         </div>
@@ -201,7 +334,7 @@ export function AdminResourcesView() {
           </select>
           {previewId === '' && (
             <button
-              onClick={() => setSectionModal({ section: null })}
+              onClick={() => setSectionModal({ section: null, parentId: null })}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700"
             >
               <FolderPlus className="w-4 h-4" />
@@ -272,74 +405,17 @@ export function AdminResourcesView() {
         <div className="space-y-4">
           <p className="text-xs text-slate-500">
             {sections.length} rubrique{sections.length > 1 ? 's' : ''}, {totalItems} élément{totalItems > 1 ? 's' : ''}.
-            Glissez une rubrique par sa poignée pour changer l'ordre.
+            Glissez une rubrique par sa poignée pour changer l'ordre parmi celles du même niveau.
           </p>
-          {sections.map((s) => (
-            <section
-              key={s.id}
-              onDragOver={(e) => dragId !== null && e.preventDefault()}
-              onDrop={() => void dropOn(s.id)}
-              className={`bg-white border rounded-xl p-4 space-y-3 ${dragId !== null && dragId !== s.id ? 'border-indigo-300' : 'border-slate-200'}`}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span
-                    draggable
-                    onDragStart={() => setDragId(s.id)}
-                    onDragEnd={() => setDragId(null)}
-                    className="cursor-grab text-slate-400 hover:text-slate-700"
-                    title="Glisser pour réordonner"
-                  >
-                    <GripVertical className="w-4 h-4" />
-                  </span>
-                  <h3 className="font-semibold text-slate-900">{s.name}</h3>
-                  {(s.name_i18n.en || s.name_i18n.es) && (
-                    <span className="text-xs text-slate-400">
-                      {[s.name_i18n.en && `EN : ${s.name_i18n.en}`, s.name_i18n.es && `ES : ${s.name_i18n.es}`].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                  <span className="text-xs text-slate-400">({s.items.length})</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setItemModal({ item: null, sectionId: s.id })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
-                  >
-                    <Link2 className="w-4 h-4" />
-                    Ajouter un lien
-                  </button>
-                  <button onClick={() => setSectionModal({ section: s })} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100" title="Renommer">
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => void removeSection(s)}
-                    disabled={s.items.length > 0}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-                    title={s.items.length > 0 ? 'Videz la rubrique avant de la supprimer' : 'Supprimer la rubrique'}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <UploadBatch
-                target={{ section_id: s.id }}
-                defaultProducts={lastProducts(s)}
-                onUploaded={upsertItem}
-              />
-              <AdminItemList
-                items={s.items}
-                onEdit={(item) => setItemModal({ item, sectionId: s.id })}
-                onChanged={upsertItem}
-                onDeleted={(id) => patchSection(s.id, (x) => ({ ...x, items: x.items.filter((i) => i.id !== id) }))}
-              />
-            </section>
-          ))}
+          {(children.get(null) ?? []).map((s) => renderSection(s, 0))}
         </div>
       )}
 
       {sectionModal && (
         <SectionModal
           section={sectionModal.section}
+          parentId={sectionModal.parentId}
+          sections={sections ?? []}
           onClose={() => setSectionModal(null)}
           onSaved={(saved) => {
             setSections((all) => {

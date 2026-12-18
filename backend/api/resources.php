@@ -5,17 +5,18 @@
 // Licensee token (own account; a playground device token is refused):
 //   GET  list                     private files, general sections, "Par scénario"
 //   GET  download&id=N[&inline=1] one file (also takes ?token= for a plain link)
-//   GET  zip&section_id=N[&lang=xx|&all_languages=1]  the section's files it may see
+//   GET  zip&section_id=N[&lang=xx|&all_languages=1]  the section's files it may see,
+//        its sub-sections as folders
 // Admin token:
 //   GET  admin_list               every section with every item
 //   GET  preview_as&client_id=N   what that licensee sees, hidden items with a reason
 //   GET  private_list&client_id=N
 //   GET  download&id=N            any item
-//   POST section_save {id?, name, name_i18n:{en,es}}
-//   POST section_delete {id}      only when empty
-//   POST section_reorder {ids:[]}
+//   POST section_save {id?, name, name_i18n:{en,es}, parent_id?}  parent_id null = top level
+//   POST section_delete {id}      only when it has no item and no sub-section
+//   POST section_reorder {ids:[]} the sections of one parent, in order
 //   POST upload (multipart) file, section_id | client_id, title?, description?,
-//        products (csv, general only), language?
+//        products (csv, general only; empty = every licensee), language?
 //   POST replace (multipart) id, file
 //   POST link_save {id?, section_id | client_id, title, description?, url, products?, language?}
 //   POST item_update {id, title?, description?, products?, language?, section_id?}
@@ -111,6 +112,7 @@ function resSectionOut(array $s): array {
     $i18n = !empty($s['name_i18n']) ? json_decode($s['name_i18n'], true) : null;
     return [
         'id' => (int)$s['id'],
+        'parent_id' => isset($s['parent_id']) ? (int)$s['parent_id'] : null,
         'name' => $s['name'],
         'name_i18n' => is_array($i18n) ? (object)$i18n : (object)[],
         'sort_order' => (int)$s['sort_order'],
@@ -140,13 +142,48 @@ function resItemOut(array $r, bool $admin): array {
     return $out;
 }
 
+/** Every section row, keyed by id, in display order (sort_order among siblings). */
+function resAllSections(PDO $pdo): array {
+    $out = [];
+    foreach ($pdo->query('SELECT * FROM resource_sections ORDER BY sort_order, id')->fetchAll(PDO::FETCH_ASSOC) as $s) {
+        $out[(int)$s['id']] = $s;
+    }
+    return $out;
+}
+
+/** The ids of a section's sub-sections, at every depth (not the section itself). */
+function resDescendants(array $all, int $id): array {
+    $children = [];
+    foreach ($all as $sid => $s) {
+        if (!empty($s['parent_id'])) $children[(int)$s['parent_id']][] = $sid;
+    }
+    $out = [];
+    $stack = $children[$id] ?? [];
+    while ($stack) {
+        $sid = array_pop($stack);
+        if (isset($out[$sid])) continue; // a cycle in bad data must not loop forever
+        $out[$sid] = true;
+        foreach ($children[$sid] ?? [] as $c) $stack[] = $c;
+    }
+    return array_keys($out);
+}
+
+/** A section's name in the viewer's language (FR name when there is no translation). */
+function resSectionName(array $s, string $lang): string {
+    $i18n = !empty($s['name_i18n']) ? json_decode($s['name_i18n'], true) : null;
+    $name = is_array($i18n) && !empty($i18n[$lang]) ? $i18n[$lang] : $s['name'];
+    return trim(preg_replace('/[\\\\\/:*?"<>|\r\n]+/', '-', (string)$name)) ?: 'ressources';
+}
+
 /**
  * Why a GENERAL item is hidden from a licensee with this product state, or null
  * when it is visible: 'product' (none of its products is switched on) or
- * 'billing' (switched on, but past the billing grace).
+ * 'billing' (switched on, but past the billing grace). An item with no product
+ * is for every licensee: any of their products counts, so it is still cut when
+ * none is active (end of licence or subscription).
  */
 function resHiddenReason(array $item, array $state) {
-    $products = LicenseeProducts::parse($item['products']);
+    $products = LicenseeProducts::parse($item['products']) ?: LicenseeProducts::PRODUCTS;
     $enabled = false;
     foreach ($products as $p) {
         if (!empty($state[$p]['active'])) return null;
@@ -176,9 +213,17 @@ function resClientView(PDO $pdo, int $clientId, bool $withHidden): array {
         if ($withHidden) $item['hidden_reason'] = $reason;
         $sections[$sid]['items'][] = $item;
     }
-    // A section shows when it has at least one item (for the admin preview: one
-    // item at all, hidden ones greyed out).
-    $sections = array_values(array_filter($sections, fn($s) => count($s['items']) > 0));
+    // A section shows when it, or one of its sub-sections, has at least one item
+    // (for the admin preview: one item at all, hidden ones greyed out). Sections
+    // stay a flat list with parent_id; the page nests them.
+    $keep = [];
+    foreach ($sections as $sid => $s) {
+        if (!$s['items']) continue;
+        for ($id = $sid; $id && isset($sections[$id]) && !isset($keep[$id]); $id = $sections[$id]['parent_id']) {
+            $keep[$id] = true;
+        }
+    }
+    $sections = array_values(array_filter($sections, fn($s) => isset($keep[$s['id']])));
 
     $stmt = $pdo->prepare('SELECT language, license_type FROM clients WHERE id = ?');
     $stmt->execute([$clientId]);
@@ -365,13 +410,18 @@ function resTarget(PDO $pdo, array $in): array {
 }
 
 /** Products from input: required (>=1) for a general item, NULL for a private one. */
+/**
+ * Products of a GENERAL item, as stored. None ticked = NULL = for every licensee
+ * (who has at least one active product, see resHiddenReason). Private items: NULL.
+ */
 function resProducts($raw, ?int $sectionId) {
     if ($sectionId === null) return null;
     if (is_string($raw)) $raw = array_values(array_filter(explode(',', $raw)));
+    if ($raw === null || $raw === []) return null;
     try {
         return LicenseeProducts::encode($raw);
     } catch (InvalidArgumentException $e) {
-        resFail('products_required');
+        resFail('invalid_products');
     }
 }
 
@@ -425,12 +475,22 @@ try {
 
         case 'zip': {
             $sectionId = (int)($_GET['section_id'] ?? 0);
-            $stmt = $pdo->prepare('SELECT * FROM resource_sections WHERE id = ?');
-            $stmt->execute([$sectionId]);
-            $section = $stmt->fetch(PDO::FETCH_ASSOC);
-            if (!$section) resFail('not_found', 404);
-            $stmt = $pdo->prepare("SELECT * FROM resources WHERE section_id = ? AND kind = 'file' ORDER BY title");
-            $stmt->execute([$sectionId]);
+            $all = resAllSections($pdo);
+            if (!isset($all[$sectionId])) resFail('not_found', 404);
+            $section = $all[$sectionId];
+            $lang = (string)($_GET['lang'] ?? '');
+            // The section and its sub-sections; each sub-section is a folder in the zip.
+            $ids = array_merge([$sectionId], resDescendants($all, $sectionId));
+            $folder = [$sectionId => ''];
+            $pathOf = function (int $id) use (&$pathOf, &$folder, $all, $lang): string {
+                if (!isset($folder[$id])) {
+                    $folder[$id] = $pathOf((int)$all[$id]['parent_id']) . resSectionName($all[$id], $lang) . '/';
+                }
+                return $folder[$id];
+            };
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $pdo->prepare("SELECT * FROM resources WHERE section_id IN ($in) AND kind = 'file' ORDER BY title");
+            $stmt->execute($ids);
             $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if ($auth['type'] === 'client') {
                 $state = LicenseeProducts::state($pdo, $auth['id']);
@@ -439,7 +499,6 @@ try {
             // Same language rule as the page: own language + language-neutral,
             // or everything when "Voir les autres langues" is on.
             if (empty($_GET['all_languages'])) {
-                $lang = (string)($_GET['lang'] ?? '');
                 if ($lang !== '') $items = array_values(array_filter($items, fn($r) => $r['language'] === null || $r['language'] === $lang));
             }
             if (!$items) resFail('no_files', 404);
@@ -451,13 +510,14 @@ try {
             foreach ($items as $r) {
                 $full = resFullPath($r);
                 if ($full === null) continue;
-                $name = resDownloadName($r);
-                // Two items with the same title: "Title (2).ext".
+                $name = $pathOf((int)$r['section_id']) . resDownloadName($r);
+                // Two items with the same title in one folder: "Title (2).ext".
                 $key = mb_strtolower($name);
                 if (isset($used[$key])) {
                     $used[$key]++;
                     $ext = pathinfo($name, PATHINFO_EXTENSION);
-                    $name = pathinfo($name, PATHINFO_FILENAME) . ' (' . $used[$key] . ')' . ($ext ? '.' . $ext : '');
+                    $dir = pathinfo($name, PATHINFO_DIRNAME);
+                    $name = ($dir !== '.' ? $dir . '/' : '') . pathinfo($name, PATHINFO_FILENAME) . ' (' . $used[$key] . ')' . ($ext ? '.' . $ext : '');
                 } else {
                     $used[$key] = 1;
                 }
@@ -466,7 +526,7 @@ try {
                 $zip->setCompressionName($name, ZipArchive::CM_STORE);
             }
             $zip->close();
-            $zipName = trim(preg_replace('/[\\\\\/:*?"<>|\r\n]+/', '-', (string)$section['name'])) ?: 'ressources';
+            $zipName = resSectionName($section, $lang);
             register_shutdown_function(fn() => @unlink($tmp));
             resStream($tmp, $zipName . '.zip', 'application/zip', false);
         }
@@ -504,13 +564,35 @@ try {
             }
             $i18nJson = $i18n ? json_encode($i18n, JSON_UNESCAPED_UNICODE) : null;
             $id = (int)($in['id'] ?? 0);
+            $all = resAllSections($pdo);
+            if ($id > 0 && !isset($all[$id])) resFail('not_found', 404);
+            // parent_id: absent = unchanged (new section: top level), null/0 = top level.
+            $parentGiven = array_key_exists('parent_id', $in);
+            $parentId = (int)($in['parent_id'] ?? 0) ?: null;
+            if ($parentId !== null) {
+                if (!isset($all[$parentId])) resFail('parent_not_found', 404);
+                // Not inside itself, nor inside one of its own sub-sections.
+                if ($id > 0 && ($parentId === $id || in_array($parentId, resDescendants($all, $id), true))) {
+                    resFail('parent_loop');
+                }
+            }
+            // Last among its new siblings.
+            $nextOrder = function () use ($pdo, $parentId): int {
+                $stmt = $pdo->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM resource_sections WHERE parent_id <=> ?');
+                $stmt->execute([$parentId]);
+                return (int)$stmt->fetchColumn() + 1;
+            };
             if ($id > 0) {
                 $stmt = $pdo->prepare('UPDATE resource_sections SET name = ?, name_i18n = ? WHERE id = ?');
                 $stmt->execute([$name, $i18nJson, $id]);
+                $oldParent = !empty($all[$id]['parent_id']) ? (int)$all[$id]['parent_id'] : null;
+                if ($parentGiven && $parentId !== $oldParent) {
+                    $stmt = $pdo->prepare('UPDATE resource_sections SET parent_id = ?, sort_order = ? WHERE id = ?');
+                    $stmt->execute([$parentId, $nextOrder(), $id]);
+                }
             } else {
-                $max = (int)$pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM resource_sections')->fetchColumn();
-                $stmt = $pdo->prepare('INSERT INTO resource_sections (name, name_i18n, sort_order) VALUES (?, ?, ?)');
-                $stmt->execute([$name, $i18nJson, $max + 1]);
+                $stmt = $pdo->prepare('INSERT INTO resource_sections (parent_id, name, name_i18n, sort_order) VALUES (?, ?, ?, ?)');
+                $stmt->execute([$parentId, $name, $i18nJson, $nextOrder()]);
                 $id = (int)$pdo->lastInsertId();
             }
             resLog($auth, 'section_save', ['id' => $id]);
@@ -528,6 +610,9 @@ try {
             $stmt = $pdo->prepare('SELECT COUNT(*) FROM resources WHERE section_id = ?');
             $stmt->execute([$id]);
             if ((int)$stmt->fetchColumn() > 0) resFail('section_not_empty', 409);
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM resource_sections WHERE parent_id = ?');
+            $stmt->execute([$id]);
+            if ((int)$stmt->fetchColumn() > 0) resFail('section_has_children', 409);
             $pdo->prepare('DELETE FROM resource_sections WHERE id = ?')->execute([$id]);
             resLog($auth, 'section_delete', ['id' => $id]);
             resJson(['success' => true]);

@@ -42,6 +42,8 @@ export interface ResourceItem {
 
 export interface ResourceSection {
   id: number;
+  /** The section it sits in; null = top-level section. */
+  parent_id: number | null;
   name: string;
   name_i18n: { en?: string; es?: string };
   sort_order: number;
@@ -95,7 +97,7 @@ export const resourcesApi = {
   adminList: async () => json<{ sections: ResourceSection[] }>(await authFetch(`${URL_BASE}?action=admin_list`)),
   privateList: async (clientId: number) =>
     json<{ items: ResourceItem[] }>(await authFetch(`${URL_BASE}?action=private_list&client_id=${clientId}`)),
-  saveSection: async (s: { id?: number; name: string; name_i18n: { en?: string; es?: string } }) =>
+  saveSection: async (s: { id?: number; name: string; name_i18n: { en?: string; es?: string }; parent_id?: number | null }) =>
     json<{ section: ResourceSection }>(await post('section_save', s)),
   deleteSection: async (id: number) => json<{ success: true }>(await post('section_delete', { id })),
   reorderSections: async (ids: number[]) => json<{ success: true }>(await post('section_reorder', { ids })),
@@ -149,6 +151,52 @@ export function resourceZipUrl(sectionId: number, token: string | null, lang: st
 export function sectionName(s: Pick<ResourceSection, 'name' | 'name_i18n'>, lang: string): string {
   const l = lang.slice(0, 2) as 'en' | 'es';
   return (s.name_i18n && s.name_i18n[l]) || s.name;
+}
+
+type SectionNode = Pick<ResourceSection, 'id' | 'parent_id'> & { sort_order?: number };
+
+/** Sub-sections by parent id (null = top level), siblings in sort_order (then id) order. */
+export function sectionChildren<S extends SectionNode>(sections: S[]): Map<number | null, S[]> {
+  const ids = new Set(sections.map((s) => s.id));
+  const out = new Map<number | null, S[]>();
+  for (const s of sections) {
+    // A section whose parent is not in the list shows at the top level.
+    const key = s.parent_id !== null && ids.has(s.parent_id) ? s.parent_id : null;
+    out.set(key, [...(out.get(key) ?? []), s]);
+  }
+  for (const list of out.values()) list.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id);
+  return out;
+}
+
+/** The sections as an indented list (tree order), for selects. */
+export function sectionOptions<S extends SectionNode>(sections: S[]): { section: S; depth: number }[] {
+  const children = sectionChildren(sections);
+  const out: { section: S; depth: number }[] = [];
+  const seen = new Set<number>();
+  const walk = (parent: number | null, depth: number) => {
+    for (const s of children.get(parent) ?? []) {
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push({ section: s, depth });
+      walk(s.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
+
+/** The ids of a section's sub-sections at every depth (not the section itself). */
+export function sectionDescendants<S extends SectionNode>(sections: S[], id: number): Set<number> {
+  const children = sectionChildren(sections);
+  const out = new Set<number>();
+  const stack = [...(children.get(id) ?? [])];
+  while (stack.length) {
+    const s = stack.pop()!;
+    if (out.has(s.id)) continue;
+    out.add(s.id);
+    stack.push(...(children.get(s.id) ?? []));
+  }
+  return out;
 }
 
 /** Shown to this viewer by default: no language, or the viewer's language. */
@@ -210,13 +258,16 @@ export function uploadResource(
 /** French text for an API error code (admin screens are French only). */
 export function adminErrorText(code: string): string {
   const map: Record<string, string> = {
-    products_required: 'Cochez au moins un produit.',
+    invalid_products: 'Produit inconnu.',
     file_too_large: 'Fichier trop volumineux (512 Mo maximum).',
     file_type_refused: 'Ce type de fichier est refusé.',
     invalid_url: 'Adresse du lien invalide.',
     title_required: 'Le titre est obligatoire.',
     name_required: 'Le nom est obligatoire.',
     section_not_empty: "La rubrique n'est pas vide : déplacez ou supprimez d'abord ses fichiers.",
+    section_has_children: "La rubrique contient des sous-rubriques : déplacez-les ou supprimez-les d'abord.",
+    parent_loop: 'Une rubrique ne peut pas être placée dans elle-même ni dans une de ses sous-rubriques.',
+    parent_not_found: "La rubrique parente n'existe plus. Rechargez la page.",
     resources_unavailable: 'Ressources indisponibles : la migration de la base de données n’a pas encore été passée.',
     network: 'Erreur réseau.',
     abort: 'Envoi annulé.',

@@ -9,8 +9,8 @@ import {
 } from 'lucide-react';
 import { canPreviewFile } from '../../lib/filePreview';
 import {
-  currentToken, formatBytes, inViewerLanguage, resourceFileUrl, resourceZipUrl, sectionName,
-  type HiddenReason, type ResourceItem, type ResourcesView, type ScenarioKit,
+  currentToken, formatBytes, inViewerLanguage, resourceFileUrl, resourceZipUrl, sectionChildren, sectionName,
+  type HiddenReason, type ResourceItem, type ResourceSection, type ResourcesView, type ScenarioKit,
 } from '../../lib/resourcesApi';
 
 const MEDIA_BASE_URL = import.meta.env.VITE_MEDIA_BASE_URL || '';
@@ -168,11 +168,72 @@ export function ResourceViewer({ view, preview = false }: { view: ResourcesView;
     [view, lang],
   );
   const privateItems = view.private.filter(keep);
-  const sections = view.sections
-    .map((s) => ({ ...s, items: s.items.filter(keep) }))
-    .filter((s) => s.items.length > 0);
+  // Sections are a flat list with parent_id: nest them, and keep a section only
+  // when it or one of its sub-sections still has an item in the chosen languages.
+  const children = sectionChildren(view.sections.map((s) => ({ ...s, items: s.items.filter(keep) })));
+  const totals = new Map<number, { items: number; files: number }>();
+  const count = (s: ResourceSection): { items: number; files: number } => {
+    const own = {
+      items: s.items.length,
+      files: s.items.filter((it) => it.kind === 'file' && !it.hidden_reason).length,
+    };
+    for (const sub of children.get(s.id) ?? []) {
+      const c = count(sub);
+      own.items += c.items;
+      own.files += c.files;
+    }
+    totals.set(s.id, own);
+    return own;
+  };
+  const sections = (children.get(null) ?? []).filter((s) => count(s).items > 0);
+  const subsOf = (id: number) => (children.get(id) ?? []).filter((s) => (totals.get(s.id)?.items ?? 0) > 0);
   const q = query.trim().toLowerCase();
   const kits = view.scenarios.filter((k) => !q || k.title.toLowerCase().includes(q));
+
+  const zipLink = (s: ResourceSection) => {
+    const files = totals.get(s.id)?.files ?? 0;
+    if (files < 2 || preview) return null;
+    return (
+      <a
+        href={resourceZipUrl(s.id, token, lang, allLanguages)}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200"
+      >
+        <Download className="w-4 h-4" />
+        {t('downloadAll', { count: files })}
+      </a>
+    );
+  };
+
+  // A section's header and items, then its sub-sections (any depth), indented.
+  const renderSection = (s: ResourceSection, depth: number): JSX.Element => {
+    const indent = { paddingLeft: depth * 20 };
+    return (
+      <div key={s.id} className={depth > 0 ? 'border-t border-slate-200' : ''}>
+        <div
+          className={`px-4 flex items-center justify-between gap-3 flex-wrap ${
+            depth === 0 ? 'py-3' : 'py-2 bg-slate-50'
+          } ${s.items.length > 0 ? 'border-b border-slate-200' : ''}`}
+        >
+          <h3
+            style={indent}
+            className={`flex items-center gap-2 ${depth === 0 ? 'font-semibold text-slate-900' : 'text-sm font-semibold text-slate-800'}`}
+          >
+            <FolderOpen className={`${depth === 0 ? 'w-4 h-4' : 'w-3.5 h-3.5'} text-slate-500`} />
+            {sectionName(s, i18n.language)}
+          </h3>
+          {zipLink(s)}
+        </div>
+        {s.items.length > 0 && (
+          <ul className="divide-y divide-slate-100" style={indent}>
+            {s.items.map((it) => (
+              <ItemRow key={it.id} item={it} />
+            ))}
+          </ul>
+        )}
+        {subsOf(s.id).map((sub) => renderSection(sub, depth + 1))}
+      </div>
+    );
+  };
 
   const nothing = privateItems.length === 0 && sections.length === 0 && view.scenarios.length === 0;
 
@@ -209,33 +270,11 @@ export function ResourceViewer({ view, preview = false }: { view: ResourcesView;
         </section>
       )}
 
-      {sections.map((s) => {
-        const files = s.items.filter((it) => it.kind === 'file' && !it.hidden_reason);
-        return (
-          <section key={s.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
-              <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-slate-500" />
-                {sectionName(s, i18n.language)}
-              </h3>
-              {files.length > 1 && !preview && (
-                <a
-                  href={resourceZipUrl(s.id, token, lang, allLanguages)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200"
-                >
-                  <Download className="w-4 h-4" />
-                  {t('downloadAll', { count: files.length })}
-                </a>
-              )}
-            </div>
-            <ul className="divide-y divide-slate-100">
-              {s.items.map((it) => (
-                <ItemRow key={it.id} item={it} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {sections.map((s) => (
+        <section key={s.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          {renderSection(s, 0)}
+        </section>
+      ))}
 
       {view.scenarios.length > 0 && (
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
