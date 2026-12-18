@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Politique de confidentialité · Tag Hunter</title>
-<!-- D-059. Projet rédigé le 2026-12-18 d'après ce que les applications
-     enregistrent réellement (code Studio / GO / SPOT) ; à relire et valider par
-     Coralie avant mise en ligne. Les durées « 12 mois » et « 3 ans » sont
-     appliquées automatiquement par backend/utils/DataRetention.php. -->
+<!-- D-059. Rédigé le 2026-12-18 d'après ce que les applications enregistrent
+     réellement (code Studio / GO / SPOT) ; points validés le 2026-12-18
+     (hébergeur, Pays-Bas, journal technique 12 mois, résultats sans limite de
+     durée, comptes exploitants 3 ans après la licence). Le journal technique
+     est purgé automatiquement par backend/utils/DataRetention.php.
+     Version de référence ; traductions : privacy.html (EN), privacidad.html (ES). -->
 <style>
   :root { --bg: #ffffff; --ink: #1b2430; --muted: #5a6675; --line: #dfe4ea; --accent: #0e6e6a; --soft: #f2f6f8; }
   @media (prefers-color-scheme: dark) {
@@ -16,7 +18,11 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
   main { max-width: 820px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)) 80px; }
+  header { position: relative; }
   header img { height: 44px; width: auto; }
+  .langs { position: absolute; top: 10px; right: 0; font-size: 14px; color: var(--muted); }
+  .langs a { text-decoration: none; padding: 2px 4px; }
+  .langs a[aria-current] { color: var(--ink); font-weight: 700; }
   h1 { font-size: clamp(26px, 4.5vw, 34px); line-height: 1.2; margin: 18px 0 6px; }
   .meta { color: var(--muted); margin: 0 0 24px; }
   h2 { font-size: 21px; margin: 40px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -37,6 +43,7 @@
 <main>
 <header>
   <img src="/logo_tag_hunter.png" alt="Tag Hunter">
+  <nav class="langs" aria-label="Langue"><a href="confidentialite.html" aria-current="page" lang="fr">FR</a> · <a href="privacy.html" lang="en">EN</a> · <a href="privacidad.html" lang="es">ES</a></nav>
   <h1>Politique de confidentialité</h1>
   <p class="meta">Applications Tag Hunter GO, Tag Hunter SPOT et Studio Tag Hunter · Mise à jour : décembre 2026</p>
 </header>
@@ -47,7 +54,7 @@
     <li>Pour jouer à Tag Hunter GO ou SPOT, vous n'avez <strong>pas de compte à créer</strong> : seul le <strong>nom d'équipe</strong> que vous choisissez et vos <strong>résultats</strong> sont enregistrés.</li>
     <li>Choisissez un nom d'équipe qui ne permet pas de vous identifier (pas de nom de famille).</li>
     <li>Pas de publicité, pas de mesure d'audience, pas de cookie de suivi.</li>
-    <li>Vos résultats sont effacés au bout de <strong>3 ans</strong>, les données techniques au bout de <strong>12 mois</strong>.</li>
+    <li>Vos résultats sont conservés pour l'historique des classements ; vous pouvez demander à tout moment qu'ils soient effacés. Les données techniques sont effacées au bout de <strong>12 mois</strong>.</li>
     <li>Pour toute demande : <a href="mailto:contact@ludiom.fr">contact@ludiom.fr</a>.</li>
   </ul>
 </section>
@@ -77,7 +84,7 @@
 <p>Base légale : la fourniture du jeu que vous avez demandé, et l'intérêt légitime de LUDIOM et de l'exploitant à sécuriser le service et à suivre son utilisation.</p>
 
 <h2>Joueurs de Tag Hunter (version classique, avec puces)</h2>
-<p>Lors d'une partie Tag Hunter classique, le logiciel de l'exploitant envoie à Studio <strong>le nom de chaque équipe et son résultat</strong>, pour les classements et les statistiques de l'exploitant. Ces résultats sont effacés au bout de 3 ans.</p>
+<p>Lors d'une partie Tag Hunter classique, le logiciel de l'exploitant envoie à Studio <strong>le nom de chaque équipe et son résultat</strong>, pour les classements et les statistiques de l'exploitant. Ces résultats sont conservés de la même façon que ceux de GO et SPOT.</p>
 
 <h2>Exploitants utilisateurs du Studio</h2>
 <h3>Ce qui est enregistré</h3>
@@ -97,7 +104,7 @@
 <table>
   <thead><tr><th>Données</th><th>Durée de conservation</th></tr></thead>
   <tbody>
-    <tr><td>Noms d'équipe et résultats (GO, SPOT, Tag Hunter classique)</td><td>3 ans après la partie, puis effacement automatique</td></tr>
+    <tr><td>Noms d'équipe et résultats (GO, SPOT, Tag Hunter classique)</td><td>Conservés pour l'historique des classements et des statistiques de l'exploitant, tant que le service existe ; effacés sur simple demande</td></tr>
     <tr><td>Journal technique (adresse IP, navigateur, date et heure)</td><td>12 mois, puis effacement automatique</td></tr>
     <tr><td>Données sur votre téléphone (jeu, partie en cours)</td><td>Jusqu'à ce que vous les effaciez dans votre navigateur</td></tr>
     <tr><td>Compte d'un exploitant</td><td>Pendant toute la durée de la licence, puis 3 ans après sa fin</td></tr>
@@ -110,7 +117,7 @@
 <ul>
   <li>L'équipe de LUDIOM, pour faire fonctionner le service et vous assister.</li>
   <li>L'exploitant qui organise le jeu, pour les parties jouées chez lui.</li>
-  <li>Notre hébergeur, <strong>SiteGround Spain S.L.</strong> (Madrid, Espagne), qui agit pour notre compte ; les serveurs sont situés dans l'Union européenne.</li>
+  <li>Notre hébergeur, <strong>SiteGround Spain S.L.</strong> (Madrid, Espagne), qui agit pour notre compte ; les serveurs sont situés aux Pays-Bas.</li>
 </ul>
 <p>Vos données ne sont ni vendues ni utilisées à des fins publicitaires, et ne quittent pas l'Union européenne.</p>
 
@@ -129,7 +136,7 @@
 <h2>Modifications</h2>
 <p>Cette politique peut évoluer avec les applications ; la date de mise à jour figure en haut de la page.</p>
 
-<p><a href="/legal/mentions-legales.html">Mentions légales</a></p>
+<p><a href="mentions-legales.html">Mentions légales</a></p>
 
 <footer>LUDIOM SAS · Tag Hunter</footer>
 </main>

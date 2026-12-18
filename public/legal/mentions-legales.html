@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mentions légales · Tag Hunter</title>
-<!-- D-059. Projet rédigé le 2026-12-18 à partir des informations de Coralie
-     (TACHES.md D-059) ; à relire et valider par Coralie avant mise en ligne. -->
+<!-- D-059. Rédigé le 2026-12-18 à partir des informations de Coralie (TACHES.md
+     D-059), points validés le 2026-12-18 (hébergeur, Pays-Bas). Version de
+     référence ; traductions : legal-notice.html (EN), aviso-legal.html (ES). -->
 <style>
   :root { --bg: #ffffff; --ink: #1b2430; --muted: #5a6675; --line: #dfe4ea; --accent: #0e6e6a; --soft: #f2f6f8; }
   @media (prefers-color-scheme: dark) {
@@ -14,7 +15,11 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)) 80px; }
+  header { position: relative; }
   header img { height: 44px; width: auto; }
+  .langs { position: absolute; top: 10px; right: 0; font-size: 14px; color: var(--muted); }
+  .langs a { text-decoration: none; padding: 2px 4px; }
+  .langs a[aria-current] { color: var(--ink); font-weight: 700; }
   h1 { font-size: clamp(26px, 4.5vw, 34px); line-height: 1.2; margin: 18px 0 6px; }
   .meta { color: var(--muted); margin: 0 0 24px; }
   h2 { font-size: 20px; margin: 36px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -29,6 +34,7 @@
 <main>
 <header>
   <img src="/logo_tag_hunter.png" alt="Tag Hunter">
+  <nav class="langs" aria-label="Langue"><a href="mentions-legales.html" aria-current="page" lang="fr">FR</a> · <a href="legal-notice.html" lang="en">EN</a> · <a href="aviso-legal.html" lang="es">ES</a></nav>
   <h1>Mentions légales</h1>
   <p class="meta">Applications Tag Hunter GO, Tag Hunter SPOT et Studio Tag Hunter · Mise à jour : décembre 2026</p>
 </header>
@@ -54,13 +60,13 @@
   Calle de Prim 19, 28004 Madrid, Espagne<br>
   Site : <a href="https://www.siteground.com" rel="noopener">www.siteground.com</a>
 </address>
-<p>Les données sont hébergées sur des serveurs situés dans l'Union européenne.</p>
+<p>Les données sont hébergées sur des serveurs situés aux Pays-Bas, dans l'Union européenne.</p>
 
 <h2>Propriété intellectuelle</h2>
 <p>Les jeux, scénarios, textes, images, sons, logos et la marque Tag Hunter sont la propriété de LUDIOM ou de ses partenaires. Toute reproduction ou réutilisation, totale ou partielle, sans autorisation écrite est interdite.</p>
 
 <h2>Données personnelles</h2>
-<p>Ce que nous enregistrons, pourquoi, pendant combien de temps et comment exercer vos droits : voir la <a href="/legal/confidentialite.html">politique de confidentialité</a>.</p>
+<p>Ce que nous enregistrons, pourquoi, pendant combien de temps et comment exercer vos droits : voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>
 
 <h2>Contact</h2>
 <p>Pour toute question sur ces mentions : <a href="mailto:contact@ludiom.fr">contact@ludiom.fr</a>.</p>

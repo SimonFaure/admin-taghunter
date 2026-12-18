@@ -4,11 +4,11 @@
  * (public/legal/confidentialite.html).
  *
  *   api_logs   (IP address, browser, request details)  12 months
- *   go_scores  (GO / Spot team name and results)        3 years after the team's last update
- *   playground_team_results (Playground team name + result)  3 years after the game
  *
- * login_attempts (IP) is already trimmed by RateLimiter. go_loads holds no
- * personal data (licensee, scenario, app).
+ * Team names and results (go_scores, playground_team_results) are NEVER
+ * purged: decided 2026-12-18, the policy says they are kept for the rankings
+ * history and deleted on request only. login_attempts (IP) is already trimmed
+ * by RateLimiter. go_loads holds no personal data (licensee, scenario, app).
  *
  * No cron on the host: Logger::log() calls maybePurge() on about 1 request in
  * 200, and the purge runs at most once a day (platform_settings
@@ -21,7 +21,6 @@ require_once __DIR__ . '/../database/Database.php';
 
 final class DataRetention {
     const LOG_MONTHS = 12;
-    const SCORE_YEARS = 3;
     const BATCH = 5000;
     const MAX_BATCHES = 20;
     const CHANCE = 200;
@@ -60,10 +59,6 @@ final class DataRetention {
     public static function purge($db): array {
         $jobs = [
             'api_logs' => 'DELETE FROM api_logs WHERE created_at < (NOW() - INTERVAL ' . self::LOG_MONTHS . ' MONTH)',
-            'go_scores' => 'DELETE FROM go_scores WHERE updated_at < (NOW() - INTERVAL ' . self::SCORE_YEARS . ' YEAR)',
-            // Playground team names + results behind the period rankings. The
-            // per-game statistics row (game_summaries) holds no name and stays.
-            'playground_team_results' => 'DELETE FROM playground_team_results WHERE played_at < (UTC_TIMESTAMP() - INTERVAL ' . self::SCORE_YEARS . ' YEAR)',
         ];
         $done = [];
         foreach ($jobs as $table => $sql) {
