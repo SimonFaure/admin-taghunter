@@ -160,9 +160,8 @@ const navGroups: NavGroup[] = [
 const navLayout: (MenuItem | NavGroup)[] = [
   homeItem,
   clientsItem,
-  ...navGroups.slice(0, 2), // Scénarios, Playground
+  ...navGroups,
   helpItem,
-  ...navGroups.slice(2),
 ];
 
 const allMenuItems: MenuItem[] = [homeItem, clientsItem, helpItem, ...navGroups.flatMap((g) => g.items)];
